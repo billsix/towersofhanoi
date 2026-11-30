@@ -1,0 +1,9 @@
+# Keep build outputs and local state out of the image build context (the warm step
+# copies the context and builds it from scratch).
+.gradle/
+build/
+*/build/
+.kotlin/
+.android-adb/
+local.properties
+*.tar

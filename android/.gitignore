@@ -1,0 +1,11 @@
+# Gradle build outputs and local state (regenerable with `make build`)
+.gradle/
+build/
+*/build/
+local.properties
+# Kotlin compiler session files
+.kotlin/
+# the adb keys of `make device-pair` (a pairing is per machine, never committed)
+.android-adb/
+# exported OCI image tars
+hanoi-*.tar
