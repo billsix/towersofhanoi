@@ -1,9 +1,9 @@
-"""Generate the golden transcripts the Kotlin engine is tested against.
+"""Generate the golden transcripts every Android engine is tested against.
 
 Each transcript is a scripted session driven through the Python engine
 (`python/src/hanoigame/`, the behaviour oracle): the input steps and, after each
 one, everything the engine says and the state it is left in. The Kotlin test
-`android/engine-kotlin/src/test/kotlin/com/github/billsix/hanoi/engine/kotlin/GoldenTranscriptTest.kt`
+`android/engine-testkit/src/main/kotlin/com/github/billsix/hanoi/engine/testkit/GoldenTranscriptContract.kt`
 replays the same steps through `HanoiEngine` and compares the output exactly.
 
 Regenerate (from the repository root, with any Python 3.10+; the engine modules
@@ -11,7 +11,7 @@ used here need nothing outside the standard library)::
 
     PYTHONPATH=python/src python3 android/tools/generate_golden_transcripts.py
 
-The files are written to `android/engine-kotlin/src/test/resources/golden/`,
+The files are written to `android/engine-testkit/src/main/resources/golden/`,
 one `<name>.transcript` per scenario in `SCENARIOS`, and are checked in. Run
 this again whenever the Python engine's behaviour or wording changes, or when a
 scenario is added; a run that changes nothing leaves `git diff` empty.
@@ -44,9 +44,9 @@ from hanoigame.recipe import Recipe, RecipeRegistry
 
 GOLDEN_DIR: pathlib.Path = (
     pathlib.Path(__file__).resolve().parents[1]
-    / "engine-kotlin"
+    / "engine-testkit"
     / "src"
-    / "test"
+    / "main"
     / "resources"
     / "golden"
 )

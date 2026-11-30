@@ -1,0 +1,42 @@
+# Towers of Hanoi: the hanoigame engine exported through UniFFI, for the Android app
+# (android/engine-rust/) and any later Swift caller. Its OWN workspace (not a member of
+# ../Cargo.toml), like the Tauri and egui crates: its Cargo.lock then lists exactly the
+# crates the Android image must hold for an offline build, and the Rust subproject's own
+# gates never compile UniFFI.
+[workspace]
+
+[package]
+name = "hanoigame-uniffi"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-2.0-or-later"
+description = "Towers of Hanoi: the hanoigame engine behind a UniFFI interface (Kotlin, Swift)."
+
+[lib]
+name = "hanoigame_uniffi"
+# cdylib: the shared library Kotlin loads through JNA. lib: what the uniffi-bindgen
+# binary below links against.
+crate-type = ["cdylib", "lib"]
+
+# The bindings generator, built for the build machine only (`--features cli`); an Android
+# build never compiles it.
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bin/uniffi-bindgen.rs"
+required-features = ["cli"]
+
+[features]
+cli = ["uniffi/cli"]
+
+[dependencies]
+hanoigame = { path = "../hanoigame" }
+# UniFFI checks at load time that the library and the generated bindings come from the
+# same version, so pin exactly.
+uniffi = "=0.33.0"
+
+[profile.release]
+# A small library matters more here than speed: the engine does trivial work per call.
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

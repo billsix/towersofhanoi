@@ -14,5 +14,7 @@ dependencyResolutionManagement {
 }
 rootProject.name = "hanoi-android"
 include(":engine-api")
+include(":engine-testkit")
 include(":engine-kotlin")
+include(":engine-rust")
 include(":app")

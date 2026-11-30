@@ -8,6 +8,7 @@ kotlin {
 
 dependencies {
     api(project(":engine-api"))
+    testImplementation(project(":engine-testkit"))
     testImplementation(libs.kotlin.test)
     testImplementation(libs.junit)
 }

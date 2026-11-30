@@ -9,7 +9,7 @@
 # usage: warm-gradle-cache.sh <project copy>   (GRADLE_TASKS in the environment, or the default)
 set -euo pipefail
 project="${1:?usage: warm-gradle-cache.sh <project copy>}"
-tasks="${GRADLE_TASKS:-:engine-kotlin:test :app:assembleDebug :app:testDebugUnitTest :app:lintDebug}"
+tasks="${GRADLE_TASKS:-:engine-kotlin:test :app:testKotlinEngineDebugUnitTest :app:assembleKotlinEngineDebug :app:lintKotlinEngineDebug :app:assembleKotlinEngineRelease}"
 cd "$project"
 # --no-daemon: leave no daemon behind in the layer, and match the runtime invocation
 # shellcheck disable=SC2086  # the task list is meant to split into words

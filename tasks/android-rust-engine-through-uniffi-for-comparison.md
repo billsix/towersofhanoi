@@ -1,45 +1,89 @@
 # Android: a second engine, the Rust crate through UniFFI, to compare with the Kotlin engine
 
-**Status:** proposed — needs go-ahead
-**Priority:** 5
-**Difficulty:** 7
-**Created:** 2026-11-30 (William Emerison Six <billsix@gmail.com>)
-**Depends on:** `tasks/archive/2026/11/30/android-port-in-kotlin-built-like-the-fossify-apps.md` (the app, its build image and
-the engine interface must exist first)
+**Done:** 2026-11-30, asked for the same day by William Emerison Six <billsix@gmail.com>
+**The comparison:** `tasks/reference/android-kotlin-engine-vs-rust-uniffi.md`
+**Subproject docs:** `android/CLAUDE.md`, `android/README.md`
+**Follow-up:** `tasks/rust-hanoigame-parse-panic-and-message-parity.md`
 
-## BLUF
+## What was asked
 
-The Android app is built first with an engine written in Kotlin. The maintainer wants the other design
-built too, so the two can be compared: the existing Rust `hanoigame` crate (`rust/hanoigame/`), compiled
-for Android and called from Kotlin through UniFFI. Done = the same app builds in two product flavours,
-`kotlinEngine` and `rustEngine`, both offline, both passing the same engine test cases and the
-feature-spec checklist, and a comparison is written down in `tasks/reference/`.
+The Android app was built first with an engine written in Kotlin. The maintainer wanted the other design
+built as well, to compare and contrast: the existing Rust `hanoigame` crate, compiled for Android and
+called from Kotlin through UniFFI, as a second build flavour of the same app.
 
-## Context
+## What was done
 
-- The earlier research for this design is in `tasks/cross-platform-mobile-web-ports-and-methodology.md`
-  (the Android and "Why Rust" bullets): cargo-ndk builds the crate to a `.so` per ABI; UniFFI generates
-  the Kotlin bindings; UniFFI's Kotlin side loads the library through JNA, which skips `JNI_OnLoad`.
-- The app reaches its engine through one Kotlin interface (plan step 2 of the first task). This task adds
-  a second implementation of that interface; the UI is not changed.
-- The build image of the first task has no Rust toolchain or NDK. This task adds them behind a build
-  flag that defaults to 0, per `tasks/reference/per-language-subproject-layout.md`: the NDK through
-  `sdkmanager`, rustup targets for the Android ABIs, cargo-ndk, and the crates vendored so the build stays
-  offline (the Rust subproject's offline arrangement is in `rust/CLAUDE.md`).
-- The Rust crate is a library with its own types; UniFFI needs an interface definition (proc-macros or a
-  `.udl` file) in a thin wrapper crate, so `hanoigame` itself stays free of binding code.
+- **`rust/hanoigame-uniffi/`**: a wrapper crate exporting one `Engine` through UniFFI's proc-macros, shaped
+  like the Kotlin `HanoiEngine` interface. It is its own workspace root, like the Tauri and egui apps, so
+  its `Cargo.lock` is exactly what the image fetches and the `rust/` gates never compile UniFFI.
+  `rust/hanoigame` and `rust/Cargo.toml` are untouched.
+- **The image**, behind `USE_RUST_ENGINE` (Dockerfile default 0, Makefile default 1 through
+  `MINIMAL_IMAGE`): the Android NDK, a pinned Rust toolchain with the two Android targets, `cargo-ndk`,
+  and the wrapper's crates fetched at image build; runtime cargo runs `--offline --locked`.
+- **Gradle:** modules `engine-rust` (the adapter `RustHanoiEngine` and the tasks that build the host
+  library, generate the bindings and run `cargo ndk`) and `engine-testkit` (the interface-level tests and
+  the golden transcripts, moved out of `engine-kotlin` so both engines run them). `:app` has the flavour
+  dimension `engine`; the only file that differs between `kotlinEngine` and `rustEngine` is
+  `game/EngineFactory.kt`.
+- **Makefile:** `build`, `test`, `lint` and `build-no-network` cover both flavours; `local-deploy` and
+  `release` take `ENGINE=kotlin|rust`; `check-rust` runs fmt, clippy with warnings denied, and cargo test.
+- **Tests:** the Rust engine passes the same golden transcripts on the JVM, loaded through JNA's desktop
+  jar from a library built for the container's own architecture: 23 tests in `engine-rust`, 74 in
+  `engine-kotlin`, and the app's 49 unit tests run once per flavour.
+- **Pins:** NDK 29.0.14206865; rustup 1.29.3 (checksum verified); Rust 1.100.1; cargo-ndk 4.1.2; UniFFI
+  0.33.0; JNA 5.19.1. They are in the table in `android/CLAUDE.md`.
 
-## Plan
+## What the comparison found (numbers in the reference doc)
 
-1. A wrapper crate `rust/hanoigame-uniffi/` exporting what the Kotlin interface needs.
-2. The image: NDK, Rust Android targets, cargo-ndk, vendored crates, behind `USE_RUST_ENGINE`.
-3. A Gradle step that builds the `.so` for `arm64-v8a` and `x86_64` and places the generated Kotlin
-   bindings; a `rustEngine` flavour that implements the engine interface with them.
-4. Run the engine test cases against both flavours.
-5. Write the comparison as `tasks/reference/android-kotlin-engine-vs-rust-uniffi.md`: lines of code,
-   image size, build time, APK size, cold-start time on a device, what a change to the engine costs in
-   each, debugging, and what would be shared with an iOS port.
+| | Kotlin engine | Rust engine |
+|---|---|---|
+| Engine code | 803 lines, new | 1,006 lines, already written |
+| Hand-written glue | none | 808 lines, plus 3,438 generated |
+| Image | 2.05 GB | 5.92 GB |
+| Clean debug build | 25 s | 62 s |
+| After a one-line engine edit | 14 s | 14 s |
+| Debug APK | 4.3 MB | 5.9 MB |
+| Signed, minified release APK | 0.8 MB | 2.4 MB |
 
-## Open questions
+Not measured, because nothing ran on a device: cold-start time, the cost of a call across the binding,
+and whether JNA loads the library from an installed APK at all.
 
-1. Go ahead, after the first task is done?
+## Findings about the Rust crate
+
+The transcripts found two things in `rust/hanoigame` that its own tests had not: a panic in
+`commands::parse` on a number above `u32`, and 18 error lines worded differently from Python. Neither was
+fixed here (the crate was out of scope for this task); the wrapper catches the panic, the differences are
+pinned in a table in the Android test, and the follow-up task above fixes them at the source.
+
+## Not verified
+
+- The `rustEngine` flavour has never run on Android. It builds, the two `.so` files are in the APK
+  (uncompressed, 16 KB aligned), and R8 keeps the UniFFI and JNA classes by name (checked with
+  `apkanalyzer`); loading and calling at run time are unproven.
+- `make local-deploy` for either engine.
+- `USE_RUST_ENGINE=0` was checked on a separately tagged lean image, not by rebuilding `hanoi-android`.
+- Whether docker accepts the `--build-context` the image build uses (podman does).
+
+## Decisions made during the work, for the maintainer to revisit
+
+- The 18 message differences are pinned in the test, not fixed in the crate.
+- `rustEngine` has the application id suffix `.rust`, so both engines install side by side.
+- `rustEngine` packages `arm64-v8a` and `x86_64` only.
+- The Rust source reaches the image build as a second build context and the run targets as a read-only
+  mount at `/hanoi-rust`.
+- The bindings are generated from a debug build for the host, because the stripped release library
+  carries no UniFFI metadata.
+- `make image` now also warms the cargo builds; the default image grew from 2.05 GB to 5.92 GB, of which
+  the NDK is 2.4 GB. `MINIMAL_IMAGE=1` keeps the small one.
+- An extra image, `localhost/hanoi-android-lean`, was left in the local store by the lean-image check.
+
+## Options considered and what was decided
+
+Decided by William Emerison Six <billsix@gmail.com>, 2026-11-30.
+
+- **Kotlin engine or Rust engine?** Both, as two tasks, to compare; neither rejected. This task is the
+  Rust half.
+- **Where does the wrapper crate live** (decided during the work)? Its own workspace root, **chosen**; a
+  member of the `rust/` workspace, rejected because every `rust/` gate would then compile UniFFI.
+- **How are the two engines tested alike** (decided during the work)? One shared test module both depend
+  on, **chosen**; a copy of the tests per engine, rejected.

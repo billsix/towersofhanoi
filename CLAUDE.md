@@ -76,12 +76,13 @@ The split itself: `tasks/archive/2026/10/24/split-into-per-language-containers.m
   `tasks/archive/2026/10/25/port-to-cpp-imgui-native-and-wasm.md` and
   `tasks/archive/2026/10/25/cpp-add-wx-frontend-and-recipe-view-parity.md`.
 - **Android** (`android/`, a Gradle project) — modules `engine-api` (the interface), `engine-kotlin` (the
-  engine in Kotlin, 74 JVM tests against the Python oracle, including golden transcripts) and `app` (one
-  activity; tablet and phone layouts chosen by screen width). Nothing has run on a device from the sandbox:
+  engine in Kotlin), `engine-rust` (the Rust `hanoigame` crate through the UniFFI wrapper
+  `rust/hanoigame-uniffi/`), `engine-testkit` (the tests and golden transcripts both engines run) and `app`
+  (one activity; tablet and phone layouts chosen by screen width; flavours `kotlinEngine` and `rustEngine`).
+  The two engines are compared in `tasks/reference/android-kotlin-engine-vs-rust-uniffi.md`. Nothing has run on a device from the sandbox:
   the maintainer installs it with `make local-deploy` over wireless debugging. Record:
   `tasks/archive/2026/11/30/android-port-in-kotlin-built-like-the-fossify-apps.md`; follow-ups:
-  `tasks/android-rust-engine-through-uniffi-for-comparison.md`,
-  `tasks/android-emulator-and-instrumented-tests.md`, `tasks/archive/2026/11/30/android-release-signed-apk.md`.
+  `tasks/android-emulator-and-instrumented-tests.md`, `tasks/rust-hanoigame-parse-panic-and-message-parity.md`, `tasks/archive/2026/11/30/android-release-signed-apk.md`.
 - **Bash demos** (`bash/`), **Sphinx book** (`docs/`, `intro` + `byhand1..5`), and
   printable **worksheets** (`workbook/`) all reinforce the relabelling method.
 

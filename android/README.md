@@ -1,18 +1,27 @@
 # hanoi — Android
 
 The Android app: Kotlin, XML layouts, stock AndroidX, for tablets first and phones too.
-Every command runs in a container; nothing but `podman` (or `docker`) and `make` is
-needed on the host.
+It builds in two flavours with the same screens: `kotlinEngine`, whose game engine is
+written in Kotlin, and `rustEngine`, whose engine is this repository's Rust crate
+(`../rust/hanoigame`) called through UniFFI. Every command runs in a container; nothing
+but `podman` (or `docker`) and `make` is needed on the host.
 
 ```sh
-[HOST] make image             # once: JDK 17 + Android SDK + warmed Gradle cache (network, about 2 GB)
-[HOST] make build             # the debug APK, built offline -> app/build/outputs/apk/debug/app-debug.apk
-[HOST] make test              # the engine's JVM tests and the app's unit tests
-[HOST] make lint              # Android lint
-[HOST] make build-no-network  # the same build in a container with no network at all
+[HOST] make image             # once: JDK 17 + Android SDK + NDK + Rust + warmed caches (network, about 6 GB)
+[HOST] make build             # both debug APKs, built offline -> app/build/outputs/apk/<flavour>/debug/app-<flavour>-debug.apk
+[HOST] make test              # both engines' JVM tests, and the app's unit tests over each engine
+[HOST] make lint              # Android lint on both flavours
+[HOST] make check-rust        # rustfmt, clippy and unit tests of the UniFFI wrapper crate
+[HOST] make build-no-network  # both builds from clean in a container with no network at all
 [HOST] make shell             # a shell in the build container
 [HOST] make help              # every target
 ```
+
+`<flavour>` is `kotlinEngine` or `rustEngine`.
+
+> Without the Rust engine: `make image MINIMAL_IMAGE=1` builds an image of about 2 GB with
+> no NDK and no Rust, and `make build MINIMAL_IMAGE=1` (likewise `test`, `lint`,
+> `build-no-network`) then works on the Kotlin engine alone.
 
 ## Putting the app on a device
 
@@ -31,8 +40,11 @@ Over Wi-Fi, with Android's wireless debugging; no cable and no Google Play.
    screen (its port differs from the pairing port and changes when debugging is toggled):
 
    ```sh
-   [HOST] make local-deploy DEVICE=192.168.1.23:37115
+   [HOST] make local-deploy DEVICE=192.168.1.23:37115               # the Kotlin engine
+   [HOST] make local-deploy DEVICE=192.168.1.23:37115 ENGINE=rust   # the Rust engine
    ```
+
+   The two flavours have different application ids, so both stay installed side by side.
 
 > The pairing keys are kept in `.android-adb/` (ignored by git), so step 2 is not repeated
 > until that directory is removed.
@@ -60,10 +72,12 @@ this repository.
    [HOST] KEYSTORE=~/keys/hanoi-release.jks SIGNING_KEY_ALIAS=hanoi make release
    ```
 
-   The APK is `app/build/outputs/apk/release/app-release.apk`; the target ends by printing
-   `apksigner verify`'s result for it.
+   The APK is `app/build/outputs/apk/kotlinEngine/release/app-kotlinEngine-release.apk`;
+   the target ends by printing `apksigner verify`'s result for it. Add `ENGINE=rust` for
+   the Rust flavour (`app/build/outputs/apk/rustEngine/release/app-rustEngine-release.apk`).
 
 > A release APK cannot be installed over the debug one (the debug build's id ends in
 > `.debug`, so the two sit side by side), nor over a release signed with a different key.
 
 Why the build is offline, how the image is put together, and the pins: `CLAUDE.md` here.
+The two engines compared: `tasks/reference/android-kotlin-engine-vs-rust-uniffi.md`.
