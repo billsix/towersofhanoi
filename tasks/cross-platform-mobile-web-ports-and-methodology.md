@@ -24,7 +24,7 @@ engine. But do some research now, and write up a task."
 of this initiative, as `tasks/archive/2026/11/30/android-port-in-kotlin-built-like-the-fossify-apps.md` (a Kotlin engine),
 `tasks/android-rust-engine-through-uniffi-for-comparison.md` (the shared Rust core this task recommends,
 built second so the two can be compared), `tasks/android-emulator-and-instrumented-tests.md` and
-`tasks/android-release-signed-apk.md`. The Android prerequisites named under "Blocked on" are met by a
+`tasks/archive/2026/11/30/android-release-signed-apk.md`. The Android prerequisites named under "Blocked on" are met by a
 build container; the device check is by `adb` over wireless debugging.
 
 ## BLUF

@@ -81,7 +81,7 @@ The split itself: `tasks/archive/2026/10/24/split-into-per-language-containers.m
   the maintainer installs it with `make local-deploy` over wireless debugging. Record:
   `tasks/archive/2026/11/30/android-port-in-kotlin-built-like-the-fossify-apps.md`; follow-ups:
   `tasks/android-rust-engine-through-uniffi-for-comparison.md`,
-  `tasks/android-emulator-and-instrumented-tests.md`, `tasks/android-release-signed-apk.md`.
+  `tasks/android-emulator-and-instrumented-tests.md`, `tasks/archive/2026/11/30/android-release-signed-apk.md`.
 - **Bash demos** (`bash/`), **Sphinx book** (`docs/`, `intro` + `byhand1..5`), and
   printable **worksheets** (`workbook/`) all reinforce the relabelling method.
 

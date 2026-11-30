@@ -3,7 +3,7 @@
 **Done:** 2026-11-30, asked for the same day by William Emerison Six <billsix@gmail.com>
 **Subproject docs:** `android/CLAUDE.md`, `android/README.md`
 **Follow-ups:** `tasks/android-rust-engine-through-uniffi-for-comparison.md`,
-`tasks/android-emulator-and-instrumented-tests.md`, `tasks/android-release-signed-apk.md`
+`tasks/android-emulator-and-instrumented-tests.md`, `tasks/archive/2026/11/30/android-release-signed-apk.md`
 
 ## What was asked
 
@@ -115,7 +115,7 @@ Decided by William Emerison Six <billsix@gmail.com>, 2026-11-30; each item lists
 5. **Which APK?**
    - (a) A debug-signed APK only. **Chosen for this task.**
    - (b) Also a release build signed with the maintainer's key. **Follow-up task**,
-     `tasks/android-release-signed-apk.md`.
+     `tasks/archive/2026/11/30/android-release-signed-apk.md`.
 6. **Application id and minimum Android version:** `com.github.billsix.hanoi`, minSdk 26 (Android 8.0),
    targetSdk 36. The maintainer left both to the recommendation. No alternatives were discussed.
 8. **Getting the app onto a device** (a requirement the maintainer added, 2026-11-30): a Makefile target,
