@@ -65,11 +65,21 @@ test` and `make lint` are what an agent can run; `make local-deploy` to a real d
 the maintainer's step (`README.md`). An emulator in the image is
 `tasks/android-emulator-and-instrumented-tests.md`.
 
+## The release build
+
+`make release` builds `:app:assembleRelease` (R8 minification and resource shrinking, rules in
+`app/proguard-rules.pro`) signed with the maintainer's key, and verifies it with `apksigner`. The key
+never enters the repository or the image: `KEYSTORE` names the file on the host, it is mounted read-only
+for that run, and `app/build.gradle.kts` reads the path, the alias and the two passwords from the
+environment. Without those variables a release build is unsigned, which is what the image's warm step
+builds. The debug build's application id ends in `.debug`, so a debug and a release install side by
+side. Distribution is by direct download, so there are no store flavours and no app bundle. An agent does
+not create or hold the release key.
+
 ## What this subproject does not have yet
 
 - The emacs set the other subprojects vendor (`entrypoint/dotfiles/.emacs.d/`).
 - A formatter gate (`make format` / `check-format`); Android lint is the only style gate.
-- A release build (`tasks/android-release-signed-apk.md`).
 
 ## The app (`app/`)
 

@@ -14,6 +14,38 @@ android {
         versionCode = project.property("VERSION_CODE").toString().toInt()
     }
 
+    // The release key never lives in the repository or the image: `make release` mounts the
+    // keystore and passes these four variables. Without them a release build is unsigned.
+    val signingVariables: List<String> =
+        listOf("SIGNING_STORE_FILE", "SIGNING_STORE_PASSWORD", "SIGNING_KEY_ALIAS", "SIGNING_KEY_PASSWORD")
+    val hasSigningVariables: Boolean =
+        signingVariables.all { name: String -> providers.environmentVariable(name).orNull != null }
+
+    signingConfigs {
+        if (hasSigningVariables) {
+            register("release") {
+                storeFile = file(providers.environmentVariable("SIGNING_STORE_FILE").get())
+                storePassword = providers.environmentVariable("SIGNING_STORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("SIGNING_KEY_ALIAS").get()
+                keyPassword = providers.environmentVariable("SIGNING_KEY_PASSWORD").get()
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+        }
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (hasSigningVariables) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
+    }
+
     buildFeatures {
         viewBinding = true
     }

@@ -13,7 +13,7 @@ PODMAN_RUN_FLAGS ?= $(if $(filter 1,$(NESTED_PODMAN)),--cgroups=disabled)
 
 # The Gradle tasks the targets below run. The image's warm step runs the same list with
 # the network on (entrypoint/warm-gradle-cache.sh), which is what lets them run offline.
-GRADLE_TASKS = :engine-kotlin:test :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+GRADLE_TASKS = :engine-kotlin:test :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:assembleRelease
 GRADLE = ./gradlew --no-daemon --offline
 
 # adb's keys live here on the host so a wireless pairing survives the container.
@@ -84,6 +84,22 @@ device-pair: image-exists ## Pair with a device over wireless debugging: make de
 local-deploy: build ## Install the debug APK on a paired device and start it: make local-deploy DEVICE=ip:port
 	@[ -n "$(DEVICE)" ] || { echo "usage: make local-deploy DEVICE=<ip:port> (the address under Wireless debugging; pair once with make device-pair)" >&2; exit 1; }
 	$(CONTAINER_CMD) run $(PODMAN_RUN_FLAGS) --rm --network=host $(SHELL_RUN_FLAGS) $(CONTAINER_NAME) /shell.sh -c 'adb connect $(DEVICE) && adb -s $(DEVICE) install -r $(APK) && adb -s $(DEVICE) shell monkey -p $(APP_ID).debug -c android.intent.category.LAUNCHER 1 || adb -s $(DEVICE) shell monkey -p $(APP_ID) -c android.intent.category.LAUNCHER 1'
+
+# The release build. The keystore stays outside the repository: KEYSTORE names it on the
+# host, it is mounted read-only, and the two passwords and the alias come from the
+# caller's environment (never written into a file here, never baked into the image).
+KEYSTORE ?=
+RELEASE_APK = app/build/outputs/apk/release/app-release.apk
+.PHONY: release
+release: image-exists ## Build the signed release APK: KEYSTORE=/path/to.jks SIGNING_KEY_ALIAS=... SIGNING_STORE_PASSWORD=... SIGNING_KEY_PASSWORD=... make release
+	@[ -n "$(KEYSTORE)" ] && [ -f "$(KEYSTORE)" ] || { echo "release: set KEYSTORE to your keystore file (see README.md, 'A release build')" >&2; exit 1; }
+	@[ -n "$$SIGNING_KEY_ALIAS" ] && [ -n "$$SIGNING_STORE_PASSWORD" ] && [ -n "$$SIGNING_KEY_PASSWORD" ] || { echo "release: export SIGNING_KEY_ALIAS, SIGNING_STORE_PASSWORD and SIGNING_KEY_PASSWORD" >&2; exit 1; }
+	mkdir -p .android-adb
+	$(CONTAINER_CMD) run $(PODMAN_RUN_FLAGS) --rm $(SHELL_RUN_FLAGS) \
+		-v "$(abspath $(KEYSTORE))":/keystore/release.jks:ro,Z \
+		-e SIGNING_STORE_FILE=/keystore/release.jks \
+		-e SIGNING_STORE_PASSWORD -e SIGNING_KEY_ALIAS -e SIGNING_KEY_PASSWORD \
+		$(CONTAINER_NAME) /shell.sh -c '$(GRADLE) :app:assembleRelease && $$ANDROID_SDK_ROOT/build-tools/36.0.0/apksigner verify --verbose --print-certs $(RELEASE_APK) | head -8'
 
 .PHONY: image-export
 image-export: image-exists ## Save the image to a timestamped tar here

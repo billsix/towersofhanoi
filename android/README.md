@@ -37,4 +37,33 @@ Over Wi-Fi, with Android's wireless debugging; no cable and no Google Play.
 > The pairing keys are kept in `.android-adb/` (ignored by git), so step 2 is not repeated
 > until that directory is removed.
 
+## A release build
+
+A release APK is minified and signed with **your** key, for handing to other people as a
+direct download. The key is permanent: an app installed from it can only be updated by an
+APK signed with the same key, so keep the keystore and its passwords backed up and out of
+this repository.
+
+1. Create the keystore once, somewhere outside the repository (it asks for a password):
+
+   ```sh
+   [HOST] keytool -genkeypair -keystore ~/keys/hanoi-release.jks -alias hanoi \
+              -keyalg RSA -keysize 4096 -validity 10000
+   ```
+
+2. Build. The keystore is mounted read-only into the container for this one run; the
+   passwords are read from your environment and are not written anywhere:
+
+   ```sh
+   [HOST] read -rs SIGNING_STORE_PASSWORD && export SIGNING_STORE_PASSWORD
+   [HOST] read -rs SIGNING_KEY_PASSWORD && export SIGNING_KEY_PASSWORD
+   [HOST] KEYSTORE=~/keys/hanoi-release.jks SIGNING_KEY_ALIAS=hanoi make release
+   ```
+
+   The APK is `app/build/outputs/apk/release/app-release.apk`; the target ends by printing
+   `apksigner verify`'s result for it.
+
+> A release APK cannot be installed over the debug one (the debug build's id ends in
+> `.debug`, so the two sit side by side), nor over a release signed with a different key.
+
 Why the build is offline, how the image is put together, and the pins: `CLAUDE.md` here.
