@@ -91,9 +91,8 @@ subproject is documented like `python/`, `rust/` and `cpp/`.
    (`platform-tools` is in the image), then start the app. Wireless debugging first: `make device-pair`
    wraps `adb pair` with the address and code the device shows, and `local-deploy` runs `adb connect` and
    `adb install -r`. The `adb` keys live in a directory mounted from the host so a pairing survives the
-   container. A USB cable needs `/dev/bus/usb` passed into the sandbox and the container; whether to add
-   that is the open question of the sandbox task
-   (github.com/billsix/runClaudeInContainer, `tasks/sandbox-kvm-and-usb-device-flags-for-android-work.md`).
+   container. A USB cable would need `/dev/bus/usb` passed into the sandbox and the container; the
+   maintainer chose wireless debugging only to start (decision 8).
 8. The maintainer runs `make local-deploy` to a tablet and to a phone for the device check.
 
 ## Options considered and what was decided
@@ -128,8 +127,9 @@ Decided by William Emerison Six <billsix@gmail.com>, 2026-11-30; each item lists
 8. **Getting the app onto a device** (a requirement the maintainer added, 2026-11-30): a Makefile target,
    named `local-deploy` or similar, by which the container pushes the app onto a device directly, since
    the image already holds the Android tools. Plan step 7 is how; `adb` over wireless debugging was put
-   first by this document because it needs nothing passed into the container, and the cable is left to
-   the sandbox task's open question.
+   first because it needs nothing passed into the container. Options: (a) wireless debugging only,
+   **chosen** by the maintainer; (b) also a USB flag in the sandbox for a cable, not done now; (c) both
+   from the start, rejected.
 7. **Phone and tablet** (a requirement the maintainer added): the app works on both, the tablet being the
    main use. Options: (a) one app with width-qualified layouts, **chosen** here as the standard Android
    way; (b) separate phone and tablet tasks or apps, which the maintainer allowed and which was not

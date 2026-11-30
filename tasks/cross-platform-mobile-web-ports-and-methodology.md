@@ -20,6 +20,13 @@ to mobile, into runClaudeInContainer and runCrushInContainer. I'm going to want 
 could be shared across mobile and desktop and web — I assume C or C++ or rust would be common for the
 engine. But do some research now, and write up a task."
 
+**Android step (2026-11-30, William Emerison Six <billsix@gmail.com>):** taken on its own, ahead of the rest
+of this initiative, as `tasks/android-port-in-kotlin-built-like-the-fossify-apps.md` (a Kotlin engine),
+`tasks/android-rust-engine-through-uniffi-for-comparison.md` (the shared Rust core this task recommends,
+built second so the two can be compared), `tasks/android-emulator-and-instrumented-tests.md` and
+`tasks/android-release-signed-apk.md`. The Android prerequisites named under "Blocked on" are met by a
+build container; the device check is by `adb` over wireless debugging.
+
 ## BLUF
 
 Two phases, after the desktop/web parity foundation lands. **Phase 1 — platform ports:** add an

@@ -4,7 +4,7 @@
 **Blocked on:** the sandbox being started with `/dev/kvm`. Checked 2026-11-30: the CPU has the
 virtualisation flags, and `/dev/kvm` is absent inside the sandbox. The flag that passes it in is its own task in
 the sandbox repositories: github.com/billsix/runClaudeInContainer and github.com/billsix/runCrushInContainer,
-`tasks/sandbox-kvm-and-usb-device-flags-for-android-work.md`.
+`tasks/sandbox-kvm-device-flag-for-android-work.md`.
 **Recheck:** `ls -l /dev/kvm` inside the sandbox; cleared when the device node is listed and writable.
 **Priority:** 8 (blocked)
 **Difficulty:** 6
