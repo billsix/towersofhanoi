@@ -2,7 +2,7 @@
 
 **Done:** 2026-11-30, asked for the same day by William Emerison Six <billsix@gmail.com>
 **Subproject docs:** `android/CLAUDE.md`, `android/README.md`
-**Follow-ups:** `tasks/android-rust-engine-through-uniffi-for-comparison.md`,
+**Follow-ups:** `tasks/archive/2026/11/30/android-rust-engine-through-uniffi-for-comparison.md`,
 `tasks/android-emulator-and-instrumented-tests.md`, `tasks/archive/2026/11/30/android-release-signed-apk.md`
 
 ## What was asked
@@ -96,7 +96,7 @@ Decided by William Emerison Six <billsix@gmail.com>, 2026-11-30; each item lists
 1. **Where does the engine live?**
    - (a) Written again in Kotlin, a plain JVM module tested against the Python oracle. **This task.**
    - (b) The Rust `hanoigame` crate built with cargo-ndk and bound to Kotlin with UniFFI. **Its own task**,
-     `tasks/android-rust-engine-through-uniffi-for-comparison.md`.
+     `tasks/archive/2026/11/30/android-rust-engine-through-uniffi-for-comparison.md`.
    - The maintainer chose both, as two tasks, to compare and contrast them later; neither was rejected.
 2. **Which UI toolkit?**
    - (a) Android Views with XML layouts and view binding, as the Fossify apps are mostly built. **Chosen.**
