@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="primary">#263238</color>
+    <color name="primary_dark">#121212</color>
+    <color name="accent">#80CBC4</color>
+    <color name="window_background">#121212</color>
+    <color name="pane_background">#1E1E1E</color>
+    <color name="divider">#424242</color>
+    <color name="text_primary">#E6E6E6</color>
+    <color name="text_secondary">#B0B0B0</color>
+    <color name="text_error">#F2B8B5</color>
+    <color name="row_selected">#004D40</color>
+    <color name="choice_selected">#80CBC4</color>
+    <color name="choice_selected_text">#00201C</color>
+
+    <color name="board_base">#A1887F</color>
+    <color name="board_selected_column">#3380CBC4</color>
+    <color name="board_target_outline">#80CBC4</color>
+    <color name="board_disc_edge">#55FFFFFF</color>
+    <color name="label_1">#1E88E5</color>
+    <color name="label_2">#43A047</color>
+    <color name="label_3">#E53935</color>
+    <color name="diagram_disc">#78909C</color>
+    <color name="diagram_ok">#81C784</color>
+    <color name="diagram_no">#EF9A9A</color>
+</resources>

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="primary">#37474F</color>
+    <color name="primary_dark">#263238</color>
+    <color name="accent">#00695C</color>
+    <color name="window_background">#FAFAFA</color>
+    <color name="pane_background">#FFFFFF</color>
+    <color name="divider">#BDBDBD</color>
+    <color name="text_primary">#212121</color>
+    <color name="text_secondary">#5F6368</color>
+    <color name="text_error">#B3261E</color>
+    <color name="row_selected">#B2DFDB</color>
+    <color name="choice_selected">#00695C</color>
+    <color name="choice_selected_text">#FFFFFF</color>
+
+    <!-- The board. A peg takes its colour from its label; a disc from its size. -->
+    <color name="board_base">#6D4C41</color>
+    <color name="board_selected_column">#2200695C</color>
+    <color name="board_target_outline">#00695C</color>
+    <color name="board_disc_edge">#33000000</color>
+    <color name="board_disc_text">#FFFFFF</color>
+    <color name="board_label_text">#FFFFFF</color>
+    <color name="label_1">#1565C0</color>
+    <color name="label_2">#2E7D32</color>
+    <color name="label_3">#C62828</color>
+    <color name="disc_1">#D81B60</color>
+    <color name="disc_2">#8E24AA</color>
+    <color name="disc_3">#3949AB</color>
+    <color name="disc_4">#0277BD</color>
+    <color name="disc_5">#00838F</color>
+    <color name="disc_6">#2E7D32</color>
+    <color name="disc_7">#9E6A00</color>
+    <color name="disc_8">#D84315</color>
+    <color name="disc_9">#6D4C41</color>
+    <color name="disc_10">#546E7A</color>
+    <array name="disc_colors">
+        <item>@color/disc_1</item>
+        <item>@color/disc_2</item>
+        <item>@color/disc_3</item>
+        <item>@color/disc_4</item>
+        <item>@color/disc_5</item>
+        <item>@color/disc_6</item>
+        <item>@color/disc_7</item>
+        <item>@color/disc_8</item>
+        <item>@color/disc_9</item>
+        <item>@color/disc_10</item>
+    </array>
+    <color name="diagram_disc">#B0BEC5</color>
+    <color name="diagram_ok">#2E7D32</color>
+    <color name="diagram_no">#C62828</color>
+</resources>

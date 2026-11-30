@@ -21,6 +21,10 @@ Each language is a **self-contained subproject** with its own `Dockerfile`, `Mak
   **native** (`make gui`) **and** **WebAssembly** (`make webassembly`/`make serve`), plus a **wxWidgets**
   app (`make wx`) built from the shared `ui/hanoi.xrc`. `cd cpp`, then
   `make gui | wx | webassembly | serve | format | check-no-network | test | shell`. See `cpp/CLAUDE.md`.
+- **`android/`** — the **Android app**: Kotlin, XML layouts with view binding, stock AndroidX, tablet first
+  and phone too, over an engine written in Kotlin and reached only through the `HanoiEngine` interface. Its
+  image holds the JDK, the Android SDK and the Gradle cache, so every build is offline. `cd android`, then
+  `make image | build | test | lint | build-no-network | local-deploy | shell`. See `android/CLAUDE.md`.
 - **the root** (this dir) — the **book + workbook + bash + umbrella**: the Sphinx book
   (`docs/`), the printable worksheets (`workbook/`), the bash demos (`bash/`), and a thin
   umbrella Makefile. `make docs` builds the book; `make format`/`make type-check` delegate
@@ -71,6 +75,14 @@ The split itself: `tasks/archive/2026/10/24/split-into-per-language-containers.m
   `tasks/reference/imgui-cpp-native-and-wasm.md`; the port + parity records:
   `tasks/archive/2026/10/25/port-to-cpp-imgui-native-and-wasm.md` and
   `tasks/archive/2026/10/25/cpp-add-wx-frontend-and-recipe-view-parity.md`.
+- **Android** (`android/`, a Gradle project) — modules `engine-api` (the interface), `engine-kotlin` (the
+  engine in Kotlin), `engine-rust` (the Rust `hanoigame` crate through the UniFFI wrapper
+  `rust/hanoigame-uniffi/`), `engine-testkit` (the tests and golden transcripts both engines run) and `app`
+  (one activity; tablet and phone layouts chosen by screen width; flavours `kotlinEngine` and `rustEngine`).
+  The two engines are compared in `tasks/reference/android-kotlin-engine-vs-rust-uniffi.md`. Nothing has run on a device from the sandbox:
+  the maintainer installs it with `make local-deploy` over wireless debugging. Record:
+  `tasks/archive/2026/11/30/android-port-in-kotlin-built-like-the-fossify-apps.md`; follow-ups:
+  `tasks/android-emulator-and-instrumented-tests.md`, `tasks/rust-hanoigame-parse-panic-and-message-parity.md`, `tasks/archive/2026/11/30/android-release-signed-apk.md`.
 - **Bash demos** (`bash/`), **Sphinx book** (`docs/`, `intro` + `byhand1..5`), and
   printable **worksheets** (`workbook/`) all reinforce the relabelling method.
 

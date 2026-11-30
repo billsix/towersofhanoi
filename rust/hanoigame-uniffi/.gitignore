@@ -1,0 +1,3 @@
+# Cargo build output of a build run from this directory (the Android build puts its own
+# under android/engine-rust/build/).
+/target

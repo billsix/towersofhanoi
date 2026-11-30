@@ -1,0 +1,35 @@
+# Every version the build uses. The platform and build-tools here must match the ARGs in
+# the Dockerfile, which installs exactly those into the image.
+[versions]
+kotlin = "2.4.20"
+agp = "9.5.1"
+compileSdk = "36"
+targetSdk = "36"
+minSdk = "26"
+jvmTarget = "17"
+androidx-activity = "1.9.3"
+androidx-appcompat = "1.7.0"
+androidx-constraintlayout = "2.1.4"
+androidx-core = "1.13.1"
+androidx-lifecycle = "2.8.7"
+androidx-recyclerview = "1.3.2"
+junit = "4.13.2"
+# JNA, which the UniFFI Kotlin bindings of the Rust engine call. The same version serves
+# as the desktop jar (JVM tests) and as the Android AAR (the rustEngine flavour).
+jna = "5.19.1"
+
+[libraries]
+androidx-activity = { module = "androidx.activity:activity-ktx", version.ref = "androidx-activity" }
+androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "androidx-appcompat" }
+androidx-constraintlayout = { module = "androidx.constraintlayout:constraintlayout", version.ref = "androidx-constraintlayout" }
+androidx-core = { module = "androidx.core:core-ktx", version.ref = "androidx-core" }
+androidx-lifecycle-viewmodel = { module = "androidx.lifecycle:lifecycle-viewmodel-ktx", version.ref = "androidx-lifecycle" }
+androidx-recyclerview = { module = "androidx.recyclerview:recyclerview", version.ref = "androidx-recyclerview" }
+junit = { module = "junit:junit", version.ref = "junit" }
+jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
+kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
+kotlin-test-junit = { module = "org.jetbrains.kotlin:kotlin-test-junit", version.ref = "kotlin" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }

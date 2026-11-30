@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launcher icon: three discs stacked on a peg, on the app colour. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#37474F"
+        android:pathData="M8,0h32a8,8 0,0 1,8 8v32a8,8 0,0 1,-8 8h-32a8,8 0,0 1,-8 -8v-32a8,8 0,0 1,8 -8z" />
+    <path
+        android:fillColor="#B0BEC5"
+        android:pathData="M22.5,8h3v30h-3z" />
+    <path
+        android:fillColor="#A1887F"
+        android:pathData="M6,38h36v3h-36z" />
+    <path
+        android:fillColor="#D81B60"
+        android:pathData="M18,17h12v6h-12z" />
+    <path
+        android:fillColor="#8E24AA"
+        android:pathData="M14,24h20v6h-20z" />
+    <path
+        android:fillColor="#3949AB"
+        android:pathData="M10,31h28v6h-28z" />
+</vector>

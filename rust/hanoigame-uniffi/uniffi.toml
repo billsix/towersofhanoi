@@ -1,0 +1,4 @@
+# Where the generated Kotlin goes and which library it loads.
+[bindings.kotlin]
+package_name = "com.github.billsix.hanoi.engine.rust.ffi"
+cdylib_name = "hanoigame_uniffi"

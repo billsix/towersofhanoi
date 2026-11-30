@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="touch_target">48dp</dimen>
+    <dimen name="pane_padding">8dp</dimen>
+    <dimen name="gap">8dp</dimen>
+    <dimen name="gap_small">4dp</dimen>
+    <dimen name="board_min_height">140dp</dimen>
+    <dimen name="diagram_height">108dp</dimen>
+</resources>
