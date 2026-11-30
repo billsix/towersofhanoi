@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/menuNewGame"
+        android:title="@string/menu_new_game"
+        app:showAsAction="ifRoom|withText" />
+    <item
+        android:id="@+id/menuRestart"
+        android:title="@string/menu_restart"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/menuHowToPlay"
+        android:title="@string/menu_how_to_play"
+        app:showAsAction="never" />
+</menu>

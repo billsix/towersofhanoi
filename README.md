@@ -16,6 +16,8 @@ targets — build and run it from its own directory:
 - **`rust/`** — a Rust reimplementation kept in sync feature-for-feature, including the
   Tauri desktop app at `rust/tauri/`.
 - **`cpp/`** — a C++ port with a Dear ImGui GUI, building a native binary **and** WebAssembly.
+- **`android/`** — an Android app in Kotlin for tablets and phones, built offline in its own container
+  (`cd android && make image && make build`; `android/README.md` says how to put it on a device).
 - the repo **root** builds the Sphinx **book** (`docs/`) and the printable worksheets
   (`workbook/`), and holds the **bash** demos. (The root keeps its own `Dockerfile`/`Makefile`
   — unlike a plain directory — because the book is cross-cutting: it pulls code listings from

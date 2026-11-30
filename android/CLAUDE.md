@@ -70,3 +70,106 @@ the maintainer's step (`README.md`). An emulator in the image is
 - The emacs set the other subprojects vendor (`entrypoint/dotfiles/.emacs.d/`).
 - A formatter gate (`make format` / `check-format`); Android lint is the only style gate.
 - A release build (`tasks/android-release-signed-apk.md`).
+
+## The app (`app/`)
+
+One activity, one screen. Everything under `app/src/main/kotlin/com/github/billsix/hanoi/`.
+
+- **`game/` is plain Kotlin with no Android type**, tested on the JVM
+  (`app/src/test/kotlin/`):
+  - `game/EngineFactory.kt` — `createEngine`, the only place that names an engine
+    implementation. Everything else sees `HanoiEngine`.
+  - `game/GameSession.kt` — the screen logic over one engine: the tap-to-move selection
+    (first tap picks the source peg, the same peg again cancels, another peg moves),
+    history review and the "continue from move k?" question, the dialogs and their order,
+    the save offer at the new-game boundary, the tier-2 lock until the first win. Its
+    `state` is the whole screen as data (`game/UiModel.kt`: `UiState`, `Status`, `Detail`,
+    `DialogState`, `Pane`); `onChange` fires after every change.
+  - `game/SavedGame.kt` — what survives the end of the process, its text form
+    (`encode` / `decode`), and `restoreSession`.
+- `HanoiViewModel.kt` — keeps the `GameSession` across a rotation and across a switch
+  between the phone and the tablet layout, so the game, the picked peg, the rebinding
+  pane and the open dialog all stay.
+- `MainActivity.kt` — draws `UiState`, passes taps and keys (1, 2, 3, Esc) to the
+  session, and shows the one dialog the state names. It holds no game state. It has its
+  own `Toolbar` (the theme is `Theme.AppCompat.DayNight.NoActionBar`) and pads the root
+  by the system-bar insets, because targetSdk 36 draws edge to edge.
+- `BoardView.kt` — the board on a `Canvas`. Each third of the view is the touch target
+  of one peg. A peg is coloured by its label, a disc by its size; under a relabelling the
+  physical numbers are written beneath the labels. Its content description states the
+  board in words, and it offers one accessibility action per peg.
+  `LegalMoveDiagramView.kt` is the figure in "How to play".
+- `Adapters.kt` — the three `RecyclerView` adapters. The rebinding table is one list
+  whose row holds the label move and the rebound move of the same step, so the two
+  columns scroll and select together; the label-to-peg key sits over the middle column.
+- All user-visible text is in `app/src/main/res/values/strings.xml`, except lines the
+  engine words (rejections, confirmations, the celebration, "How to play"), which are
+  shown unchanged. Colours are in `values/colors.xml` and `values-night/colors.xml`.
+
+### Layouts
+
+`activity_main.xml` exists four times and composes the same parts (`part_board.xml`,
+`part_relabel.xml`, `pane_history.xml`, `pane_recipes.xml`, `pane_rebinding.xml`), so
+every variant has the same view ids:
+
+| Directory | Device | Arrangement |
+|---|---|---|
+| `res/layout-sw600dp-land/` | tablet, landscape | board and relabel row left; history and recipes over the rebinding pane right |
+| `res/layout-sw600dp/` | tablet, portrait | board and relabel row above; the three panes side by side below |
+| `res/layout/` | phone, portrait | board, relabel row, three tabs (`part_tabs.xml`), one pane |
+| `res/layout-land/` | phone, landscape | board left; relabel row, tabs and one pane right |
+
+Only the phone variants include `part_tabs.xml`; `binding.tabs` being `null` is how the
+activity knows every pane is visible.
+
+### State restore
+
+- **Rotation, layout switch:** the `ViewModel` keeps the `GameSession` and its engine.
+- **End of the process:** the engine has no snapshot, so `onSaveInstanceState` stores
+  `SavedGame.encode()` (disc count, labelling, the moves in physical pegs, the recipes,
+  whether a game was won, the review position, the two save-offer flags, the phone pane)
+  as one string. `restoreSession` replays it into a fresh engine: each recipe is replayed
+  in a game of its own size and saved under its name; a past win with no recipe to show
+  for it is made known to the engine by winning a one-disc game; then the current game is
+  replayed and the labelling set. The open dialog, the picked peg, the status line and
+  the rebinding pane are not saved across the end of the process.
+- The "do not show How to play again" choice is in the `SharedPreferences` of the
+  activity.
+
+## Feature-spec compliance (`tasks/reference/feature-spec.md` section 7)
+
+Audited 2026-11-30 from the code and the JVM tests. Nothing has run on a device, so
+"met" means the logic is there, and tested where it has no Android type; rendering and
+touch are unverified. Kotlin paths are under
+`android/app/src/main/kotlin/com/github/billsix/hanoi/`, layouts under
+`android/app/src/main/res/layout/`.
+
+| Row | Result | Where, and what is missing |
+|---|---|---|
+| 1 Pegs, discs, start | met | the engine; `BoardView.kt` |
+| 2 Legal-move rule | met | the engine, reached through `game/GameSession.kt` |
+| 3 Win, move count, optimal | met | `game/GameSession.kt` (`celebrate`); the counter in `MainActivity.kt` (`renderBoard`) |
+| 4 Move in current labels, rejection reasons | met | `game/GameSession.kt` (`tapPeg`). Empty source and larger-on-smaller show the engine sentence in the status line; out-of-range and same-peg cannot be produced by a tap (the same peg again cancels) |
+| 5 Six labellings | met | the relabel row, `MainActivity.kt` (`renderRelabel`) |
+| 6 Labels and physical reference | met | `BoardView.kt` |
+| 7 Colour follows the label | met | `BoardView.kt` |
+| 8 Valid moves | met | the engine line under the board, and the outlined target pegs; neither while reviewing |
+| 9 Record, save, overwrite reported | met | `game/GameSession.kt` (`requestSave`, `confirmRecipeName`) |
+| 10 List recipes | met | `Adapters.kt` (`RecipeAdapter`) |
+| 11 Show a recipe | met | `game/GameSession.kt` (`viewRecipe`) |
+| 12 Apply under the current labelling | met | `game/GameSession.kt` (`applyRecipe`) |
+| 13 Three-panel rebinding, linked rows | met | `Adapters.kt` (`DetailAdapter`), `pane_rebinding.xml` |
+| 14 Help, quit, empty input | met | "How to play" in the menu; leaving is the system back or home gesture; there is no text input |
+| 15 Running move tally | met | `Adapters.kt` (`HistoryAdapter`), from `HanoiEngine.history` |
+| 16 History always visible | partly | always on a tablet. On a phone it is the pane shown first, and choosing another tab hides it; the move counter stays |
+| 17 Tier-2 gating | met | relabel buttons and Save disabled with a hint until the first win |
+| 18 Tier-3 placement | partly | a secondary tab on a phone. On a tablet the recipes and rebinding panes are beside the board from the start (disabled, with a hint, until the first win), as the tablet layout was specified |
+| 19 Goal line and "How to play" | met | `part_board.xml`, `dialog_how_to_play.xml` |
+| 20 Win celebration, save at the new-game boundary | met | `game/GameSession.kt` (`celebrate`, `leaveForNewGame`) |
+| 21 History review | met | `game/GameSession.kt` (`reviewMove`, `confirmTruncate`) |
+| 22 Fixed-width text views | met | the `Mono` style: history, recipe steps, rebinding. The board is drawn, not text |
+
+Departures from the section 6.2 advice, chosen for touch: an illegal move is reported in
+the status line (in the error colour, announced to accessibility services), not in a
+dialog; a move is two taps, not a drag; the rebinding view of a single relabelled move
+fills the rebinding pane and opens no window.

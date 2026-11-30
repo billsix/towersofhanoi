@@ -1,4 +1,122 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Hanoi</string>
+    <string name="app_title">Towers of Hanoi</string>
+
+    <!-- The action bar menu. -->
+    <string name="menu_new_game">New game…</string>
+    <string name="menu_restart">New game (same size)</string>
+    <string name="menu_how_to_play">How to play</string>
+
+    <!-- The board and the lines around it. -->
+    <plurals name="goal">
+        <item quantity="one">Goal: move the disc to peg 3</item>
+        <item quantity="other">Goal: move all %d discs to peg 3</item>
+    </plurals>
+    <string name="move_counter">Moves: %1$d (optimal %2$d)</string>
+    <string name="move_counter_review">Move %1$d of %2$d (optimal %3$d)</string>
+    <string name="valid_moves_review">Valid moves are listed for the current game, not for a reviewed move.</string>
+    <string name="board_peg_reference">peg %d</string>
+    <string name="board_description_peg">Peg labelled %1$d, physical peg %2$d: discs %3$s, bottom to top.</string>
+    <string name="board_description_peg_empty">Peg labelled %1$d, physical peg %2$d: empty.</string>
+    <string name="board_description_selected">The peg labelled %d is picked as the source.</string>
+    <string name="board_action_tap_peg">Tap the peg labelled %d</string>
+
+    <!-- The status line. -->
+    <string name="status_idle">Tap a peg to pick up its top disc, then tap the peg to put it on. With a keyboard: type the from-peg number, then the to-peg number (Esc cancels).</string>
+    <string name="status_from_selected">From peg %d: tap the peg to move to, or the same peg to cancel.</string>
+    <string name="status_moved">Moved %1$d -> %2$d.</string>
+    <string name="status_reviewing">Reviewing move %1$d of %2$d. Make a move to continue from here, or go back to current.</string>
+    <string name="status_empty_peg_in_review">Peg %d is empty on the board being reviewed.</string>
+    <plurals name="status_applied">
+        <item quantity="one">Applied \'%1$s\': %2$d move.</item>
+        <item quantity="other">Applied \'%1$s\': %2$d moves.</item>
+    </plurals>
+    <string name="status_solved">Solved. Start a new game from the menu to play again.</string>
+    <string name="status_locked">Available after your first win.</string>
+
+    <!-- Relabelling. -->
+    <string name="relabel_caption">Peg labels: physical pegs 1, 2, 3 show as</string>
+    <string name="relabel_caption_locked">Peg labels (relabelling is available after your first win)</string>
+    <string name="relabel_choice">%1$d %2$d %3$d</string>
+    <string name="relabel_choice_description">Relabel: physical pegs 1, 2, 3 show as %1$d, %2$d, %3$d</string>
+
+    <!-- The pane tabs of the phone layout. -->
+    <string name="tab_history">History</string>
+    <string name="tab_recipes">Recipes</string>
+    <string name="tab_rebinding">Rebinding</string>
+
+    <!-- The move history pane. -->
+    <string name="history_title">Move history</string>
+    <plurals name="history_header">
+        <item quantity="one">%1$d move · optimal %2$d (default 1-2-3 labels)</item>
+        <item quantity="other">%1$d moves · optimal %2$d (default 1-2-3 labels)</item>
+    </plurals>
+    <string name="history_back">Back to current</string>
+    <string name="history_empty">No moves yet. Every move is listed here by its physical pegs; tap one to see the board after it.</string>
+
+    <!-- The recipes pane. -->
+    <string name="recipes_title">Recipes</string>
+    <string name="recipes_save">Save current solution…</string>
+    <string name="recipes_hint_locked">Available after your first win. A recipe is a solved game, saved to replay later.</string>
+    <string name="recipes_hint_empty">No saved recipes yet. Solve a game, then save it here.</string>
+    <string name="recipes_hint_some">Apply replays a recipe under the current peg labels.</string>
+    <plurals name="recipe_discs">
+        <item quantity="one">%d disc</item>
+        <item quantity="other">%d discs</item>
+    </plurals>
+    <plurals name="recipe_moves">
+        <item quantity="one">%d move</item>
+        <item quantity="other">%d moves</item>
+    </plurals>
+    <string name="recipe_summary">%1$s, %2$s</string>
+    <string name="recipe_view">View</string>
+    <string name="recipe_apply">Apply</string>
+    <string name="recipe_view_description">View recipe %s</string>
+    <string name="recipe_apply_description">Apply recipe %s</string>
+
+    <!-- The rebinding pane. -->
+    <string name="rebinding_title">Recipe steps and rebinding</string>
+    <string name="rebinding_hint_locked">Available after your first win.</string>
+    <string name="rebinding_hint_empty">View or apply a recipe to see its steps here. When the pegs are relabelled, this shows how each label is rebound to a physical peg.</string>
+    <string name="rebinding_title_move">Rebinding for your move</string>
+    <string name="rebinding_title_apply">Rebinding for \'%s\'</string>
+    <string name="rebinding_title_view">Recipe \'%s\': rebinding</string>
+    <string name="rebinding_title_steps">Recipe \'%s\'</string>
+    <string name="rebinding_title_log">Applied \'%s\'</string>
+    <string name="rebinding_intro_move">You made this move in the current (relabelled) labels. Here is how each label maps to a physical peg right now, and where your move actually went.</string>
+    <string name="rebinding_intro_recipe">This recipe is written in labels 1, 2, 3. Because you relabelled, each move is rebound to a physical peg: the same solution, new labels.</string>
+    <string name="rebinding_left_header_recipe">Recipe (its labels)</string>
+    <string name="rebinding_middle_header">Rebinding (label -> peg)</string>
+    <string name="rebinding_right_header">Rebound (physical pegs)</string>
+    <string name="rebinding_row_move">%1$d: %2$d -> %3$d</string>
+    <string name="rebinding_key_marked">"▶ %1$d -> peg %2$d"</string>
+    <string name="rebinding_key_unmarked">"  %1$d -> peg %2$d"</string>
+    <string name="rebinding_done">Done.</string>
+    <string name="rebinding_row_description">Move %1$d: in labels %2$d to %3$d, on the physical pegs %4$d to %5$d</string>
+
+    <!-- Dialogs. -->
+    <string name="dialog_how_to_play_title">How to play</string>
+    <string name="dialog_how_to_play_dont_show">Don\'t show this again</string>
+    <string name="dialog_got_it">Got it</string>
+    <string name="diagram_legal">✓ smaller on larger</string>
+    <string name="diagram_illegal">✗ larger on smaller</string>
+    <string name="diagram_description">A smaller disc may rest on a larger one. A larger disc may never rest on a smaller one.</string>
+    <string name="dialog_new_game_title">New game</string>
+    <string name="dialog_new_game_message">How many discs?</string>
+    <string name="dialog_new_game_start">Start</string>
+    <string name="dialog_cancel">Cancel</string>
+    <string name="dialog_offer_save_title">Save solution?</string>
+    <string name="dialog_offer_save_message">Save your solution as a recipe before starting over?</string>
+    <string name="dialog_offer_save_yes">Save…</string>
+    <string name="dialog_offer_save_no">Don\'t save</string>
+    <string name="dialog_name_recipe_title">Save recipe</string>
+    <string name="dialog_name_recipe_hint">Recipe name</string>
+    <string name="dialog_name_recipe_save">Save</string>
+    <string name="dialog_truncate_title">Continue from here?</string>
+    <string name="dialog_truncate_one">Continue from move %1$d? This deletes move %2$d.</string>
+    <string name="dialog_truncate_many">Continue from move %1$d? This deletes moves %2$d–%3$d.</string>
+    <string name="dialog_yes">Yes</string>
+    <string name="dialog_no">No</string>
+    <string name="dialog_first_win_title">You solved it!</string>
 </resources>

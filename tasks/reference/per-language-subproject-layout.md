@@ -16,6 +16,11 @@ repo root is the book + umbrella:
   Tauri desktop app — just another UI, not a workspace member) and `rust/hanoi-egui/`. Mounts at `/hanoi-rust`.
 - **`cpp/`** — a C++ subproject over the header-only engine: a Dear ImGui GUI (native + WebAssembly)
   plus a wxWidgets GUI, from one `CMakeLists.txt`. Mounts at `/hanoi-cpp`.
+- **`android/`** — the Android app (Kotlin; a Gradle project of three modules). Mounts at `/hanoi-android`.
+  It follows the contract below with these differences (2026-11-30): its third-party dependencies are a
+  Gradle cache warmed at image build, so every Gradle run is `--offline`; it has no emacs set and no
+  formatter gate yet (Android lint is its style gate); its run target is `local-deploy`, which installs the
+  APK on a device with `adb`. Details: `android/CLAUDE.md`.
 - **the root** — the Sphinx book (`docs/`), worksheets (`workbook/`), bash demos (`bash/`), the
   by-hand generator (`tools/`), and a thin **umbrella** Makefile (`make docs`; `format`/`type-check`
   delegate to `python/`). Mounts the whole repo at `/hanoi`.

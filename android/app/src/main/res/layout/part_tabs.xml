@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:paddingHorizontal="@dimen/pane_padding">
+
+    <Button
+        android:id="@+id/tabHistory"
+        style="@style/Choice"
+        android:layout_width="0dp"
+        android:layout_weight="1"
+        android:text="@string/tab_history" />
+
+    <Button
+        android:id="@+id/tabRecipes"
+        style="@style/Choice"
+        android:layout_width="0dp"
+        android:layout_weight="1"
+        android:text="@string/tab_recipes" />
+
+    <Button
+        android:id="@+id/tabRebinding"
+        style="@style/Choice"
+        android:layout_width="0dp"
+        android:layout_weight="1"
+        android:text="@string/tab_rebinding" />
+</LinearLayout>
