@@ -18,9 +18,9 @@ ARG USE_EMACS=0
 # host-runnable with no container runtime; the scripts take no options -- WHICH optional
 # groups run is decided here by the ARG `if` blocks. The dnf cache mount + keepcache stay
 # in the Dockerfile (build plumbing). 01-install-base.sh also does `dnf upgrade`.
-COPY entrypoint/01-install-base.sh entrypoint/03-install-xwindows.sh entrypoint/04-install-emacs.sh entrypoint/05-install-gl.sh /usr/local/bin/
 
-RUN  --mount=type=cache,target=/var/cache/libdnf5 \
+RUN --mount=type=bind,source=entrypoint/01-install-base.sh,target=/usr/local/bin/01-install-base.sh \
+    --mount=type=cache,target=/var/cache/libdnf5 \
      --mount=type=cache,target=/var/lib/dnf \
      echo "keepcache=True" >> /etc/dnf/dnf.conf && \
      /usr/local/bin/01-install-base.sh && \
@@ -34,32 +34,36 @@ RUN  --mount=type=cache,target=/var/cache/libdnf5 \
 # download+compile ever runs during an image build, and package/config edits are live without a
 # rebuild. emacs only runs under `make shell` (which always supplies that mount). Deliberate
 # exception to "bake every dependency into the image": emacs is a dev convenience, not shipped.
-RUN  --mount=type=cache,target=/var/cache/libdnf5 \
+RUN --mount=type=bind,source=entrypoint/04-install-emacs.sh,target=/usr/local/bin/04-install-emacs.sh \
+    --mount=type=cache,target=/var/cache/libdnf5 \
      --mount=type=cache,target=/var/lib/dnf \
      --mount=type=cache,target=/root/.npm \
      if [ "$USE_EMACS" = "1" ]; then /usr/local/bin/04-install-emacs.sh; fi
 
-RUN  --mount=type=cache,target=/var/cache/libdnf5 \
+RUN --mount=type=bind,source=entrypoint/03-install-xwindows.sh,target=/usr/local/bin/03-install-xwindows.sh \
+    --mount=type=cache,target=/var/cache/libdnf5 \
      --mount=type=cache,target=/var/lib/dnf \
      if [ "$USE_X_WINDOWS" = "1" ]; then /usr/local/bin/03-install-xwindows.sh; fi
 
 # The 3D front-end (hanoi-gl): GLFW + Mesa GL. Its own layer so a GL-list edit doesn't
 # rebuild the X11/GTK one. Same USE_X_WINDOWS gate: a GL window needs the display libs.
-RUN  --mount=type=cache,target=/var/cache/libdnf5 \
+RUN --mount=type=bind,source=entrypoint/05-install-gl.sh,target=/usr/local/bin/05-install-gl.sh \
+    --mount=type=cache,target=/var/cache/libdnf5 \
      --mount=type=cache,target=/var/lib/dnf \
      if [ "$USE_X_WINDOWS" = "1" ]; then /usr/local/bin/05-install-gl.sh; fi
 
 # Third-party Python deps: fetched + installed into a committed layer at build time
 # (offline-rebuildable). wxPython comes from dnf (python3-wxpython4), so strip it from
-# the pip set. Manifest COPY'd before the source so a source edit doesn't bust this layer.
-COPY requirements.txt /requirements.txt
+# the pip set. The manifest is bind-mounted into the RUN (its content keys the layer's
+# cache, and a source edit does not bust it).
 # The uv cache mount is a different filesystem from the image layer, so uv must copy
 # rather than hardlink (it warns otherwise); the copy is what the layer needs anyway.
 ENV UV_LINK_MODE=copy
-RUN  --mount=type=cache,target=/root/.cache/uv \
+RUN  --mount=type=bind,source=requirements.txt,target=/requirements.txt \
+     --mount=type=cache,target=/root/.cache/uv \
      grep -v -i wxpython /requirements.txt > /requirements-nowx.txt && \
      uv pip install --system -r /requirements-nowx.txt && \
-     rm /requirements.txt /requirements-nowx.txt
+     rm /requirements-nowx.txt
 
 COPY entrypoint/.bashrc /root/
 COPY entrypoint/shell.sh /usr/local/bin/shell.sh
