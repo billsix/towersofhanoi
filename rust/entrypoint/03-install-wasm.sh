@@ -47,7 +47,8 @@ if [ -x "${cache_dir}/wasm-bindgen" ]; then
     echo "wasm-bindgen ${WASM_BINDGEN_VERSION} already cached at ${cache_dir}"
 else
     workdir="$(mktemp -d)"
-    if curl -fsSL "$url" -o "${workdir}/wb.tar.gz" \
+    # --retry-all-errors: GitHub's release CDN sometimes answers HTTP 618 (see 02-install-deno.sh).
+    if curl -fsSL --retry 5 --retry-all-errors "$url" -o "${workdir}/wb.tar.gz" \
         && tar -xzf "${workdir}/wb.tar.gz" -C "$workdir"; then
         mkdir -p "$cache_dir"
         install -m 0755 "${workdir}/${asset}/wasm-bindgen" "${cache_dir}/wasm-bindgen" || status=1
