@@ -1,6 +1,6 @@
 # Bind-mount build-only install scripts into their RUN instead of COPYing them
 
-**Status:** proposed — needs go-ahead
+**Status:** ready — go-ahead given (William Emerison Six <billsix@gmail.com>, 2026-12-01), in the overnight batch on branch `overnight-2026-12-01`; not started
 **Priority:** 6
 **Difficulty:** 3
 **Created:** 2026-11-26 (William Emerison Six <billsix@gmail.com>)

@@ -1,6 +1,6 @@
 # Rust wx GUI had features the Python wx lacks — decide which (if any) to add to the Python oracle
 
-**Status:** proposed — needs the maintainer's decision (which features, if any).
+**Status:** ready — go-ahead and answer 2026-12-01 (see "Decisions"); not started
 **Priority:** 6 **Difficulty:** 3 (the decision + a Python impl; the fan-out, if triggered, is its own set)
 **Created:** 2026-10-26 (William Emerison Six <billsix@gmail.com>). Spun off from
 `tasks/archive/2026/10/26/rust-gui-use-shared-xrc.md`: when the Rust wx GUI was migrated to load the shared `ui/hanoi.xrc`
@@ -48,11 +48,15 @@ not here.)
 4. If a wx feature genuinely doesn't belong in a text UI, say so in that fan-out task rather than forcing
    it.
 
+## Decisions (William Emerison Six <billsix@gmail.com>, 2026-12-01: "what you recommend")
+
+1. **Add the "How to play" dialog to the Python wx front-end, then fan it out** to the other front-ends that lack it
+   (the CLI and TUI already have `help`, so there it may be a no-op or a small alignment). Content from the old Rust
+   handler.
+
 ## Open questions
 
-1. **"How to play" dialog — add it to the Python wx (then fan out), or drop it?** Recommend add: the
-   content exists (old Rust handler), it's a teaching aid, and the CLI/TUI already have `help` so the
-   fan-out there may be a no-op or a small alignment. Your call.
+None open.
 
 ## Related
 
