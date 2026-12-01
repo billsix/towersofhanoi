@@ -20,8 +20,11 @@ fi
 
 workdir="$(mktemp -d)"
 cd "$workdir"
-curl -fsSL -o "$ASSET" "${BASE}/${ASSET}"
-curl -fsSL -o "${ASSET}.sha256sum" "${BASE}/${ASSET}.sha256sum"
+# GitHub's release-asset CDN now and then answers a redirect with HTTP 618 (an
+# expired signed URL); a fresh request gets a fresh URL. --retry alone covers only
+# 408/429/5xx, so --retry-all-errors is what retries the 618.
+curl -fsSL --retry 5 --retry-all-errors -o "$ASSET" "${BASE}/${ASSET}"
+curl -fsSL --retry 5 --retry-all-errors -o "${ASSET}.sha256sum" "${BASE}/${ASSET}.sha256sum"
 # The .sha256sum asset is "<hash>  <filename>"; verify before trusting the binary.
 sha256sum -c "${ASSET}.sha256sum"
 unzip -o "$ASSET" -d /usr/local/bin
