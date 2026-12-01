@@ -17,9 +17,11 @@ ARG USE_WX=0
 # The pinned Emscripten SDK version (reproducible; bump deliberately).
 ARG EMSDK_VERSION=3.1.74
 
-COPY entrypoint/01-install-cpp-base.sh entrypoint/02-install-emsdk.sh entrypoint/03-install-wx.sh entrypoint/04-install-emacs.sh /usr/local/bin/
 
-RUN  --mount=type=cache,target=/var/cache/libdnf5 \
+RUN --mount=type=bind,source=entrypoint/01-install-cpp-base.sh,target=/usr/local/bin/01-install-cpp-base.sh \
+    --mount=type=bind,source=entrypoint/03-install-wx.sh,target=/usr/local/bin/03-install-wx.sh \
+    --mount=type=bind,source=entrypoint/04-install-emacs.sh,target=/usr/local/bin/04-install-emacs.sh \
+    --mount=type=cache,target=/var/cache/libdnf5 \
      --mount=type=cache,target=/var/lib/dnf \
      echo "keepcache=True" >> /etc/dnf/dnf.conf && \
      dnf upgrade -y && \
@@ -30,7 +32,8 @@ RUN  --mount=type=cache,target=/var/cache/libdnf5 \
 
 # emsdk in its own layer (heavy; caches independently of the dnf layer). The script reads
 # the pinned version from the env. Skipped when USE_WASM=0 (a native-only / lean image).
-RUN if [ "$USE_WASM" = "1" ]; then EMSDK_VERSION="$EMSDK_VERSION" /usr/local/bin/02-install-emsdk.sh; fi
+RUN --mount=type=bind,source=entrypoint/02-install-emsdk.sh,target=/usr/local/bin/02-install-emsdk.sh \
+    if [ "$USE_WASM" = "1" ]; then EMSDK_VERSION="$EMSDK_VERSION" /usr/local/bin/02-install-emsdk.sh; fi
 
 COPY entrypoint/.bashrc /root/
 COPY entrypoint/shell.sh /usr/local/bin/shell.sh

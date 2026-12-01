@@ -27,12 +27,9 @@ ARG DENO_VERSION=v2.9.8
 # System-package installation lives in per-group scripts (entrypoint/0N-install-*.sh),
 # host-runnable with no container runtime. The dnf cache mount + keepcache stay in the
 # Dockerfile. 01-install-rust-base.sh installs the toolchain + native build stack.
-COPY entrypoint/01-install-rust-base.sh /usr/local/bin/
-COPY entrypoint/02-install-deno.sh /usr/local/bin/
-COPY entrypoint/03-install-wasm.sh /usr/local/bin/
-COPY entrypoint/04-install-emacs.sh /usr/local/bin/
 
-RUN  --mount=type=cache,target=/var/cache/libdnf5 \
+RUN --mount=type=bind,source=entrypoint/01-install-rust-base.sh,target=/usr/local/bin/01-install-rust-base.sh \
+    --mount=type=cache,target=/var/cache/libdnf5 \
      --mount=type=cache,target=/var/lib/dnf \
      echo "keepcache=True" >> /etc/dnf/dnf.conf && \
      dnf upgrade -y && \
@@ -48,20 +45,23 @@ RUN  --mount=type=cache,target=/var/cache/libdnf5 \
 # that mount); the front-end run targets never start it. Deliberate exception to "bake every
 # dependency into the image": emacs is a dev convenience, not the product, and this image is
 # not pushed for standalone pull. The rust-analyzer LSP backend is in 01-install-rust-base.sh.
-RUN  --mount=type=cache,target=/var/cache/libdnf5 \
+RUN --mount=type=bind,source=entrypoint/04-install-emacs.sh,target=/usr/local/bin/04-install-emacs.sh \
+    --mount=type=cache,target=/var/cache/libdnf5 \
      --mount=type=cache,target=/var/lib/dnf \
      if [ "$USE_EMACS" = "1" ]; then /usr/local/bin/04-install-emacs.sh; fi
 
 # WASM toolchain LAST of the dnf layers: its cache key includes WASM_BINDGEN_VERSION (read
 # from hanoi-egui/Cargo.lock), so a bump rebuilds only this layer, not emacs or the base.
 # See entrypoint/03-install-wasm.sh.
-RUN  --mount=type=cache,target=/var/cache/libdnf5 \
+RUN --mount=type=bind,source=entrypoint/03-install-wasm.sh,target=/usr/local/bin/03-install-wasm.sh \
+    --mount=type=cache,target=/var/cache/libdnf5 \
      --mount=type=cache,target=/var/lib/dnf \
      if [ "$USE_WASM" = "1" ]; then WASM_BINDGEN_VERSION="$WASM_BINDGEN_VERSION" /usr/local/bin/03-install-wasm.sh ; fi
 
 # Deno for the JS type-check gate (own RUN, source-independent, so it caches across
 # frontend edits). See entrypoint/02-install-deno.sh.
-RUN DENO_VERSION="$DENO_VERSION" /usr/local/bin/02-install-deno.sh
+RUN --mount=type=bind,source=entrypoint/02-install-deno.sh,target=/usr/local/bin/02-install-deno.sh \
+    DENO_VERSION="$DENO_VERSION" /usr/local/bin/02-install-deno.sh
 
 COPY entrypoint/.bashrc /root/
 COPY entrypoint/shell.sh /usr/local/bin/shell.sh
