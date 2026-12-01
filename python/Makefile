@@ -121,7 +121,7 @@ type-check: image ## Type-check the Python (src + tests) with ty (entrypoint/typ
 # the mount so host edits propagate.
 PLAY_FLAGS = --entrypoint /bin/bash $(FILES_TO_MOUNT) \
 	$(X_FLAGS_FOR_CONTAINER) $(WAYLAND_FLAGS_FOR_CONTAINER)
-PYTHON_SETUP = cd $(REPO_MOUNT) && uv pip install --no-deps --no-index --no-build-isolation --system -e . -q
+PYTHON_SETUP = cd $(REPO_MOUNT) && pip install --quiet --no-deps --no-index --no-build-isolation -e .
 
 .PHONY: cli
 cli: image ## Run the CLI front-end (hanoi-cli)

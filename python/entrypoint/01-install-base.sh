@@ -28,11 +28,11 @@ dnf install -y clear \
               nano \
               ruff \
               python3-isort \
+              python3-pip \
               python3-pysnooper \
               python3-pytest \
               python3-termcolor \
               python3-wxpython4 \
-              uv \
               ty || status=1
 
 exit $status

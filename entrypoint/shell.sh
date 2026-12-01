@@ -3,7 +3,7 @@
 # FRESH bash not under -e, so interactive/script behaviour is unchanged.
 set -e
 cd /hanoi/python
-uv pip install --no-deps --no-index --no-build-isolation --system -e .
+pip install --quiet --no-deps --no-index --no-build-isolation -e .
 cd ..
 # No args -> interactive shell (as before). Args (a `-c '...'` payload from
 # `make shell-exec`) -> run them after setup, in a fresh bash not under -e.

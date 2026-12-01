@@ -1,7 +1,7 @@
 #!/bin/env bash
 
 cd /hanoi/python
-uv pip install --no-deps --no-index --no-build-isolation --system -e .
+pip install --quiet --no-deps --no-index --no-build-isolation -e .
 
 
 cd /hanoi/ && pytest --exitfirst --disable-warnings || exit

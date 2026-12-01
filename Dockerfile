@@ -25,13 +25,13 @@ RUN --mount=type=bind,source=entrypoint/01-install-base.sh,target=/usr/local/bin
 # The book pulls code listings from python/src and runs the hanoigame package / the
 # by-hand generator, so install the Python deps (wxPython from dnf, so strip it here).
 # requirements.txt is bind-mounted into the RUN, so it is not left in the image.
-# The uv cache mount is a different filesystem from the image layer, so uv must copy
-# rather than hardlink (it warns otherwise); the copy is what the layer needs anyway.
-ENV UV_LINK_MODE=copy
+# pip as root installs into /usr/local. pip's check for a newer pip needs the network,
+# and the entry scripts run offline.
+ENV PIP_DISABLE_PIP_VERSION_CHECK=1
 RUN  --mount=type=bind,source=python/requirements.txt,target=/requirements.txt \
-     --mount=type=cache,target=/root/.cache/uv \
+     --mount=type=cache,target=/root/.cache/pip \
      grep -v -i wxpython /requirements.txt > /requirements-nowx.txt && \
-     uv pip install --system -r /requirements-nowx.txt && \
+     pip install -r /requirements-nowx.txt && \
      rm /requirements-nowx.txt
 
 COPY entrypoint/.bashrc /root/

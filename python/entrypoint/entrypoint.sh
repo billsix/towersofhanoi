@@ -4,5 +4,5 @@
 # are built at the repo root, not here.
 set -e
 cd /hanoi-python
-uv pip install --no-deps --no-index --no-build-isolation --system -e .
+pip install --quiet --no-deps --no-index --no-build-isolation -e .
 pytest --exitfirst --disable-warnings
