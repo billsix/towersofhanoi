@@ -146,6 +146,9 @@ gate over both web targets) / `check` / `test-lib`
 GUI compilation). C++: `check-format` / `build` (the compiler is the type check) / `test` /
 `check-no-network` (host-side grep of the wasm web source; no image). CI is
 check-only — `check-format` runs the formatter then fails on `git diff`, never reformat-and-push.
+**`make ci-local`** (root `Makefile`, local only; `tools/ci_local.py`, vendored from
+github.com/billsix/runClaudeInContainer) runs every job's `make` lines with images built without the
+layer cache and prints a PASS/FAIL line per job (~50 min). Run it before asking to merge.
 
 ## Conventions
 
