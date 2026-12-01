@@ -1,27 +1,20 @@
 # Install the Python images' packages with pip, not uv
 
-**Status:** in progress (go-ahead from William Emerison Six <billsix@gmail.com>, 2026-12-01)
-**Priority:** 3
-**Difficulty:** 2
-**Part of:** github.com/billsix/runClaudeInContainer `tasks/replace-uv-with-pip-in-python-image-advice.md` (the decision and the new rule)
+**Archived:** 2026-12-01
+**Part of:** github.com/billsix/runClaudeInContainer `tasks/archive/2026/12/01/replace-uv-with-pip-in-python-image-advice.md` (the decision and the new rule)
 
-## BLUF
+The book image (root `Dockerfile`) and the Python subproject's image (`python/Dockerfile`) no longer
+use uv. Both install `python/requirements.txt` (minus wxPython, which comes from dnf) with `pip
+install -r` into the system Python, as root, so the packages land in `/usr/local`. There is no venv,
+so a Fedora `python3-*` copy cannot shadow a console script, and `--force-reinstall` is not needed.
+The `hanoigame` editable installs (both `entrypoint.sh` and `shell.sh`, `python/Makefile`'s
+`PYTHON_SETUP`, `python/entrypoint/type-check.sh`) are plain `pip install --no-deps --no-index
+--no-build-isolation -e`. Fedora's python3 does not ship pip, so `python3-pip` replaced `uv` in both
+`01-install-base.sh` lists. The pip cache mount is `/root/.cache/pip`, and both images set
+`PIP_DISABLE_PIP_VERSION_CHECK=1`. `python/CLAUDE.md` says pip. The repo has no `constraints.txt`,
+so the requirements still install at their newest versions. `entrypoint/shell.sh` is mode 644, as it
+was before this change; the image runs it with `bash`.
 
-The book image (root `Dockerfile`) and the Python subproject's image (`python/Dockerfile`) install
-`python/requirements.txt` and the `hanoigame` package with `uv pip install --system`. Switch them to
-pip. Done means no uv in either build, and `make ci-local` passes.
-
-## Context
-
-- Both images install into the system Python (`/usr/local`), with no venv and no
-  `constraints.txt`. That is this repo's own layout, not the house venv-and-lock rule in
-  runClaudeInContainer `tasks/reference/python-coding-standard.md`. The switch keeps the layout:
-  `uv pip install --system` becomes `pip install`, which as root also writes to `/usr/local`.
-  Whether this repo should move to the venv rule, or use more Fedora packages, is the follow-up
-  runClaudeInContainer `tasks/decide-system-packages-per-project.md`.
-- `--force-reinstall` (the rule's flag for venvs) does not apply: in the system Python it would
-  try to uninstall Fedora-owned copies.
-- uv sites: both Dockerfiles (`UV_LINK_MODE`, the dependency install, the baked editable install),
-  `entrypoint/{entrypoint,shell}.sh` and `python/entrypoint/{entrypoint,shell}.sh`, `PYTHON_SETUP`
-  in `python/Makefile`, `uv` in both `01-install-base.sh`, and comments in
-  `python/entrypoint/type-check.sh` and `python/CLAUDE.md`.
+**Checked 2026-12-01 (nested):** `make ci-local`, all 13 `checks.yml` jobs. Eleven passed on the
+first run. `python-check-format` and `python-type-check` failed when pypi.org refused connections
+during their image builds; both passed on a rerun with `--only`.
