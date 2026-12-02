@@ -56,13 +56,13 @@ RUN --mount=type=bind,source=entrypoint/05-install-gl.sh,target=/usr/local/bin/0
 # (offline-rebuildable). wxPython comes from dnf (python3-wxpython4), so strip it from
 # the pip set. The manifest is bind-mounted into the RUN (its content keys the layer's
 # cache, and a source edit does not bust it).
-# The uv cache mount is a different filesystem from the image layer, so uv must copy
-# rather than hardlink (it warns otherwise); the copy is what the layer needs anyway.
-ENV UV_LINK_MODE=copy
+# pip as root installs into /usr/local. pip's check for a newer pip needs the network,
+# and the entry scripts run offline.
+ENV PIP_DISABLE_PIP_VERSION_CHECK=1
 RUN  --mount=type=bind,source=requirements.txt,target=/requirements.txt \
-     --mount=type=cache,target=/root/.cache/uv \
+     --mount=type=cache,target=/root/.cache/pip \
      grep -v -i wxpython /requirements.txt > /requirements-nowx.txt && \
-     uv pip install --system -r /requirements-nowx.txt && \
+     pip install -r /requirements-nowx.txt && \
      rm /requirements-nowx.txt
 
 COPY entrypoint/.bashrc /root/
@@ -81,7 +81,7 @@ COPY entrypoint/dotfiles/.emacs.d/init.el entrypoint/dotfiles/.emacs.d/helm.el e
 # bind-mount uses, and install it editable + offline -- so a pulled image runs
 # standalone while `make shell` overrides it via the live mount at /hanoi-python.
 COPY . /hanoi-python
-RUN uv pip install --no-deps --no-index --no-build-isolation --system -e /hanoi-python
+RUN pip install --no-deps --no-index --no-build-isolation -e /hanoi-python
 
 # The interactive prompt / aliases / exit-format hook live in entrypoint/.bashrc (COPY'd
 # above and bind-mounted by `make shell` so edits are live). No PS1 override here.

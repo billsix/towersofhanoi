@@ -42,7 +42,7 @@ offline-rebuildable). Mounts at `/hanoi-python`.
   GUI needs (`03-install-xwindows.sh`) and the GL stack for `hanoi-gl` (`05-install-gl.sh`:
   glfw + Mesa, software llvmpipe when no GPU is passed through). `USE_EMACS` (default 1)
   installs emacs + the vendored Python dev set. The pip set (`requirements.txt`) includes
-  numpy, sympy, gacalc, glfw, PyOpenGL and imgui-bundle, installed by uv under `/usr/local`, which ty does
+  numpy, sympy, gacalc, glfw, PyOpenGL and imgui-bundle, installed by pip under `/usr/local`, which ty does
   not search on its own: `entrypoint/type-check.sh` passes the interpreter's site-packages.
 - `make shell` / `make shell-exec SCRIPT=… | CMD='…'` — dev shell (share one invocation).
 - `make cli` / `make tui` / `make wx` / `make gl` — run a front-end (X11 + Wayland
