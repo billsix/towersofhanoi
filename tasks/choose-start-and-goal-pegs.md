@@ -37,8 +37,11 @@ non-default pair.
 1. **Physical pegs.** "start peg 2, end peg 1, means that the tower would start on peg 2. The point is
    to make it so the student can gain some flexibility in their thinking. The default should always be
    start on peg 1, end on peg 3, but, when they start the game, they should be able to change it, in
-   all UIs." So the start and goal are physical positions chosen at New Game; relabelling stays a pure
-   renaming of the pegs.
+   all UIs." Clarified the same day: "not a pure renaming of the pegs, 1 2 3 should remain the same.
+   the discs could all start on peg 2, in the center." So choosing the start and goal renames
+   nothing: pegs 1, 2 and 3 keep their numbers and positions, the disks are placed on the chosen start
+   peg (start 2 means the tower stands on the center peg), and the game is won when every disk is on
+   the chosen goal peg. The separate relabelling feature (§4.3) is unaffected by this choice.
 2. **Recipes.** "recipes should only be for from peg 1 to peg 3." Reading taken (by the agent, to be
    confirmed in the report): **Save** is offered only in a game from peg 1 to peg 3 (dimmed otherwise,
    like before the first win, with a reason); saved recipes keep their existing meaning (moves in the
