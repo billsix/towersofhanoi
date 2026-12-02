@@ -158,7 +158,15 @@ assert frame.session.game.towers == [[], [1], []], frame.session.game.towers
 assert frame.GetStatusBar().GetStatusText(0) == (
     "Goal: move the disc from peg 2 to peg 1"
 ), frame.GetStatusBar().GetStatusText(0)
+# The feedback line under the board (ui-design-principles ruling 8): a
+# refused move shows its reason in the error colour, and the next result
+# goes back to the default colour.
+frame._on_board_drop(0, 2)  # peg 1 is empty
+refused_colour: wx.Colour = frame.feedback.GetForegroundColour()
+assert frame.feedback.GetLabel().strip(), "a refusal is shown"
 frame._on_board_drop(1, 0)
+assert frame.feedback.GetForegroundColour() != refused_colour
+assert frame.feedback.GetLabel().strip(), "the win line is shown"
 assert frame.session.is_won()
 assert not frame._recipe_save_item.IsEnabled(), "no save outside 1 -> 3"
 

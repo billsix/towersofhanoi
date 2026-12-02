@@ -38,3 +38,22 @@ graphical UI shows those messages in it.
    HTML toast in Tauri, a Snackbar on Android).
 4. Gates: each subproject's `make test` / `check` / `type-check` and `make format`; headless
    screenshots where the subproject has a recipe for them.
+
+## Progress
+
+- 2026-12-02, decision: the feedback line under the board, recorded as ruling 8 of
+  `tasks/reference/ui-design-principles.md` (with the reasons a toast and a per-move modal lost).
+  Inventory: the three wx UIs wrote results to status-bar field 1; ImGui (C++), GL (Python) and egui kept a
+  `status` string drawn as plain text in a side panel; Tauri and Android have a status line of their own.
+- 2026-12-02, shared XRC + Python: `ui/hanoi.xrc` gained a bold `feedback` label above `move_hint`. wxPython's
+  `_set_status(text, refused=)` writes it (the error colour for a refused move, dark-mode aware), and its
+  status bar went from three fields to two (goal, moves). `hanoi-gl` draws the result on a dark band across
+  the bottom of the 3D board, the refusal in the error colour while `status == refused_status`; the panel's
+  plain line went. Both smokes gained checks. Gates (in the `hanoi-python` image through `make shell-exec`):
+  ruff, ty, pytest 161 passed, `gui_smoke.py` and `gl_smoke.py` OK under Xvfb.
+  - Found: `make shell-exec` passes the session's `WAYLAND_DISPLAY`, under which `import imgui_bundle`
+    fails (`undefined symbol: glfwGetX11Window`) and pytest errors at collection; `make test` sets no such
+    variable and passes. The check script unsets `WAYLAND_DISPLAY XDG_SESSION_TYPE`. Setting
+    `PYGLFW_LIBRARY` (as `make gl` does) breaks `gl_smoke.py` under Xvfb ("no valid context"); its
+    documented recipe sets none.
+- Next: Rust (wx, egui, Tauri), C++ (wx, ImGui), Android.

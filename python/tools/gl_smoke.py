@@ -137,11 +137,14 @@ assert app.session.recorder.default_moves == [(1, 3)], (
 drag(app, renderer, size=2, from_peg=0, to_peg=2)
 assert app.session.recorder.default_moves == [(1, 3)]
 assert "larger on smaller" in app.illegal_message, app.illegal_message
+# The feedback band shows the refusal in the error colour (ruling 8).
+assert app.status == app.refused_status == app.illegal_message, app.status
 run_frames(app, renderer, 2)
 
 # The keyboard move ends in make_move, the same path as a drop.
 app.make_move(1, 2)
 assert app.session.recorder.default_moves == [(1, 3), (1, 2)]
+assert app.status != app.refused_status, "a move is not drawn as refused"
 
 # History review: the board after move 1; a move asks first. "No" keeps the
 # game; "Yes" deletes the later move, then makes the held one.

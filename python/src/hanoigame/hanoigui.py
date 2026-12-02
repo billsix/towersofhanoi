@@ -207,10 +207,11 @@ class HanoiFrame(wx.Frame):
         # `_refresh` rebuilds its submenus only when the set actually changed.
         self._recipe_menu_names: list[str] = []
         self._build_menu_bar()
-        self.CreateStatusBar(3)
-        # Field 0 = the persistent goal line; field 1 stretches for action
-        # feedback; field 2 is fixed-width for the moves counter at the right.
-        self.SetStatusWidths([-1, -2, 140])
+        self.CreateStatusBar(2)
+        # Field 0 = the persistent goal line; field 1 is fixed-width for the
+        # moves counter at the right. Action results go to the feedback line
+        # under the board instead (ui-design-principles ruling 8).
+        self.SetStatusWidths([-1, 140])
         self._build_ui()
         self._new_game(DEFAULT_DISKS)
         # Show the first-run How-to-Play dialog after the frame is up and the
@@ -350,6 +351,7 @@ class HanoiFrame(wx.Frame):
         # Named controls from the XRC panel.
         self.board_slot = wx.xrc.XRCCTRL(self, "board_slot")
         self.move_hint: wx.StaticText = wx.xrc.XRCCTRL(self, "move_hint")
+        self.feedback: wx.StaticText = wx.xrc.XRCCTRL(self, "feedback")
         # Type the from-peg number, then the to-peg number, to move without
         # the mouse (the frame sees the keys before any child control).
         self.Bind(wx.EVT_CHAR_HOOK, self._on_key)
@@ -736,9 +738,10 @@ class HanoiFrame(wx.Frame):
             MoveCmd(from_label, to_label)
         )
         if result.lines:
-            # Illegal-move message — single line in status, full text in
-            # a popup so the explanation isn't lost.
-            self._set_status(result.lines[0])
+            # Illegal-move message — its first line on the feedback line in
+            # the error colour, the full text in a popup so the explanation
+            # isn't lost.
+            self._set_status(result.lines[0], refused=True)
             if len(result.lines) > 1:
                 wx.MessageBox(
                     "\n".join(result.lines),
@@ -1248,7 +1251,7 @@ class HanoiFrame(wx.Frame):
         shown: HanoiGame = self._shown_game()
         self.board_renderer.update(shown, self.session.labelling)
         won: bool = shown.check_win_condition()
-        self.SetStatusText(f"Moves: {shown.current_moves}", 2)
+        self.SetStatusText(f"Moves: {shown.current_moves}", 1)
 
         # Disc dragging is off once the board shown is solved.
         set_inter: Callable[[bool], None] | None = getattr(
@@ -1294,9 +1297,21 @@ class HanoiFrame(wx.Frame):
         self.panel.Layout()
         self.Layout()
 
-    def _set_status(self, text: str) -> None:
-        """Write `text` to the status bar's action-feedback field (field 1)."""
-        self.SetStatusText(text, 1)
+    def _set_status(self, text: str, *, refused: bool = False) -> None:
+        """Show `text` on the feedback line under the board.
+
+        A refused action is drawn in the error colour, anything else in the
+        default text colour (ui-design-principles ruling 8). An empty text
+        keeps the line's height, so the board does not move.
+        """
+        error: wx.Colour = (
+            wx.Colour(255, 120, 120)
+            if wx.SystemSettings.GetAppearance().IsDark()
+            else wx.Colour(190, 0, 0)
+        )
+        self.feedback.SetForegroundColour(error if refused else wx.NullColour)
+        self.feedback.SetLabel(text or " ")
+        self.feedback.Refresh()
 
 
 def main() -> None:

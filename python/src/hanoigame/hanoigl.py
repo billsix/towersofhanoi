@@ -876,6 +876,9 @@ class HanoiGL:
     show_pick_buffer: bool = False
     want_quit: bool = False
     status: str = ""
+    # The last refusal's text: the feedback line is drawn in the error colour
+    # while it still shows it (ui-design-principles ruling 8).
+    refused_status: str = ""
     won_once: bool = False
     win_lines: list[str] = dataclasses.field(default_factory=list)
     won_via_apply: bool = False
@@ -989,7 +992,7 @@ class HanoiGL:
         )
         if result.lines:
             self.illegal_message = result.lines[0]
-            self.status = result.lines[0]
+            self.status = self.refused_status = result.lines[0]
             self.popups_to_open.append("Illegal move")
             return
         self.status = f"Moved {from_label} -> {to_label}."
@@ -1436,9 +1439,13 @@ class HanoiGL:
                 "Drag with the right or middle button to turn the camera."
             )
         elif board.check_win_condition():
-            self.status = "Solved! Start a new game from the Game menu."
+            self.status = self.refused_status = (
+                "Solved! Start a new game from the Game menu."
+            )
         elif picked not in tops:
-            self.status = f"Disc {picked} is not on top of its peg."
+            self.status = self.refused_status = (
+                f"Disc {picked} is not on top of its peg."
+            )
         else:
             source: int = tops[picked]
             self.moving = MovingDisc(
@@ -1506,7 +1513,7 @@ class HanoiGL:
                 f"Can't put disc {moving.size} on disc {towers[target][-1]}"
                 " -- larger on smaller."
             )
-            self.status = self.illegal_message
+            self.status = self.refused_status = self.illegal_message
             self.popups_to_open.append("Illegal move")
             target = moving.source
         moving.released = True
@@ -1734,8 +1741,6 @@ class HanoiGL:
             )
         if self.review_count is None:
             imgui.text_wrapped(ascii_text(self.session.valid_moves_str()))
-        if self.status:
-            imgui.text_wrapped(ascii_text(self.status))
 
         imgui.separator()
         # How to move: drag a disc, or the keyboard move (`_board_input`);
@@ -1953,7 +1958,41 @@ class HanoiGL:
         self.draw_board()
         if not self.show_pick_buffer:
             self._draw_peg_labels()
+            self._draw_feedback()
         imgui.render()
+
+    def _draw_feedback(self) -> None:
+        """The feedback line: the last action's result, large, on a dark band
+        across the bottom of the board, a refusal in the error colour
+        (ui-design-principles ruling 8)."""
+        if not self.status:
+            return
+        io: imgui.IO = imgui.get_io()
+        text: str = ascii_text(self.status)
+        size: float = imgui.get_font_size() * 1.3
+        extent: imgui.ImVec2 = imgui.calc_text_size(text)
+        board_width: float = io.display_size.x - PANEL_WIDTH
+        left: float = max((board_width - extent.x * 1.3) / 2.0, 8.0)
+        top: float = io.display_size.y - size - 24.0
+        draw_list: imgui.ImDrawList = imgui.get_foreground_draw_list()
+        draw_list.add_rect_filled(
+            imgui.ImVec2(left - 12.0, top - 8.0),
+            imgui.ImVec2(left + extent.x * 1.3 + 12.0, top + size + 8.0),
+            imgui.get_color_u32(imgui.ImVec4(0.0, 0.0, 0.0, 0.65)),
+            6.0,
+        )
+        colour: imgui.ImVec4 = (
+            imgui.ImVec4(1.0, 0.45, 0.45, 1.0)
+            if self.status == self.refused_status
+            else imgui.ImVec4(1.0, 1.0, 1.0, 1.0)
+        )
+        draw_list.add_text(
+            imgui.get_font(),
+            size,
+            imgui.ImVec2(left, top),
+            imgui.get_color_u32(colour),
+            text,
+        )
 
 
 def main(argv: Sequence[str] = ()) -> None:
