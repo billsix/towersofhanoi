@@ -11,4 +11,6 @@ ruff check . --fix || status=1
 # Line width comes from [tool.ruff] line-length in pyproject.toml (single
 # source of truth, shared with the E501 lint) -- no per-invocation flag.
 ruff format || status=1
+# The repo's Markdown (mdformat, configured by the root .mdformat.toml).
+bash entrypoint/format-markdown.sh || status=1
 exit $status

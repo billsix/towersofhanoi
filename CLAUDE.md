@@ -144,7 +144,9 @@ pip install -e . && hanoi`.
 gate over both web targets) / `check` / `test-lib`
 (`cargo test -p hanoigame`, lib-only so CI skips the wxWidgets-from-source build; `check` still gates
 GUI compilation). C++: `check-format` / `build` (the compiler is the type check) / `test` /
-`check-no-network` (host-side grep of the wasm web source; no image). CI is
+`check-no-network` (host-side grep of the wasm web source; no image). Markdown (the whole repo):
+`markdown-check-format` runs the root `make check-format-markdown` (mdformat at 88 columns, configured
+by the root `.mdformat.toml`, in the lean book image); root `make format` runs it too. CI is
 check-only — `check-format` runs the formatter then fails on `git diff`, never reformat-and-push.
 **`make ci-local`** (root `Makefile`, local only; `tools/ci_local.py`, vendored from
 github.com/billsix/runClaudeInContainer) runs every job's `make` lines with images built without the

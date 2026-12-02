@@ -79,8 +79,19 @@ docs: image ## Build the Sphinx book (html/pdf/epub) into ./output/towersofhanoi
 # --- Umbrella delegation to the language subprojects (convenience; each also runs
 # standalone from its own dir). These rebuild the subproject's own image as needed.
 .PHONY: format
-format: ## Format the Python source (delegates to python/; rust/ has its own `make format`)
+format: ## Format the Python source (delegates to python/) and the repo's Markdown; rust/ and cpp/ have their own `make format`
 	$(MAKE) -C python format
+	$(MAKE) format-markdown
+
+.PHONY: format-markdown
+format-markdown: image ## Rewrap the whole repo's Markdown to 88 columns (mdformat in the book image; .mdformat.toml)
+	$(CONTAINER_CMD) run $(PODMAN_RUN_FLAGS) --rm --entrypoint /bin/bash \
+		-v $(shell pwd):$(REPO_MOUNT):Z $(CONTAINER_NAME) \
+		-c 'cd $(REPO_MOUNT) && bash entrypoint/format-markdown.sh'
+
+.PHONY: check-format-markdown
+check-format-markdown: format-markdown ## (CI) rewrap the Markdown, then fail if it changed any tracked file (never commits)
+	git diff --exit-code
 
 .PHONY: type-check
 type-check: ## Type-check the Python (delegates to the python/ subproject)
