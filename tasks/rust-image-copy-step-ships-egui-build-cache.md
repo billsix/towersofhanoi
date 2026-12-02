@@ -1,6 +1,6 @@
 # The rust image's `COPY . /hanoi-rust` ships the egui build cache
 
-**Status:** proposed — needs go-ahead (open question 1)
+**Status:** in progress — decided 2026-12-02
 **Priority:** 3
 **Difficulty:** 1
 **Created:** 2026-12-02 (William Emerison Six <billsix@gmail.com>)
@@ -49,12 +49,9 @@ is no good reason for it: the image never builds egui at image time, and the run
 anyway. The cache grew when the egui app was added (`hanoi-egui` came after the `.dockerignore`
 was written, `git log -- rust/.dockerignore`).
 
-## Open questions
+## Decision (William Emerison Six <billsix@gmail.com>, 2026-12-02)
 
-1. **Add the egui build output to `rust/.dockerignore`?** Proposed lines, with a comment like the
-   Tauri ones: `hanoi-egui/.container-target/` and `hanoi-egui/dist/`. Recommendation: yes. Then rebuild
-   the image to confirm the step takes seconds and `make egui` still works (it builds at runtime on the
-   mount, so nothing it needs is in the copied tree).
+1. Add both lines to `rust/.dockerignore`. Answer: "yes, add them to the .dockerignore".
 
 ## Plan
 
