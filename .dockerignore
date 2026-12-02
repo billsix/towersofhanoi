@@ -11,4 +11,6 @@
 !entrypoint/entrypoint.sh
 !entrypoint/format.sh
 !entrypoint/type-check.sh
+!entrypoint/install-mdformat.sh
+!entrypoint/mdformat-requirements.txt
 !python/requirements.txt
