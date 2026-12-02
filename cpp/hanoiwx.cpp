@@ -487,11 +487,12 @@ public:
                 wxSize(1100, 650)) {
     config_ = wxConfigBase::Get();
     build_menu_bar();
-    CreateStatusBar(3);
-    // Field 0 = the persistent goal line; field 1 stretches for action
-    // feedback; field 2 is fixed-width for the moves counter at the right.
-    const int status_widths[] = {-1, -2, 140};
-    SetStatusWidths(3, status_widths);
+    CreateStatusBar(2);
+    // Field 0 = the persistent goal line; field 1 is fixed-width for the moves
+    // counter at the right. Action results go to the feedback line under the
+    // board instead (ui-design-principles ruling 8).
+    const int status_widths[] = {-1, 140};
+    SetStatusWidths(2, status_widths);
     build_ui();
     new_game(kDefaultDisks);
     Centre();
@@ -632,6 +633,7 @@ private:
     // number, then the to-peg number; Esc cancels. The frame sees the keys
     // before any child control.
     move_hint_ = XRCCTRL(*this, "move_hint", wxStaticText);
+    feedback_ = XRCCTRL(*this, "feedback", wxStaticText);
     Bind(wxEVT_CHAR_HOOK, &HanoiFrame::on_key, this);
 
     // Frame layout: [board panel | always-visible history panel]. (How-to-Play
@@ -1029,7 +1031,7 @@ private:
     } else {
       reason = "Invalid move.";
     }
-    set_status(reason);
+    set_status(reason, /*refused=*/true);
     wxMessageBox(reason, "Illegal move", wxOK | wxICON_WARNING, this);
   }
 
@@ -1383,7 +1385,7 @@ private:
     board_.set_state(&shown, labelling_);
     // Disc dragging is off once the shown board is solved.
     board_.set_interactive(!shown.check_win_condition());
-    SetStatusText(wxString::Format("Moves: %d", shown.current_moves()), 2);
+    SetStatusText(wxString::Format("Moves: %d", shown.current_moves()), 1);
 
     const std::array<int, 3> cur{
         hanoi::change_labels_on_pegs(labelling_, 0) + 1,
@@ -1461,7 +1463,20 @@ private:
 
   void on_help_howto(wxCommandEvent &) { show_howto_dialog(); }
 
-  void set_status(const wxString &text) { SetStatusText(text, 1); }
+  // Shows `text` on the feedback line under the board, a refused action in the
+  // error colour (ui-design-principles ruling 8). An empty text keeps the
+  // line's height, so the board does not move.
+  void set_status(const wxString &text, bool refused = false) {
+    if (feedback_ == nullptr) {
+      return;
+    }
+    const wxColour error = wxSystemSettings::GetAppearance().IsDark()
+                               ? wxColour(255, 120, 120)
+                               : wxColour(190, 0, 0);
+    feedback_->SetForegroundColour(refused ? error : wxNullColour);
+    feedback_->SetLabel(text.empty() ? wxString(" ") : text);
+    feedback_->Refresh();
+  }
 
   // --- Data ------------------------------------------------------------
 
@@ -1499,7 +1514,8 @@ private:
   wxPanel *board_slot_ = nullptr;
   wxListBox *recipe_list_ = nullptr; // sidebar list, hidden (kept for the XRC)
   wxStaticText *move_hint_ = nullptr;
-  int pending_from_ = 0; // the typed from-peg label, 0 when none
+  wxStaticText *feedback_ = nullptr; // the feedback line (ruling 8)
+  int pending_from_ = 0;             // the typed from-peg label, 0 when none
   std::vector<RelabelItem> relabel_items_;
   wxDialog *rebinding_dlg_ = nullptr;
 

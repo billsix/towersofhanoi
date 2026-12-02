@@ -67,7 +67,10 @@ struct App {
   hanoi::Recorder recorder;
   hanoi::RecipeRegistry registry;
   char name_buf[64] = "";
-  std::string status;        // last action / feedback message
+  std::string status; // last action / feedback message
+  // The last refusal's text: the feedback line is drawn in the error colour
+  // while it still shows it (ui-design-principles ruling 8).
+  std::string refused_status;
   RecipeView view;           // the three-panel rebinding snapshot
   bool open_save = false;    // request to open the save-recipe modal
   bool open_help = false;    // request to open the help popup
@@ -466,6 +469,7 @@ void do_board_move(App &app, int fp, int tp) {
   const int to_label = hanoi::change_labels_on_pegs(app.labelling, tp) + 1;
   if (app.won()) {
     app.illegal_msg = "The game is already solved - start a new game.";
+    app.status = app.refused_status = app.illegal_msg;
     app.open_illegal = true;
     return;
   }
@@ -478,6 +482,7 @@ void do_board_move(App &app, int fp, int tp) {
   }
   if (!legal) {
     app.illegal_msg = illegal_reason(app.game, fp, tp, from_label, to_label);
+    app.status = app.refused_status = app.illegal_msg;
     app.open_illegal = true;
     return;
   }
@@ -960,14 +965,20 @@ void draw_frame(App &app) {
   }
 
   draw_board(app);
+  // The feedback line: the last action's result, larger, right under the
+  // board, a refusal in the error colour; a space keeps its height while
+  // empty (ui-design-principles ruling 8).
+  ImGui::SetWindowFontScale(1.25F);
+  const bool refused = !app.status.empty() && app.status == app.refused_status;
+  ImGui::PushStyleColor(ImGuiCol_Text,
+                        refused ? ImVec4(1.0F, 0.45F, 0.45F, 1.0F)
+                                : ImGui::GetStyleColorVec4(ImGuiCol_Text));
+  ImGui::TextWrapped("%s", app.status.empty() ? " " : app.status.c_str());
+  ImGui::PopStyleColor();
+  ImGui::SetWindowFontScale(1.0F);
   draw_moves(app);
   draw_history(app);
   draw_recipe_view(app);
-
-  if (!app.status.empty()) {
-    ImGui::Separator();
-    ImGui::TextWrapped("%s", app.status.c_str());
-  }
 
   ImGui::End();
 }

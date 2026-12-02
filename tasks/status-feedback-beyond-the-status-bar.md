@@ -64,4 +64,8 @@ graphical UI shows those messages in it.
   under the canvas became the feedback line (bold, larger, `.refused` in a new `--error` token, light and
   dark). Gates (`hanoi-rust` image, `make shell-exec`): fmt, workspace check and test (crate 30 + 37
   doctests, CLI 23, TUI 5), egui and Tauri check, the no-network check and Deno.
-- Next: C++ (wx, ImGui), Android.
+- 2026-12-02, C++: wxWidgets `set_status(text, refused)` writes the XRC `feedback` label (two status fields
+  now); ImGui draws the line right after the board at 1.25x scale, and a refused move now sets it too (it
+  went only to the "Illegal move" popup before). Gates (`hanoi-cpp` image, `make shell-exec`): clang-format,
+  the CMake build of `hanoi-cpp` and `hanoi-wx`, doctest 103 assertions. The wasm build was not run.
+- Next: Android.
