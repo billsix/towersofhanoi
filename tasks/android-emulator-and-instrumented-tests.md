@@ -1,12 +1,9 @@
 # Android: an emulator in the build image, and instrumented tests on phone and tablet
 
-**Status:** blocked
-**Blocked on:** the sandbox being started with `/dev/kvm`. Checked 2026-11-30: the CPU has the
-virtualisation flags, and `/dev/kvm` is absent inside the sandbox. The flag that passes it in is its own task in
-the sandbox repositories: github.com/billsix/runClaudeInContainer and github.com/billsix/runCrushInContainer,
-`tasks/sandbox-kvm-device-flag-for-android-work.md`.
-**Recheck:** `ls -l /dev/kvm` inside the sandbox; cleared when the device node is listed and writable.
-**Priority:** 8 (blocked)
+**Status:** ready — unblocked 2026-12-02: a sandbox launched with `NESTED_PODMAN=1 KVM=1` has a writable
+`/dev/kvm`, and a nested container given `--device /dev/kvm` runs a KVM guest (github.com/billsix/runClaudeInContainer
+`tasks/archive/2026/12/02/sandbox-kvm-device-flag-for-android-work.md`). Run this task in such a sandbox.
+**Priority:** 5
 **Difficulty:** 6
 **Created:** 2026-11-30 (William Emerison Six <billsix@gmail.com>)
 **Depends on:** `tasks/archive/2026/11/30/android-port-in-kotlin-built-like-the-fossify-apps.md`
