@@ -1,11 +1,83 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- The New Game chooser: the disc count, then the start and goal pegs (peg 1 and peg 3
+     preselected; feature-spec §4.1), and the reason a same-peg choice was refused. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content">
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="24dp"
+    android:paddingEnd="24dp">
 
     <NumberPicker
         android:id="@+id/discCountPicker"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center_horizontal" />
-</FrameLayout>
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/dialog_new_game_start_peg" />
+
+    <RadioGroup
+        android:id="@+id/startPegGroup"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <RadioButton
+            android:id="@+id/startPeg1"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/peg_1" />
+
+        <RadioButton
+            android:id="@+id/startPeg2"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/peg_2" />
+
+        <RadioButton
+            android:id="@+id/startPeg3"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/peg_3" />
+    </RadioGroup>
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/dialog_new_game_goal_peg" />
+
+    <RadioGroup
+        android:id="@+id/goalPegGroup"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <RadioButton
+            android:id="@+id/goalPeg1"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/peg_1" />
+
+        <RadioButton
+            android:id="@+id/goalPeg2"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/peg_2" />
+
+        <RadioButton
+            android:id="@+id/goalPeg3"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/peg_3" />
+    </RadioGroup>
+
+    <TextView
+        android:id="@+id/newGameReason"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textColor="?android:attr/colorError"
+        android:visibility="gone" />
+</LinearLayout>

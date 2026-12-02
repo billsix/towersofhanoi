@@ -12,14 +12,27 @@ internal data class TowerMove(val fromPeg: Int, val toPeg: Int)
 /**
  * The game state: three towers, each a stack of disc sizes, and a move counter.
  *
- * A fresh game stacks discs `discCount` down to 1 on tower 0. Mutation is the point of this
- * class; everything else in the engine reads it through [towers].
+ * A fresh game stacks discs `discCount` down to 1 on tower [startPeg] and is won when they are
+ * all on tower [goalPeg] (towers 0 and 2 by default). Mutation is the point of this class;
+ * everything else in the engine reads it through [towers].
  *
  * @property discCount the number of discs the game started with.
+ * @property startPeg the tower the discs start on.
+ * @property goalPeg the tower they must all reach; never [startPeg].
+ * @throws IllegalArgumentException if the towers are not two different ones of 0, 1 and 2.
  */
-internal class HanoiGame(val discCount: Int) {
+internal class HanoiGame(val discCount: Int, val startPeg: Int = 0, val goalPeg: Int = 2) {
+    init {
+        require(startPeg in 0..2 && goalPeg in 0..2) { "no peg: the pegs are 0, 1 and 2" }
+        require(startPeg != goalPeg) {
+            "the start and goal pegs must differ (both are $startPeg)"
+        }
+    }
+
     private val stacks: List<MutableList<Int>> =
-        listOf((discCount downTo 1).toMutableList(), mutableListOf(), mutableListOf())
+        List(3) { tower: Int ->
+            if (tower == startPeg) (discCount downTo 1).toMutableList() else mutableListOf()
+        }
 
     /** How many moves have been made. */
     var currentMoves: Int = 0
@@ -32,8 +45,8 @@ internal class HanoiGame(val discCount: Int) {
     /** The size of the top disc of tower [peg], or `null` when the tower is empty. */
     fun top(peg: Int): Int? = stacks[peg].lastOrNull()
 
-    /** Whether every disc is on tower 2. */
-    fun isWon(): Boolean = stacks[2].size == discCount
+    /** Whether every disc is on the goal tower. */
+    fun isWon(): Boolean = stacks[goalPeg].size == discCount
 
     /** Whether the top disc of [move]'s source may go onto its destination. */
     fun isLegal(move: TowerMove): Boolean {

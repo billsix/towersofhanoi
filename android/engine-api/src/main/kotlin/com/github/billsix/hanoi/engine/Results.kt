@@ -2,17 +2,19 @@ package com.github.billsix.hanoi.engine
 
 /** Whether the current game is won. */
 sealed interface WinState {
-    /** At least one disc is not yet on peg 3. */
+    /** At least one disc is not yet on the goal peg. */
     data object InProgress : WinState
 
     /**
-     * Every disc is on peg 3.
+     * Every disc is on the goal peg.
      *
      * @property moveCount how many moves the game has taken.
      * @property optimalMoveCount the fewest moves possible, `2^discCount - 1`.
      * @property firstWinOfSession whether this is the first win since the engine was created.
      * @property celebrationLines the congratulation and the result against the optimum; on
-     *   the first win of the session also the lines that teach what recipes are.
+     *   the first win of the session also the lines that teach what recipes are; in a game
+     *   that is not from peg 1 to peg 3, instead of those, the line saying recipes are saved
+     *   only from such a game.
      */
     data class Won(
         val moveCount: Int,

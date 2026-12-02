@@ -19,7 +19,8 @@ scenario is added; a run that changes nothing leaves `git diff` empty.
 File format, one record per line, told apart by the first character:
 
 - ``#``: a comment.
-- ``!``: a directive: ``!new <discs>`` starts a game, ``!save <name>`` saves
+- ``!``: a directive: ``!new <discs> [<start> <goal>]`` starts a game (from
+  peg 1 to peg 3 unless the two peg numbers say otherwise), ``!save <name>`` saves
   the current moves as a recipe, ``!truncate <count>`` continues from an
   earlier move, ``!board-after <count>`` reviews the board after that move.
 - ``>``: a line of the text command grammar, written ``>|<text>|``.
@@ -109,6 +110,7 @@ class Driver:
                 session.current_moves,
                 session.min_moves(),
                 first_win=self.win_is_first,
+                recipe_allowed=session.can_save_recipe(),
             ),
         ]
 
@@ -136,7 +138,14 @@ class Driver:
         verb, _, argument = step.partition(" ")
         match verb:
             case "!new":
-                self.session = GameSession(int(argument), self.registry)
+                numbers: list[int] = [int(word) for word in argument.split()]
+                pegs: list[int] = numbers[1:] or [1, 3]
+                self.session = GameSession(
+                    numbers[0],
+                    self.registry,
+                    start_peg=pegs[0] - 1,
+                    goal_peg=pegs[1] - 1,
+                )
                 return self.state_lines()
             case "!save":
                 message: str = self.current().save_recipe(argument)
@@ -204,6 +213,20 @@ SOLVE_3: list[str] = ["1 3", "1 2", "3 2", "1 3", "2 1", "2 3", "1 3"]
 
 # name -> (description, steps)
 SCENARIOS: dict[str, tuple[str, list[str]]] = {
+    "start-and-goal-pegs": (
+        "a game from peg 2 to peg 1: the tower starts in the centre, the win is"
+        " on peg 1, and no recipe is saved outside peg 1 to peg 3",
+        [
+            "!new 2 2 1",
+            "2 3",
+            "2 1",
+            "3 1",
+            "!save centre",
+            "!new 1",
+            "1 3",
+            "!save one",
+        ],
+    ),
     "solve-3-optimal": (
         "a full 3-disc solve in every move syntax, with history and help",
         [

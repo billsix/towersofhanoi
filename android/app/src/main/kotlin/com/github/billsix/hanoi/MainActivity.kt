@@ -216,8 +216,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun renderBoard(state: UiState) {
         val review: Int? = state.reviewCount
-        binding.board.goal.text =
-            resources.getQuantityString(R.plurals.goal, state.discCount, state.discCount)
+        binding.board.goal.text = state.goalText
         binding.board.moveCounter.text =
             if (review == null) {
                 getString(R.string.move_counter, state.history.size, state.optimalMoveCount)
@@ -460,13 +459,25 @@ class MainActivity : AppCompatActivity() {
         content.discCountPicker.maxValue = state.maximum
         content.discCountPicker.value = state.current
         content.discCountPicker.wrapSelectorWheel = false
+        val startButtons: List<Int> = listOf(R.id.startPeg1, R.id.startPeg2, R.id.startPeg3)
+        val goalButtons: List<Int> = listOf(R.id.goalPeg1, R.id.goalPeg2, R.id.goalPeg3)
+        content.startPegGroup.check(startButtons[state.startPeg - 1])
+        content.goalPegGroup.check(goalButtons[state.goalPeg - 1])
+        state.reason?.let { reason: String ->
+            content.newGameReason.text = reason
+            content.newGameReason.visibility = View.VISIBLE
+        }
         builder
             .setTitle(R.string.dialog_new_game_title)
             .setMessage(R.string.dialog_new_game_message)
             .setView(content.root)
             .setPositiveButton(R.string.dialog_new_game_start) { _, _ ->
                 content.discCountPicker.clearFocus()
-                session.chooseDiscCount(content.discCountPicker.value)
+                session.chooseDiscCount(
+                    content.discCountPicker.value,
+                    startPeg = startButtons.indexOf(content.startPegGroup.checkedRadioButtonId) + 1,
+                    goalPeg = goalButtons.indexOf(content.goalPegGroup.checkedRadioButtonId) + 1,
+                )
             }
             .setNegativeButton(R.string.dialog_cancel) { _, _ -> session.dismissDialog() }
     }

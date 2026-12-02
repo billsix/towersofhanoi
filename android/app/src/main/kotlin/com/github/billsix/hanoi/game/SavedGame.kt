@@ -11,6 +11,8 @@ import com.github.billsix.hanoi.engine.Recipe
  * session is rebuilt by replaying this into a fresh engine ([restoreSession]).
  *
  * @property discCount the disc count of the current game.
+ * @property startPeg the peg number the current game's discs started on.
+ * @property goalPeg the peg number the current game is won on.
  * @property labelling the current labelling.
  * @property moves the moves of the current game in physical peg numbers.
  * @property recipes the saved recipes.
@@ -30,6 +32,8 @@ data class SavedGame(
     val solutionSaved: Boolean,
     val wonViaApply: Boolean,
     val pane: Pane,
+    val startPeg: Int = 1,
+    val goalPeg: Int = 3,
 ) {
     /**
      * This saved game as text, one field per line; [decode] reads it back. A recipe name
@@ -40,6 +44,7 @@ data class SavedGame(
             listOf(
                 HEADER,
                 "discs $discCount",
+                "pegs $startPeg $goalPeg",
                 "labelling ${labelling.name}",
                 "won ${flag(hasWon)}",
                 "review ${reviewCount ?: NO_REVIEW}",
@@ -75,6 +80,13 @@ data class SavedGame(
                 lines.filter { it.startsWith("recipe ") }.map { line: String ->
                     decodeRecipe(line) ?: return null
                 }
+            // A save from before the start/goal choice has no "pegs" line: peg 1 to peg 3.
+            val pegs: List<Int> =
+                fields["pegs"]
+                    ?.split(" ")
+                    ?.mapNotNull(String::toIntOrNull)
+                    ?.takeIf { it.size == 2 && it.all { peg: Int -> peg in 1..3 } && it[0] != it[1] }
+                    ?: listOf(1, 3)
             return SavedGame(
                 discCount = fields["discs"]?.toIntOrNull() ?: return null,
                 labelling =
@@ -86,6 +98,8 @@ data class SavedGame(
                 solutionSaved = fields["saved"] == flag(true),
                 wonViaApply = fields["viaApply"] == flag(true),
                 pane = Pane.entries.firstOrNull { it.name == fields["pane"] } ?: Pane.HISTORY,
+                startPeg = pegs[0],
+                goalPeg = pegs[1],
             )
         }
 
@@ -178,7 +192,7 @@ fun restoreSession(saved: SavedGame, engineFactory: (Int) -> HanoiEngine): GameS
         engine.newGame(1)
         engine.move(1, 3)
     }
-    engine.newGame(discCount)
+    engine.newGame(discCount, saved.startPeg, saved.goalPeg)
     replay(engine, saved.moves)
     engine.relabel(saved.labelling)
     val session: GameSession = GameSession(engine)

@@ -9,10 +9,6 @@
     <string name="menu_how_to_play">How to play</string>
 
     <!-- The board and the lines around it. -->
-    <plurals name="goal">
-        <item quantity="one">Goal: move the disc to peg 3</item>
-        <item quantity="other">Goal: move all %d discs to peg 3</item>
-    </plurals>
     <string name="move_counter">Moves: %1$d (optimal %2$d)</string>
     <string name="move_counter_review">Move %1$d of %2$d (optimal %3$d)</string>
     <string name="valid_moves_review">Valid moves are listed for the current game, not for a reviewed move.</string>
@@ -105,6 +101,11 @@
     <string name="dialog_new_game_title">New game</string>
     <string name="dialog_new_game_message">How many discs?</string>
     <string name="dialog_new_game_start">Start</string>
+    <string name="dialog_new_game_start_peg">Start peg</string>
+    <string name="dialog_new_game_goal_peg">Goal peg (only a peg 1 to peg 3 game can be saved as a recipe)</string>
+    <string name="peg_1">Peg 1</string>
+    <string name="peg_2">Peg 2</string>
+    <string name="peg_3">Peg 3</string>
     <string name="dialog_cancel">Cancel</string>
     <string name="dialog_offer_save_title">Save solution?</string>
     <string name="dialog_offer_save_message">Save your solution as a recipe before starting over?</string>

@@ -22,8 +22,8 @@ use std::panic;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use hanoigame::presenter::{
-    change_labels_on_pegs, default_recipe_name, format_move_tally, format_win_celebration,
-    labels_to_towers, render,
+    change_labels_on_pegs, default_recipe_name, format_goal, format_move_tally,
+    format_win_celebration, labels_to_towers, render, start_goal_error, RECIPES_ONLY_ONE_TO_THREE,
 };
 use hanoigame::recipe::{apply, format_rebinding_table, rebinding, rebound_moves, StepResult};
 use hanoigame::{Command, DispatchResult, GameSession, HanoiGame, RecipeRegistry, Recorder};
@@ -47,7 +47,11 @@ Move the whole stack of discs from peg 1 to peg 3.
 
 The method this teaches: solve a SMALL stack, then RELABEL the pegs to
 reuse that solution for a bigger stack — \"solve small, relabel, replay.\"
-Relabelling and saved recipes unlock after your first win.";
+Relabelling and saved recipes unlock after your first win.
+
+New Game also lets you start the stack on any peg and choose any other
+peg as the goal; peg 1 to peg 3 is the default, and the only game whose
+solution can be saved as a recipe.";
 
 /// A count or a peg number as the boundary carries it; saturates instead of wrapping.
 fn int<T: TryInto<i32>>(value: T) -> i32 {
@@ -67,6 +71,16 @@ pub enum EngineError {
         /// The disc count that was asked for.
         disc_count: i32,
     },
+    /// The start and goal pegs are not two different pegs of 1, 2 and 3.
+    PegsRefused {
+        /// The reason to show the player (`presenter::start_goal_error`).
+        reason: String,
+    },
+    /// A recipe is saved only from a game from peg 1 to peg 3.
+    RecipeNotAllowed {
+        /// The line to show the player (`presenter::RECIPES_ONLY_ONE_TO_THREE`).
+        reason: String,
+    },
 }
 
 impl std::fmt::Display for EngineError {
@@ -76,6 +90,9 @@ impl std::fmt::Display for EngineError {
                 f,
                 "discCount must be from 1 to {MAX_DISC_COUNT}, got {disc_count}"
             ),
+            EngineError::PegsRefused { reason } | EngineError::RecipeNotAllowed { reason } => {
+                write!(f, "{reason}")
+            }
         }
     }
 }
@@ -419,8 +436,7 @@ impl Session {
                 moves,
                 optimal,
                 first_win,
-                // The Android engines offer only the default game until their
-                // own New Game takes a start and goal peg.
+                // Recipes are saved only from a game from peg 1 to peg 3.
                 (self.game.start_peg, self.game.goal_peg) == (0, 2),
             ),
         }
@@ -632,6 +648,32 @@ impl Engine {
         int(self.session().game.num_disks)
     }
 
+    /// The peg number (1 to 3) the current game's discs started on.
+    pub fn start_peg(&self) -> i32 {
+        int(self.session().game.start_peg + 1)
+    }
+
+    /// The peg number (1 to 3) the current game is won on.
+    pub fn goal_peg(&self) -> i32 {
+        int(self.session().game.goal_peg + 1)
+    }
+
+    /// The goal line naming both pegs.
+    pub fn goal_text(&self) -> String {
+        let session: MutexGuard<'_, Session> = self.session();
+        format_goal(
+            session.game.num_disks,
+            session.game.start_peg,
+            session.game.goal_peg,
+        )
+    }
+
+    /// Whether the current game's solution may be saved: only a game from peg 1 to peg 3.
+    pub fn can_save_recipe(&self) -> bool {
+        let session: MutexGuard<'_, Session> = self.session();
+        (session.game.start_peg, session.game.goal_peg) == (0, 2)
+    }
+
     /// The labelling the pegs currently wear.
     pub fn labelling(&self) -> Labelling {
         self.session().labelling.into()
@@ -713,12 +755,30 @@ impl Engine {
         HOW_TO_PLAY_TEXT.to_string()
     }
 
-    /// Starts a fresh game of `disc_count` discs (1 to 30): the default labelling, an
-    /// empty history. Saved recipes and the session's win record are kept.
-    pub fn new_game(&self, disc_count: i32) -> Result<(), EngineError> {
+    /// Starts a fresh game of `disc_count` discs (1 to 30) on peg `start_peg`, won on peg
+    /// `goal_peg` (peg numbers 1 to 3, different): the default labelling, an empty
+    /// history. Saved recipes and the session's win record are kept.
+    pub fn new_game(
+        &self,
+        disc_count: i32,
+        start_peg: i32,
+        goal_peg: i32,
+    ) -> Result<(), EngineError> {
         let discs: u32 = checked_disc_count(disc_count)?;
+        let label = |peg: i32| -> u32 { u32::try_from(peg).unwrap_or(0) };
+        if let Some(reason) = start_goal_error(label(start_peg), label(goal_peg)) {
+            return Err(EngineError::PegsRefused {
+                reason: reason.to_string(),
+            });
+        }
+        let game: HanoiGame =
+            HanoiGame::with_pegs(discs, count(start_peg) - 1, count(goal_peg) - 1).map_err(
+                |error: hanoigame::PegChoiceError| EngineError::PegsRefused {
+                    reason: error.to_string(),
+                },
+            )?;
         let mut session: MutexGuard<'_, Session> = self.session();
-        session.game = HanoiGame::new(discs);
+        session.game = game;
         session.labelling = hanoigame::Labelling::OneTwoThree;
         session.recorder = Recorder::new();
         session.note_win_state();
@@ -760,9 +820,14 @@ impl Engine {
     }
 
     /// Saves the current game's moves as a recipe named `name`, replacing a recipe of
-    /// the same name.
-    pub fn save_recipe(&self, name: String) -> SaveResult {
+    /// the same name. Refused, saving nothing, outside a game from peg 1 to peg 3.
+    pub fn save_recipe(&self, name: String) -> Result<SaveResult, EngineError> {
         let mut session: MutexGuard<'_, Session> = self.session();
+        if (session.game.start_peg, session.game.goal_peg) != (0, 2) {
+            return Err(EngineError::RecipeNotAllowed {
+                reason: RECIPES_ONLY_ONE_TO_THREE.to_string(),
+            });
+        }
         let overwrote: bool = session.registry.contains(&name);
         let message: String =
             session.with_game_session(|game_session| game_session.save_recipe(&name));
@@ -775,11 +840,11 @@ impl Engine {
                 moves: moves_of(&session.recorder.default_moves),
             },
         };
-        SaveResult {
+        Ok(SaveResult {
             recipe,
             overwrote,
             message,
-        }
+        })
     }
 
     /// The saved recipe named `name`, if there is one.
@@ -819,10 +884,36 @@ mod tests {
         assert!(Engine::new(31).is_err());
         let engine: Arc<Engine> = engine(1);
         assert_eq!(
-            engine.new_game(-4),
+            engine.new_game(-4, 1, 3),
             Err(EngineError::DiscCountOutOfRange { disc_count: -4 })
         );
         assert_eq!(engine.disc_count(), 1);
+    }
+
+    #[test]
+    fn new_game_chooses_the_start_and_goal_pegs() {
+        let engine: Arc<Engine> = engine(3);
+        assert_eq!((engine.start_peg(), engine.goal_peg()), (1, 3));
+        assert!(engine.can_save_recipe());
+        engine.new_game(1, 2, 1).expect("two different pegs");
+        assert_eq!(
+            engine.goal_text(),
+            "Goal: move the disc from peg 2 to peg 1"
+        );
+        assert!(!engine.can_save_recipe());
+        assert_eq!(
+            engine.save_recipe("centre".to_string()),
+            Err(EngineError::RecipeNotAllowed {
+                reason: RECIPES_ONLY_ONE_TO_THREE.to_string()
+            })
+        );
+        assert_eq!(
+            engine.new_game(1, 3, 3),
+            Err(EngineError::PegsRefused {
+                reason: "The start and goal pegs must be different pegs.".to_string()
+            })
+        );
+        assert_eq!((engine.start_peg(), engine.goal_peg()), (2, 1)); // unchanged
     }
 
     #[test]
@@ -867,7 +958,7 @@ mod tests {
                 ..
             }
         ));
-        engine.new_game(1).expect("a disc count in range");
+        engine.new_game(1, 1, 3).expect("a disc count in range");
         assert_eq!(engine.win_state(), WinState::InProgress);
         engine.make_move(1, 3);
         assert!(matches!(
@@ -897,8 +988,10 @@ mod tests {
         for (from, to) in [(1, 2), (1, 3), (2, 3)] {
             engine.make_move(from, to);
         }
-        engine.save_recipe("two".to_string());
-        engine.new_game(2).expect("a disc count in range");
+        engine
+            .save_recipe("two".to_string())
+            .expect("a game from peg 1 to peg 3");
+        engine.new_game(2, 1, 3).expect("a disc count in range");
         engine.make_move(1, 2);
         match engine.apply_recipe("two".to_string()) {
             ApplyResult::Applied {

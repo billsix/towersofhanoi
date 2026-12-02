@@ -52,10 +52,18 @@ internal data class ApplyOutcome(
  *
  * @property registry the recipe store shared across the games of a session.
  */
-internal class GameSession(discCount: Int, val registry: RecipeRegistry) {
+internal class GameSession(
+    discCount: Int,
+    val registry: RecipeRegistry,
+    startPeg: Int = 0,
+    goalPeg: Int = 2,
+) {
     /** The board. Replaced, not edited, by [truncateTo]. */
-    var game: HanoiGame = HanoiGame(discCount)
+    var game: HanoiGame = HanoiGame(discCount, startPeg, goalPeg)
         private set
+
+    /** Whether this game's solution may be saved: only a game from tower 0 to tower 2. */
+    fun canSaveRecipe(): Boolean = game.startPeg == 0 && game.goalPeg == 2
 
     /** The labelling the pegs currently wear. */
     var labelling: Labelling = Labelling.ONE_TWO_THREE
@@ -80,7 +88,12 @@ internal class GameSession(discCount: Int, val registry: RecipeRegistry) {
     /** The board as it was after the first [count] moves; the session is unchanged. */
     fun stateAfter(count: Int): HanoiGame {
         val moves: List<Move> = recorder.defaultMoves
-        return replayDefaultMoves(discCount, moves.take(count.coerceIn(0, moves.size)))
+        return replayDefaultMoves(
+            discCount,
+            moves.take(count.coerceIn(0, moves.size)),
+            game.startPeg,
+            game.goalPeg,
+        )
     }
 
     /** Drops every move after the first [count], putting the board back to that point. */

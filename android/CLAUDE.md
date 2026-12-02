@@ -193,7 +193,7 @@ activity knows every pane is visible.
 
 - **Rotation, layout switch:** the `ViewModel` keeps the `GameSession` and its engine.
 - **End of the process:** the engine has no snapshot, so `onSaveInstanceState` stores
-  `SavedGame.encode()` (disc count, labelling, the moves in physical pegs, the recipes,
+  `SavedGame.encode()` (disc count, start and goal pegs, labelling, the moves in physical pegs, the recipes,
   whether a game was won, the review position, the two save-offer flags, the phone pane)
   as one string. `restoreSession` replays it into a fresh engine: each recipe is replayed
   in a game of its own size and saved under its name; a past win with no recipe to show

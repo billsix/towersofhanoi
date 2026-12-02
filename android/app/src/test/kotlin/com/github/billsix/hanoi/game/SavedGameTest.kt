@@ -36,6 +36,8 @@ class SavedGameCodecTest {
                 solutionSaved = true,
                 wonViaApply = false,
                 pane = Pane.RECIPES,
+                startPeg = 2,
+                goalPeg = 1,
             )
         assertEquals(saved, SavedGame.decode(saved.encode()))
     }
@@ -113,7 +115,7 @@ class RestoreByReplayTest {
         assertTrue(restored.state.canSave)
         assertTrue(restored.state.boardSolved)
         restored.restartSameSize()
-        assertEquals(DialogState.OfferSave(2), restored.state.dialog)
+        assertEquals(DialogState.OfferSave(NewGame(2)), restored.state.dialog)
     }
 
     @Test

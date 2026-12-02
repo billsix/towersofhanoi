@@ -44,13 +44,19 @@ internal class Recorder {
 }
 
 /**
- * Replays [moves] (default-label space) on a fresh game of [discCount] discs.
+ * Replays [moves] (default-label space) on a fresh game of [discCount] discs from tower
+ * [startPeg] to tower [goalPeg].
  *
  * @return the game after every move.
  * @throws IllegalArgumentException if a move is not legal at its point in the replay.
  */
-internal fun replayDefaultMoves(discCount: Int, moves: List<Move>): HanoiGame {
-    val game: HanoiGame = HanoiGame(discCount)
+internal fun replayDefaultMoves(
+    discCount: Int,
+    moves: List<Move>,
+    startPeg: Int = 0,
+    goalPeg: Int = 2,
+): HanoiGame {
+    val game: HanoiGame = HanoiGame(discCount, startPeg, goalPeg)
     for (move: Move in moves) {
         require(game.makeMove(TowerMove(move.from - 1, move.to - 1))) {
             "illegal move ${move.from} -> ${move.to} in replay"
