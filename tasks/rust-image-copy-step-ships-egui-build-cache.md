@@ -1,38 +1,23 @@
-# The rust image's `COPY . /hanoi-rust` ships the egui build cache
+# The rust image's `COPY . /hanoi-rust` shipped the egui build cache
 
-**Status:** in progress — decided 2026-12-02
-**Priority:** 3
-**Difficulty:** 1
-**Created:** 2026-12-02 (William Emerison Six <billsix@gmail.com>)
+**Done:** 2026-12-02 (William Emerison Six <billsix@gmail.com>)
 
-## BLUF
+`STEP 15/16: COPY . /hanoi-rust` in `rust/Dockerfile` was slow because it copied
+`rust/hanoi-egui/.container-target/`, the egui workspace's cargo build cache (7.3 GB in 13,149 files on
+2026-12-02), which `rust/.dockerignore` did not exclude. Both egui build outputs are now excluded.
 
-`make image` in `rust/` spends a long time on `STEP 15/16: COPY . /hanoi-rust` because the copy ships
-`hanoi-egui/.container-target/`, the egui crate's cargo build cache (7.3 GB in 13,149 files on
-2026-12-02), which `rust/.dockerignore` does not exclude. Everything else the step copies is under 1 MB.
-Done means the egui build output is excluded, the step copies only source, and the image still builds.
-
-## Context
+## Request and decision
 
 - Request (William Emerison Six <billsix@gmail.com>, 2026-12-02): "make a task in hanoi to understand
   why in the Dockerfile STEP 15/16: COPY . /hanoi-rust takes so long. it's fine if there's a good
   reason, but it seems to be too long. perhaps something needs to be added to .dockerignore"
-- `rust/Dockerfile` bakes the source tree with `COPY . /hanoi-rust` (the crates themselves build at
-  runtime, cached on the bind mount, `rust/CLAUDE.md`). `rust/.dockerignore` excludes `target/`,
-  `.container-target/`, `.container-cargo/`, `tauri/src-tauri/target/`, `tauri/.container-target/`,
-  `*.tar` and the vendored emacs `elpa/` and `eln-cache/`.
-- The egui app (`rust/hanoi-egui/`) is its own workspace with its own target directory: `EGUI_SETUP` in
-  `rust/Makefile` sets `CARGO_TARGET_DIR=$(REPO_MOUNT)/hanoi-egui/.container-target`, and
-  `make egui-web` writes trunk's output to `hanoi-egui/dist/`. Both are gitignored
-  (`rust/hanoi-egui/.gitignore`) but neither is in `.dockerignore`. `.dockerignore` patterns are
-  relative to the context root, so the root `.container-target/` line does not cover
-  `hanoi-egui/.container-target/`.
+- Decision (William Emerison Six <billsix@gmail.com>, 2026-12-02): "yes, add them to the .dockerignore".
 
-## Findings (2026-12-02)
+## Findings
 
 Sizes in `rust/` (apparent size, `du --apparent-size`):
 
-| Path | Size | Excluded by `.dockerignore` |
+| Path | Size | Excluded before the fix |
 |---|---|---|
 | `.container-target/` | 18 GB | yes |
 | `tauri/.container-target/` | 15 GB | yes |
@@ -43,19 +28,21 @@ Sizes in `rust/` (apparent size, `du --apparent-size`):
 | `hanoi-egui/dist/` | 8 MB | no |
 | everything else (sources, `Cargo.lock`, `entrypoint/` without `elpa/`) | under 1 MB | — |
 
-So the step's time is the egui cache: podman packs and sends it as build context, then writes it into
-a new image layer, and the cache changes after every `make egui`, so the layer is never reused. There
-is no good reason for it: the image never builds egui at image time, and the runtime mounts the tree
-anyway. The cache grew when the egui app was added (`hanoi-egui` came after the `.dockerignore`
-was written, `git log -- rust/.dockerignore`).
+podman sent the egui cache as build context and wrote it into a layer that changed after every
+`make egui`, so the layer was never reused. There was no reason for it: the image builds no crate at
+image time, and the runtime mounts the tree. The egui app (`EGUI_SETUP` in `rust/Makefile` sets its
+own `CARGO_TARGET_DIR=$(REPO_MOUNT)/hanoi-egui/.container-target`; `make egui-web` writes trunk's
+output to `hanoi-egui/dist/`) came after `rust/.dockerignore` was written, and `.dockerignore`
+patterns are relative to the context root, so the root `.container-target/` line never covered it.
 
-## Decision (William Emerison Six <billsix@gmail.com>, 2026-12-02)
+## What changed
 
-1. Add both lines to `rust/.dockerignore`. Answer: "yes, add them to the .dockerignore".
+`rust/.dockerignore` gained `hanoi-egui/.container-target/` and `hanoi-egui/dist/`, with a comment.
 
-## Plan
+## Verification
 
-1. Add the two lines to `rust/.dockerignore`.
-2. `make image` in `rust/`: time the COPY step before and after.
-3. Optional: check the other subprojects' `.dockerignore` (python, cpp, android, root) against their
-   gitignored build directories the same way.
+`make ci-local` (2026-12-02) rebuilt the rust image without the layer cache, and all 13 jobs
+passed. In the new image `/hanoi-rust` is 1.3 MB and `hanoi-egui/` holds only `Cargo.lock`,
+`Cargo.toml`, `Trunk.toml`, `index.html` and `src`; the image is 3.34 GB against 11.9 GB for the one
+built before (ci-local builds with the CI job's flags, so not all of that difference is the cache).
+The other subprojects' `.dockerignore` files were not audited.
