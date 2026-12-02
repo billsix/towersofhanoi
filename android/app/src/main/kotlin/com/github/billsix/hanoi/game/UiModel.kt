@@ -139,25 +139,46 @@ sealed interface PendingAction {
     data class ApplyRecipe(val name: String) : PendingAction
 }
 
+/**
+ * A new game as chosen: [discCount] discs from peg [startPeg] to peg [goalPeg] (peg numbers).
+ */
+data class NewGame(val discCount: Int, val startPeg: Int = 1, val goalPeg: Int = 3)
+
 /** The dialog that is open, if any. At most one is open at a time. */
 sealed interface DialogState {
     /** The onboarding text. */
     data class HowToPlay(val text: String) : DialogState
 
-    /** The disc-count chooser of a new game. */
-    data class ChooseDiscCount(val current: Int, val minimum: Int, val maximum: Int) : DialogState
+    /**
+     * The new-game chooser: the disc count and the start and goal pegs (feature-spec §4.1).
+     *
+     * @property current the disc count it starts at.
+     * @property minimum the fewest discs offered.
+     * @property maximum the most discs offered.
+     * @property startPeg the start peg number it starts at (1 by default).
+     * @property goalPeg the goal peg number it starts at (3 by default).
+     * @property reason why the last choice was refused (the same peg twice), or `null`.
+     */
+    data class ChooseDiscCount(
+        val current: Int,
+        val minimum: Int,
+        val maximum: Int,
+        val startPeg: Int = 1,
+        val goalPeg: Int = 3,
+        val reason: String? = null,
+    ) : DialogState
 
-    /** "Save your solution before starting over?", before a new game of [pendingDiscCount]. */
-    data class OfferSave(val pendingDiscCount: Int) : DialogState
+    /** "Save your solution before starting over?", before the new game [pending]. */
+    data class OfferSave(val pending: NewGame) : DialogState
 
     /**
      * The recipe-name prompt.
      *
      * @property defaultName the name the field starts with, `solve-<N>`.
-     * @property pendingDiscCount the disc count of the new game that follows the save, or
-     *   `null` when the save was asked for on its own.
+     * @property pending the new game that follows the save, or `null` when the save was asked
+     *   for on its own.
      */
-    data class NameRecipe(val defaultName: String, val pendingDiscCount: Int?) : DialogState
+    data class NameRecipe(val defaultName: String, val pending: NewGame?) : DialogState
 
     /**
      * "Continue from move [keep]?", asked when a move or an apply is made while reviewing.
@@ -182,8 +203,9 @@ sealed interface DialogState {
  * @property board the board on screen: the live game, or the reviewed position.
  * @property selectedPeg the physical number of the peg picked as the source, or `null`.
  * @property targetPegs the physical numbers of the pegs the picked disc may go to.
- * @property boardSolved whether [board] has every disc on peg 3.
+ * @property boardSolved whether [board] has every disc on the goal peg.
  * @property discCount the disc count of the current game.
+ * @property goalText the goal line naming the start and goal pegs.
  * @property optimalMoveCount the fewest moves that solve the current game.
  * @property validMovesText the engine line of legal moves, or `null` while reviewing.
  * @property history every move of the current game.
@@ -203,6 +225,7 @@ data class UiState(
     val targetPegs: Set<Int>,
     val boardSolved: Boolean,
     val discCount: Int,
+    val goalText: String,
     val optimalMoveCount: Int,
     val validMovesText: String?,
     val history: List<HistoryEntry>,

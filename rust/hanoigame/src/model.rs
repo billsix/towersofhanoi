@@ -59,6 +59,30 @@ impl fmt::Display for MoveError {
 
 impl std::error::Error for MoveError {}
 
+/// Why a start/goal peg pair cannot begin a game.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PegChoiceError {
+    /// A peg index was outside `0..=2`.
+    NoSuchPeg(usize),
+    /// The start and goal are the same peg.
+    SamePeg(usize),
+}
+
+impl fmt::Display for PegChoiceError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            PegChoiceError::NoSuchPeg(peg) => {
+                write!(f, "no peg {peg}: the pegs are 0, 1 and 2")
+            }
+            PegChoiceError::SamePeg(peg) => {
+                write!(f, "the start and goal pegs must differ (both are {peg})")
+            }
+        }
+    }
+}
+
+impl std::error::Error for PegChoiceError {}
+
 /// The six ordered `(from, to)` peg pairs, in the Python model's enumeration
 /// order — so [`HanoiGame::move_options`] yields moves in exactly the order the
 /// front-ends and recipes already depend on.
@@ -77,6 +101,11 @@ pub struct HanoiGame {
     pub num_disks: u32,
     /// How many moves have been made so far.
     pub current_moves: u32,
+    /// The 0-indexed peg the discs started on (peg 0 by default).
+    pub start_peg: usize,
+    /// The 0-indexed peg the discs must all reach to win (peg 2 by default;
+    /// never the start peg).
+    pub goal_peg: usize,
 }
 
 impl HanoiGame {
@@ -92,19 +121,45 @@ impl HanoiGame {
     /// assert!(!game.check_win_condition()); // nothing on peg 2 yet
     /// ```
     pub fn new(num_disks: u32) -> Self {
-        let mut towers: [Vec<u32>; 3] = [Vec::new(), Vec::new(), Vec::new()];
-        // Largest (num_disks) pushed first so it lands at the bottom, down to 1.
-        for size in (1..=num_disks).rev() {
-            towers[0].push(size);
+        Self::with_pegs(num_disks, 0, 2).expect("pegs 0 and 2 are a valid pair")
+    }
+
+    /// Start a game with `num_disks` discs on `start_peg`, won when they are
+    /// all on `goal_peg` (both 0-indexed, and different). The pegs keep their
+    /// places: a tower starting on peg 1 stands in the centre.
+    ///
+    /// # Examples
+    /// ```
+    /// use hanoigame::{model::PegChoiceError, HanoiGame};
+    /// let centre: HanoiGame = HanoiGame::with_pegs(2, 1, 0).unwrap();
+    /// assert_eq!(centre.towers, [vec![], vec![2, 1], vec![]]);
+    /// assert_eq!(HanoiGame::with_pegs(2, 1, 1), Err(PegChoiceError::SamePeg(1)));
+    /// assert_eq!(HanoiGame::with_pegs(2, 3, 1), Err(PegChoiceError::NoSuchPeg(3)));
+    /// ```
+    pub fn with_pegs(
+        num_disks: u32,
+        start_peg: usize,
+        goal_peg: usize,
+    ) -> Result<Self, PegChoiceError> {
+        if let Some(&peg) = [start_peg, goal_peg].iter().find(|&&peg| peg > 2) {
+            return Err(PegChoiceError::NoSuchPeg(peg));
         }
-        Self {
+        if start_peg == goal_peg {
+            return Err(PegChoiceError::SamePeg(start_peg));
+        }
+        let mut towers: [Vec<u32>; 3] = [Vec::new(), Vec::new(), Vec::new()];
+        // Largest (num_disks) first, so it lands at the bottom, down to 1.
+        towers[start_peg] = (1..=num_disks).rev().collect();
+        Ok(Self {
             towers,
             num_disks,
             current_moves: 0,
-        }
+            start_peg,
+            goal_peg,
+        })
     }
 
-    /// Whether every disc has been moved onto peg 2 (a win).
+    /// Whether every disc has been moved onto the goal peg (a win).
     ///
     /// # Examples
     /// ```
@@ -113,9 +168,12 @@ impl HanoiGame {
     /// assert!(!game.check_win_condition());
     /// game.apply_move(Move::new(0, 2)).unwrap();
     /// assert!(game.check_win_condition()); // the only disc reached peg 2
+    /// let mut other: HanoiGame = HanoiGame::with_pegs(1, 1, 0).unwrap();
+    /// other.apply_move(Move::new(1, 2)).unwrap();
+    /// assert!(!other.check_win_condition()); // peg 2 is not this game's goal
     /// ```
     pub fn check_win_condition(&self) -> bool {
-        self.towers[2].len() as u32 == self.num_disks
+        self.towers[self.goal_peg].len() as u32 == self.num_disks
     }
 
     /// Whether the top disc of `from_peg` may legally move onto `to_peg`.

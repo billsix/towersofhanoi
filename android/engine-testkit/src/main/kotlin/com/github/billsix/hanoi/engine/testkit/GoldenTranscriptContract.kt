@@ -132,19 +132,30 @@ abstract class GoldenTranscriptContract {
         val verb: String = step.input.substringBefore(' ')
         val argument: String = step.input.substringAfter(' ')
         if (verb == "!new") {
+            // `!new <discs> [<start> <goal>]`: peg 1 to peg 3 unless the pegs are given.
+            val numbers: List<Int> = argument.split(' ').map(String::toInt)
+            val (startPeg: Int, goalPeg: Int) = if (numbers.size == 3) numbers.drop(1) else listOf(1, 3)
             val existing: HanoiEngine? = engines.singleOrNull()
             if (existing == null) {
-                engines.add(createEngine(discCount = argument.toInt()))
-            } else {
-                existing.newGame(argument.toInt())
+                engines.add(createEngine(discCount = numbers[0]))
+            }
+            if (existing != null || startPeg != 1 || goalPeg != 3) {
+                engines.single().newGame(numbers[0], startPeg, goalPeg)
             }
             return stateLines(engines.single())
         }
         val engine: HanoiEngine = engines.single()
         return when (verb) {
-            "!save" ->
-                listOf(engine.saveRecipe(argument).message, "[recipes]") +
-                    engine.recipes.map(::recipeLine)
+            "!save" -> {
+                // A refused save (outside peg 1 to peg 3) says why and saves nothing.
+                val message: String =
+                    try {
+                        engine.saveRecipe(argument).message
+                    } catch (refused: IllegalStateException) {
+                        refused.message.orEmpty()
+                    }
+                listOf(message, "[recipes]") + engine.recipes.map(::recipeLine)
+            }
             "!truncate" -> {
                 engine.truncateTo(argument.toInt())
                 stateLines(engine)
@@ -239,6 +250,7 @@ abstract class GoldenTranscriptContract {
                 "recipe-record-and-apply",
                 "relabelling",
                 "solve-3-optimal",
+                "start-and-goal-pegs",
             )
     }
 }

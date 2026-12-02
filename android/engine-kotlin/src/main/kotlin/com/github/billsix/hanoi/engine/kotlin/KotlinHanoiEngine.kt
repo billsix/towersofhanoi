@@ -35,6 +35,18 @@ class KotlinHanoiEngine(discCount: Int) : HanoiEngine {
     override val discCount: Int
         get() = session.discCount
 
+    override val startPeg: Int
+        get() = session.game.startPeg + 1
+
+    override val goalPeg: Int
+        get() = session.game.goalPeg + 1
+
+    override val goalText: String
+        get() = formatGoal(discCount, session.game.startPeg, session.game.goalPeg)
+
+    override val canSaveRecipe: Boolean
+        get() = session.canSaveRecipe()
+
     override val labelling: Labelling
         get() = session.labelling
 
@@ -61,7 +73,13 @@ class KotlinHanoiEngine(discCount: Int) : HanoiEngine {
                 optimalMoveCount = optimalMoveCount,
                 firstWinOfSession = firstWin,
                 celebrationLines =
-                    formatWinCelebration(discCount, moveCount, optimalMoveCount, firstWin),
+                    formatWinCelebration(
+                        discCount,
+                        moveCount,
+                        optimalMoveCount,
+                        firstWin,
+                        session.canSaveRecipe(),
+                    ),
             )
         }
 
@@ -82,8 +100,11 @@ class KotlinHanoiEngine(discCount: Int) : HanoiEngine {
     override val howToPlayText: String
         get() = HOWTO_TEXT
 
-    override fun newGame(discCount: Int) {
-        session = GameSession(checkedDiscCount(discCount), registry)
+    override fun newGame(discCount: Int, startPeg: Int, goalPeg: Int) {
+        val discs: Int = checkedDiscCount(discCount)
+        val reason: String? = startGoalError(startPeg, goalPeg)
+        require(reason == null) { reason.orEmpty() }
+        session = GameSession(discs, registry, startPeg - 1, goalPeg - 1)
         noteWinState()
     }
 
@@ -128,6 +149,7 @@ class KotlinHanoiEngine(discCount: Int) : HanoiEngine {
     }
 
     override fun saveRecipe(name: String): SaveResult {
+        check(session.canSaveRecipe()) { RECIPES_ONLY_ONE_TO_THREE }
         val (recipe: Recipe, overwrote: Boolean) = session.saveRecipe(name)
         return SaveResult(recipe, overwrote, session.saveMessage(name, overwrote))
     }

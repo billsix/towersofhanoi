@@ -9,8 +9,8 @@ package com.github.billsix.hanoi.engine
  * of the specification) is reachable from here as plain data, so an engine written in another
  * language can stand behind this interface unchanged.
  *
- * Pegs and labels are numbered from 1. A *peg number* names a physical peg (1 is the start
- * peg, 3 the goal peg); a *label* is the number the player sees on a peg under the current
+ * Pegs and labels are numbered from 1. A *peg number* names a physical peg (1 is the default
+ * start peg, 3 the default goal peg; [newGame] can choose others); a *label* is the number the player sees on a peg under the current
  * [labelling]. Moves in the history and in recipes are in peg numbers ("default-label space").
  *
  * An engine is not thread-safe; call it from one thread.
@@ -18,6 +18,21 @@ package com.github.billsix.hanoi.engine
 interface HanoiEngine {
     /** The number of discs the current game started with. */
     val discCount: Int
+
+    /** The peg number the current game's discs started on (1 unless [newGame] chose another). */
+    val startPeg: Int
+
+    /** The peg number the current game is won on (3 unless [newGame] chose another). */
+    val goalPeg: Int
+
+    /** The goal line naming both pegs: `Goal: move all 3 discs from peg 1 to peg 3`. */
+    val goalText: String
+
+    /**
+     * Whether the current game's solution may be saved as a recipe: only a game from peg 1 to
+     * peg 3 (the specification's section 4.1). A user interface offers no save otherwise.
+     */
+    val canSaveRecipe: Boolean
 
     /** The labelling the pegs currently wear; [Labelling.ONE_TWO_THREE] after [newGame]. */
     val labelling: Labelling
@@ -59,13 +74,17 @@ interface HanoiEngine {
     val howToPlayText: String
 
     /**
-     * Starts a fresh game: all discs on peg 1, the default labelling, an empty history. Saved
-     * recipes and [hasWonThisSession] are kept.
+     * Starts a fresh game: all discs on [startPeg], won when they are all on [goalPeg], the
+     * default labelling, an empty history. The pegs keep their places: start peg 2 stacks the
+     * discs on the centre peg. Saved recipes and [hasWonThisSession] are kept.
      *
      * @param discCount the number of discs, from 1 to 30.
-     * @throws IllegalArgumentException if [discCount] is outside that range.
+     * @param startPeg the peg number the discs start on.
+     * @param goalPeg the peg number they must all reach; not [startPeg].
+     * @throws IllegalArgumentException if [discCount] is outside that range, or the pegs are not
+     *   two different pegs of 1, 2 and 3 (the message is the reason to show the player).
      */
-    fun newGame(discCount: Int)
+    fun newGame(discCount: Int, startPeg: Int = 1, goalPeg: Int = 3)
 
     /**
      * Moves the top disc from the peg labelled [fromLabel] to the peg labelled [toLabel], if
@@ -102,7 +121,10 @@ interface HanoiEngine {
     /**
      * Saves the current game's moves as a recipe named [name], replacing a recipe of the same
      * name. The engine does not check that the game is won; a user interface offers this only
-     * when [winState] is [WinState.Won].
+     * when [winState] is [WinState.Won] and [canSaveRecipe] is true.
+     *
+     * @throws IllegalStateException if [canSaveRecipe] is false; nothing is saved, and the
+     *   message is the line to show the player.
      */
     fun saveRecipe(name: String): SaveResult
 

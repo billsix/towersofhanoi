@@ -46,6 +46,7 @@ from .commands import (
 )
 from .hanoimodel import HanoiGame, ValidMove
 from .presenter import (
+    RECIPES_ONLY_ONE_TO_THREE,
     Labelling,
     change_labels_on_pegs,
     format_move_tally,
@@ -80,14 +81,29 @@ class GameSession:
     successful move (typed or applied).
     """
 
-    def __init__(self, num_disks: int, registry: RecipeRegistry) -> None:
+    def __init__(
+        self,
+        num_disks: int,
+        registry: RecipeRegistry,
+        start_peg: int = 0,
+        goal_peg: int = 2,
+    ) -> None:
         """Start a fresh game under the default labelling.
 
         Args:
             num_disks: Number of disks to start the game with.
             registry: The cross-game recipe store (shared, not owned).
+            start_peg: The 0-indexed physical peg the disks start on (default
+                0, the user's peg 1).
+            goal_peg: The 0-indexed physical peg to move them all to (default
+                2, the user's peg 3).
+
+        Raises:
+            ValueError: If the start and goal pegs are the same.
         """
-        self.game = HanoiGame(num_disks=num_disks)
+        self.game = HanoiGame(
+            num_disks=num_disks, start_peg=start_peg, goal_peg=goal_peg
+        )
         self.labelling: Labelling = Labelling.ONE_TWO_THREE
         self.recorder = Recorder()
         self.registry = registry
@@ -98,6 +114,31 @@ class GameSession:
     def num_disks(self) -> int:
         """The number of disks the current game started with."""
         return self.game.num_disks
+
+    @property
+    def start_peg(self) -> int:
+        """The 0-indexed physical peg this game's disks started on."""
+        return self.game.start_peg
+
+    @property
+    def goal_peg(self) -> int:
+        """The 0-indexed physical peg this game is won on."""
+        return self.game.goal_peg
+
+    def can_save_recipe(self) -> bool:
+        """Return whether this game's solution may be saved as a recipe.
+
+        Recipes are only for the default game, from peg 1 to peg 3 (decided
+        2026-12-02); a game with another start or goal is still won and
+        counted, but offers no save.
+
+        Examples:
+            >>> GameSession(2, RecipeRegistry()).can_save_recipe()
+            True
+            >>> GameSession(2, RecipeRegistry(), start_peg=1).can_save_recipe()
+            False
+        """
+        return (self.start_peg, self.goal_peg) == (0, 2)
 
     @property
     def current_moves(self) -> int:
@@ -130,7 +171,10 @@ class GameSession:
             (True, True)
         """
         return replay_default_moves(
-            self.num_disks, self.recorder.default_moves[:count]
+            self.num_disks,
+            self.recorder.default_moves[:count],
+            self.start_peg,
+            self.goal_peg,
         )
 
     def truncate_to(self, count: int) -> None:
@@ -196,7 +240,11 @@ class GameSession:
 
     def save_recipe(self, name: str) -> str:
         """Save the current move sequence under `name`. Returns a one-line
-        confirmation. Caller is responsible for not calling this mid-game."""
+        confirmation. Caller is responsible for not calling this mid-game.
+        In a game that is not from peg 1 to peg 3 nothing is saved and the
+        line says why (`presenter.RECIPES_ONLY_ONE_TO_THREE`)."""
+        if not self.can_save_recipe():
+            return RECIPES_ONLY_ONE_TO_THREE
         overwrote = name in self.registry
         self.registry.save(
             self.recorder.to_recipe(name, disk_count=self.num_disks)

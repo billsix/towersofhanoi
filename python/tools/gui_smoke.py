@@ -149,4 +149,25 @@ frame.board_renderer.set_interactive(True)
 assert "Goal: move all" in frame.GetStatusBar().GetStatusText(0)
 
 assert frame._history_list is not None
+# New Game with another start and goal (feature-spec §4.1): the pegs keep
+# their places, the status-bar goal names both, and a won game that is not
+# from peg 1 to peg 3 offers no recipe save.
+frame.start_peg_value, frame.goal_peg_value = 1, 0
+frame._new_game(1)
+assert frame.session.game.towers == [[], [1], []], frame.session.game.towers
+assert frame.GetStatusBar().GetStatusText(0) == (
+    "Goal: move the disc from peg 2 to peg 1"
+), frame.GetStatusBar().GetStatusText(0)
+# The feedback line under the board (ui-design-principles ruling 8): a
+# refused move shows its reason in the error colour, and the next result
+# goes back to the default colour.
+frame._on_board_drop(0, 2)  # peg 1 is empty
+refused_colour: wx.Colour = frame.feedback.GetForegroundColour()
+assert frame.feedback.GetLabel().strip(), "a refusal is shown"
+frame._on_board_drop(1, 0)
+assert frame.feedback.GetForegroundColour() != refused_colour
+assert frame.feedback.GetLabel().strip(), "the win line is shown"
+assert frame.session.is_won()
+assert not frame._recipe_save_item.IsEnabled(), "no save outside 1 -> 3"
+
 print("SMOKE OK", frame._history_list.GetCount())

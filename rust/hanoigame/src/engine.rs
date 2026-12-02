@@ -16,9 +16,10 @@
 //! takes a fresh session over the same registry once the old one is dropped).
 
 use crate::commands::{Command, HELP_TEXT};
-use crate::model::{HanoiGame, Move};
+use crate::model::{HanoiGame, Move, PegChoiceError};
 use crate::presenter::{
     change_labels_on_pegs, format_move_tally, labelling_for, labels_to_towers, Labelling,
+    RECIPES_ONLY_ONE_TO_THREE,
 };
 use crate::recipe::{
     apply, format_rebinding_table, replay_default_moves, Recipe, RecipeRegistry, Recorder,
@@ -65,6 +66,48 @@ impl<'r> GameSession<'r> {
         }
     }
 
+    /// Start a fresh game whose discs start on `start_peg` and are won on
+    /// `goal_peg` (0-indexed, different), under the default labelling.
+    pub fn with_pegs(
+        num_disks: u32,
+        registry: &'r mut RecipeRegistry,
+        start_peg: usize,
+        goal_peg: usize,
+    ) -> Result<Self, PegChoiceError> {
+        Ok(Self {
+            game: HanoiGame::with_pegs(num_disks, start_peg, goal_peg)?,
+            labelling: Labelling::OneTwoThree,
+            recorder: Recorder::new(),
+            registry,
+        })
+    }
+
+    /// The 0-indexed peg this game's discs started on.
+    pub fn start_peg(&self) -> usize {
+        self.game.start_peg
+    }
+
+    /// The 0-indexed peg this game is won on.
+    pub fn goal_peg(&self) -> usize {
+        self.game.goal_peg
+    }
+
+    /// Whether this game's solution may be saved as a recipe: only a game
+    /// from peg 1 to peg 3 (feature-spec §4.1). Another start or goal is
+    /// still won and counted, but offers no save.
+    ///
+    /// # Examples
+    /// ```
+    /// use hanoigame::{GameSession, RecipeRegistry};
+    /// let mut registry: RecipeRegistry = RecipeRegistry::new();
+    /// assert!(GameSession::new(2, &mut registry).can_save_recipe());
+    /// let centre: GameSession = GameSession::with_pegs(2, &mut registry, 1, 2).unwrap();
+    /// assert!(!centre.can_save_recipe());
+    /// ```
+    pub fn can_save_recipe(&self) -> bool {
+        (self.start_peg(), self.goal_peg()) == (0, 2)
+    }
+
     // --- Read-only helpers --------------------------------------------------
 
     /// The number of discs the current game started with.
@@ -102,8 +145,13 @@ impl<'r> GameSession<'r> {
     /// ```
     pub fn state_after(&self, count: usize) -> HanoiGame {
         let count: usize = count.min(self.recorder.default_moves.len());
-        replay_default_moves(self.num_disks(), &self.recorder.default_moves[..count])
-            .expect("the recorder only holds moves that were legal when made")
+        replay_default_moves(
+            self.num_disks(),
+            self.start_peg(),
+            self.goal_peg(),
+            &self.recorder.default_moves[..count],
+        )
+        .expect("the recorder only holds moves that were legal when made")
     }
 
     /// Continue this game from move `count`: the board and the move history go
@@ -167,8 +215,13 @@ impl<'r> GameSession<'r> {
     }
 
     /// Save the current move sequence under `name`; returns a one-line
-    /// confirmation. The caller must not call this mid-game.
+    /// confirmation. The caller must not call this mid-game. In a game that is
+    /// not from peg 1 to peg 3 nothing is saved and the line says why
+    /// ([`RECIPES_ONLY_ONE_TO_THREE`]).
     pub fn save_recipe(&mut self, name: &str) -> String {
+        if !self.can_save_recipe() {
+            return RECIPES_ONLY_ONE_TO_THREE.to_string();
+        }
         let overwrote: bool = self.registry.contains(name);
         self.registry
             .save(self.recorder.to_recipe(name, self.num_disks()));

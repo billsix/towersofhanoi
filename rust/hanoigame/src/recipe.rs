@@ -112,13 +112,25 @@ impl Recorder {
 /// ```
 /// use hanoigame::recipe::replay_default_moves;
 /// use hanoigame::HanoiGame;
-/// let game: HanoiGame = replay_default_moves(2, &[(1, 2), (1, 3)]).unwrap();
+/// let game: HanoiGame = replay_default_moves(2, 0, 2, &[(1, 2), (1, 3)]).unwrap();
 /// assert_eq!(game.towers, [vec![], vec![1], vec![2]]);
 /// assert_eq!(game.current_moves, 2);
-/// assert!(replay_default_moves(2, &[(2, 3)]).is_err()); // peg 2 is empty
+/// assert!(replay_default_moves(2, 0, 2, &[(2, 3)]).is_err()); // peg 2 is empty
+/// let centre: HanoiGame = replay_default_moves(1, 1, 0, &[(2, 1)]).unwrap();
+/// assert!(centre.check_win_condition()); // started on peg 2, won on peg 1
 /// ```
-pub fn replay_default_moves(num_disks: u32, moves: &[(u32, u32)]) -> Result<HanoiGame, MoveError> {
-    let mut game: HanoiGame = HanoiGame::new(num_disks);
+///
+/// # Panics
+/// If `start_peg` and `goal_peg` are not a valid pair (see
+/// [`HanoiGame::with_pegs`]); callers pass a live game's own pegs.
+pub fn replay_default_moves(
+    num_disks: u32,
+    start_peg: usize,
+    goal_peg: usize,
+    moves: &[(u32, u32)],
+) -> Result<HanoiGame, MoveError> {
+    let mut game: HanoiGame = HanoiGame::with_pegs(num_disks, start_peg, goal_peg)
+        .expect("the pegs come from a game that was started with them");
     for &(from_default, to_default) in moves {
         game.apply_move(Move::new(
             from_default as usize - 1,

@@ -466,8 +466,116 @@ HOWTO_TEXT: str = (
     "The method this teaches: solve a SMALL stack, then RELABEL the pegs to\n"
     'reuse that solution for a bigger stack — "solve small, relabel,'
     ' replay."\n'
-    "Relabelling and saved recipes unlock after your first win."
+    "Relabelling and saved recipes unlock after your first win.\n"
+    "\n"
+    "New Game also lets you start the stack on any peg and choose any other\n"
+    "peg as the goal; peg 1 to peg 3 is the default, and the only game whose\n"
+    "solution can be saved as a recipe."
 )
+
+# Shown instead of a save offer when a game is not from peg 1 to peg 3, and
+# returned by `GameSession.save_recipe` in such a game (feature-spec §4.1).
+RECIPES_ONLY_ONE_TO_THREE: str = (
+    "Recipes are saved only from a game from peg 1 to peg 3; start a new "
+    "game with the default pegs to save a solution."
+)
+
+
+def format_goal(num_disks: int, start_peg: int, goal_peg: int) -> str:
+    """The Tier-1 goal line, naming the game's start and goal pegs.
+
+    Args:
+        num_disks: The game's disc count.
+        start_peg: The 0-indexed peg the discs started on.
+        goal_peg: The 0-indexed peg they must all reach.
+
+    Returns:
+        The line, with the pegs 1-indexed as the user sees them.
+
+    Examples:
+        >>> format_goal(3, 0, 2)
+        'Goal: move all 3 discs from peg 1 to peg 3'
+        >>> format_goal(1, 1, 0)
+        'Goal: move the disc from peg 2 to peg 1'
+    """
+    if num_disks == 1:
+        return (
+            f"Goal: move the disc from peg {start_peg + 1} "
+            f"to peg {goal_peg + 1}"
+        )
+    return (
+        f"Goal: move all {num_disks} discs from peg {start_peg + 1} "
+        f"to peg {goal_peg + 1}"
+    )
+
+
+def parse_new_game(text: str, max_disks: int) -> tuple[int, int, int] | str:
+    """Read a text UI's New Game answer: a disc count, optionally two pegs.
+
+    A bare count is the default game, from peg 1 to peg 3; ``"3 2 1"`` is
+    three discs from peg 2 to peg 1.
+
+    Args:
+        text: The line the user typed (the caller handles ``quit``).
+        max_disks: The largest disc count the UI accepts.
+
+    Returns:
+        ``(discs, start_peg, goal_peg)`` with the pegs 0-indexed, or a
+        one-line reason the answer was refused.
+
+    Examples:
+        >>> parse_new_game("3", 8)
+        (3, 0, 2)
+        >>> parse_new_game(" 4 2 1 ", 8)
+        (4, 1, 0)
+        >>> parse_new_game("3 1 1", 8)
+        'The start and goal pegs must be different pegs.'
+        >>> parse_new_game("9", 8)
+        'Please enter a number from 1 to 8.'
+    """
+    words: list[str] = text.split()
+    if len(words) not in (1, 3) or not all(w.isdigit() for w in words):
+        return f"Please enter a number from 1 to {max_disks}."
+    start_label: int = int(words[1]) if len(words) == 3 else 1
+    goal_label: int = int(words[2]) if len(words) == 3 else 3
+    reason: str | None = start_goal_error(start_label, goal_label)
+    if reason is not None:
+        return reason
+    discs: int = int(words[0])
+    if not 1 <= discs <= max_disks:
+        return f"Please enter a number from 1 to {max_disks}."
+    return discs, start_label - 1, goal_label - 1
+
+
+# The New Game prompt's hint for the text UIs (feature-spec §4.1).
+NEW_GAME_PEG_HINT: str = (
+    "add a start and goal peg, like '3 2 1', to change them from 1 and 3"
+)
+
+
+def start_goal_error(start_label: int, goal_label: int) -> str | None:
+    """Why a New Game start/goal choice is refused, or None if it is fine.
+
+    Args:
+        start_label: The start peg as the user typed it (1, 2 or 3).
+        goal_label: The goal peg as the user typed it (1, 2 or 3).
+
+    Returns:
+        A one-line reason, or None for a valid pair.
+
+    Examples:
+        >>> start_goal_error(2, 1) is None
+        True
+        >>> start_goal_error(2, 2)
+        'The start and goal pegs must be different pegs.'
+        >>> start_goal_error(0, 3)
+        'Pegs are numbered 1, 2 and 3.'
+    """
+    if start_label not in (1, 2, 3) or goal_label not in (1, 2, 3):
+        return "Pegs are numbered 1, 2 and 3."
+    if start_label == goal_label:
+        return "The start and goal pegs must be different pegs."
+    return None
 
 
 # --- Win celebration / recipe discovery ------------------------------------
@@ -493,7 +601,11 @@ def default_recipe_name(num_disks: int) -> str:
 
 
 def format_win_celebration(
-    num_disks: int, moves: int, min_moves: int, first_win: bool
+    num_disks: int,
+    moves: int,
+    min_moves: int,
+    first_win: bool,
+    recipe_allowed: bool = True,
 ) -> list[str]:
     """The win celebration + recipe-discovery message shown on winning.
 
@@ -513,6 +625,9 @@ def format_win_celebration(
         first_win: True on the player's first win of the session (adds the
             one-time recipe teaching); on a later win only the congratulation +
             result are returned (the save offer stays, presented by the UI).
+        recipe_allowed: False for a game that is not from peg 1 to peg 3: the
+            recipe teaching is replaced by `RECIPES_ONLY_ONE_TO_THREE`, and
+            the UI offers no save.
 
     Returns:
         The message as display lines.
@@ -545,7 +660,9 @@ def format_win_celebration(
             f"That is {extra} more than the optimal {min_moves} "
             f"for {num_disks} discs."
         )
-    if first_win:
+    if not recipe_allowed:
+        lines.append(RECIPES_ONLY_ONE_TO_THREE)
+    elif first_win:
         lines.append(
             "You can save this solution as a recipe and replay it on a "
             "new game —"

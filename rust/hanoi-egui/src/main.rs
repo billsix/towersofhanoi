@@ -17,8 +17,8 @@ use hanoigame::commands::Command;
 use hanoigame::engine::{DispatchResult, GameSession};
 use hanoigame::model::HanoiGame;
 use hanoigame::presenter::{
-    change_labels_on_pegs, default_recipe_name, format_move_tally, format_win_celebration,
-    Labelling,
+    change_labels_on_pegs, default_recipe_name, format_goal, format_move_tally,
+    format_win_celebration, Labelling,
 };
 use hanoigame::recipe::{rebinding, rebound_moves, replay_default_moves, RecipeRegistry, Recorder};
 
@@ -87,6 +87,9 @@ struct HanoiApp {
     labelling: Labelling,
     recorder: Recorder,
     status: String,
+    /// The last refusal's text: the feedback line is drawn in the error colour
+    /// while it still shows it (ui-design-principles ruling 8).
+    refused_status: String,
     /// Tier-2 latch: relabel + recipes stay dimmed until the first win, then unlock.
     won_once: bool,
     /// The win-celebration lines to show in a modal window (None = no dialog);
@@ -102,6 +105,10 @@ struct HanoiApp {
     /// Whether the New Game disc-picker window is open. egui 0.29 has no modal
     /// type, so it is an `egui::Window` like How-to-Play / Save-solution below.
     open_disc_picker: bool,
+    /// The 0-indexed start and goal pegs the next New Game uses (peg 1 and
+    /// peg 3 by default; chosen in the New Game window, feature-spec §4.1).
+    start_peg: usize,
+    goal_peg: usize,
     /// Whether the How-to-Play window is open, and whether it has auto-opened once.
     open_help: bool,
     help_shown: bool,
@@ -151,12 +158,15 @@ impl HanoiApp {
             labelling: Labelling::OneTwoThree,
             recorder: Recorder::new(),
             status: String::new(),
+            refused_status: String::new(),
             won_once: false,
             win_dialog: None,
             won_via_apply: false,
             saved_current: false,
             pending_new_game: None,
             open_disc_picker: false,
+            start_peg: 0,
+            goal_peg: 2,
             open_help: false,
             help_shown: false,
             detail_title: String::new(),
@@ -204,7 +214,8 @@ impl HanoiApp {
     }
 
     fn new_game(&mut self, n: u32) {
-        self.game = HanoiGame::new(n);
+        self.game = HanoiGame::with_pegs(n, self.start_peg, self.goal_peg)
+            .expect("the New Game window only offers a valid peg pair");
         self.labelling = Labelling::OneTwoThree;
         self.recorder = Recorder::new();
         self.status.clear();
@@ -222,11 +233,17 @@ impl HanoiApp {
     /// not yet saved, defer to the save-before-discard confirm window
     /// (`pending_new_game`); otherwise start the new game immediately.
     fn request_new_game(&mut self, n: u32) {
-        if self.is_won() && !self.won_via_apply && !self.saved_current {
+        if self.is_won() && self.can_save_recipe() && !self.won_via_apply && !self.saved_current {
             self.pending_new_game = Some(n);
         } else {
             self.new_game(n);
         }
+    }
+
+    /// Whether this game's solution may be saved: only a game from peg 1 to
+    /// peg 3 (feature-spec §4.1).
+    fn can_save_recipe(&self) -> bool {
+        (self.game.start_peg, self.game.goal_peg) == (0, 2)
     }
 
     fn is_won(&self) -> bool {
@@ -251,9 +268,13 @@ impl HanoiApp {
             self.status.clear();
             return;
         }
-        let game: HanoiGame =
-            replay_default_moves(self.game.num_disks, &self.recorder.default_moves[..count])
-                .expect("the recorder only holds moves that were legal when made");
+        let game: HanoiGame = replay_default_moves(
+            self.game.num_disks,
+            self.game.start_peg,
+            self.game.goal_peg,
+            &self.recorder.default_moves[..count],
+        )
+        .expect("the recorder only holds moves that were legal when made");
         self.review = Some((count, game));
         self.status = format!(
             "Reviewing move {count} of {total}. Make a move to continue from here, or Back to current."
@@ -284,6 +305,7 @@ impl HanoiApp {
         });
         if let Some(line) = result.lines.first() {
             self.status = line.clone();
+            self.refused_status = line.clone();
         } else {
             self.status = format!("Moved {from_label} -> {to_label}.");
             if relabelled {
@@ -370,6 +392,7 @@ impl HanoiApp {
             u64::from(self.game.current_moves),
             self.min_moves(),
             first_win,
+            self.can_save_recipe(),
         );
         if let Some(first) = lines.first() {
             self.status = first.clone();
@@ -705,7 +728,9 @@ impl eframe::App for HanoiApp {
                 });
                 ui.add_enabled_ui(self.won_once, |ui| {
                     ui.menu_button("Recipe", |ui| {
-                        let can_save: bool = won && !self.recorder.default_moves.is_empty();
+                        let can_save: bool = won
+                            && self.can_save_recipe()
+                            && !self.recorder.default_moves.is_empty();
                         if ui
                             .add_enabled(can_save, egui::Button::new("Save current solution"))
                             .clicked()
@@ -770,10 +795,6 @@ impl eframe::App for HanoiApp {
             });
         });
 
-        egui::TopBottomPanel::bottom("status").show(ctx, |ui| {
-            ui.label(&self.status);
-        });
-
         // Tier-1: the move history is always visible (the running count against the
         // optimal 2^N-1, then the numbered default-label tally).
         egui::SidePanel::right("history").show(ctx, |ui| {
@@ -835,7 +856,8 @@ impl eframe::App for HanoiApp {
         egui::CentralPanel::default().show(ctx, |ui| {
             // Tier-1 goal line. (New Game lives on the Game menu now.)
             ui.label(format!(
-                "Goal: move all {n} discs to peg 3   (Moves: {moves} / optimal {min})"
+                "{}   (Moves: {moves} / optimal {min})",
+                format_goal(n, self.game.start_peg, self.game.goal_peg)
             ));
             ui.separator();
 
@@ -849,6 +871,23 @@ impl eframe::App for HanoiApp {
             let geom: BoardGeom = self.board_geometry(response.rect);
             self.handle_board_drag(&response, &geom);
             self.paint_board(&painter, response.rect, &geom);
+
+            // The feedback line: the last action's result, larger and bold, right
+            // under the board, a refusal in the error colour; a space keeps its
+            // height while empty (ui-design-principles ruling 8).
+            let refused: bool = !self.status.is_empty() && self.status == self.refused_status;
+            let feedback: egui::RichText = egui::RichText::new(if self.status.is_empty() {
+                " "
+            } else {
+                &self.status
+            })
+            .strong()
+            .size(17.0);
+            ui.label(if refused {
+                feedback.color(ui.visuals().error_fg_color)
+            } else {
+                feedback
+            });
 
             ui.separator();
 
@@ -873,7 +912,7 @@ impl eframe::App for HanoiApp {
             .resizable(false)
             .anchor(egui::Align2::CENTER_CENTER, egui::vec2(0.0, 0.0))
             .show(ctx, |ui| {
-                ui.label("Goal: move the whole stack of discs to peg 3.");
+                ui.label("Goal: move the whole stack of discs to the goal peg (peg 3 unless you choose another in New Game).");
                 ui.label("Rule: never place a larger disc on a smaller one.");
                 ui.separator();
                 ui.label(
@@ -930,6 +969,36 @@ impl eframe::App for HanoiApp {
                 .resizable(false)
                 .anchor(egui::Align2::CENTER_CENTER, egui::vec2(0.0, 0.0))
                 .show(ctx, |ui| {
+                    // The start and goal pegs (feature-spec §4.1): the peg the
+                    // other role uses is dimmed, since the two must differ.
+                    for role in ["Start peg:", "Goal peg:"] {
+                        ui.horizontal(|ui| {
+                            ui.label(role);
+                            for peg in 0..3 {
+                                let (chosen_peg, other_peg): (usize, usize) =
+                                    if role == "Start peg:" {
+                                        (self.start_peg, self.goal_peg)
+                                    } else {
+                                        (self.goal_peg, self.start_peg)
+                                    };
+                                let clicked: bool = ui
+                                    .add_enabled(
+                                        peg != other_peg,
+                                        egui::SelectableLabel::new(
+                                            peg == chosen_peg,
+                                            format!("Peg {}", peg + 1),
+                                        ),
+                                    )
+                                    .clicked();
+                                if clicked && role == "Start peg:" {
+                                    self.start_peg = peg;
+                                } else if clicked {
+                                    self.goal_peg = peg;
+                                }
+                            }
+                        });
+                    }
+                    ui.add_space(4.0);
                     ui.label("How many discs?");
                     ui.add_space(4.0);
                     egui::Grid::new("disc_picker_grid").show(ui, |ui| {

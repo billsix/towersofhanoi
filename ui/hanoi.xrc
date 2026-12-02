@@ -56,6 +56,23 @@
                 </object>
               </object>
 
+              <!-- The feedback line (ui-design-principles ruling 8): the
+                   result of the last action, bold, directly under the board;
+                   a refused move is drawn in the error colour by the
+                   front-end. The label is a space so the line keeps its
+                   height while empty, and the board never shifts. -->
+              <object class="sizeritem">
+                <flag>wxEXPAND|wxLEFT|wxRIGHT|wxTOP</flag>
+                <border>8</border>
+                <object class="wxStaticText" name="feedback">
+                  <label> </label>
+                  <style>wxST_NO_AUTORESIZE</style>
+                  <font>
+                    <weight>bold</weight>
+                  </font>
+                </object>
+              </object>
+
               <!-- How to move: drag a disc on the board, or type the
                    from-peg label then the to-peg label (Esc cancels).
                    There are no move buttons (ui-design-principles ruling

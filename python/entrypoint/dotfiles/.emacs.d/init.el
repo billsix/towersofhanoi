@@ -32,6 +32,11 @@
 (setq lsp-keymap-prefix "C-c l")
 (require 'lsp-mode)
 
+;; Show parameter names (and other inlay hints) at call sites.
+(setq lsp-inlay-hint-enable t)
+;; rust-analyzer: lsp-mode sends parameterHints false unless this is set.
+(setq lsp-rust-analyzer-display-parameter-hints t)
+
 ;; Pin the lsp project root. The Python subproject is ALWAYS mounted at /hanoi-python in
 ;; the container (REPO_MOUNT in the Makefile), and pyproject.toml / setup.py / src/ live
 ;; there -- so pin the root explicitly instead of letting lsp prompt "Import project

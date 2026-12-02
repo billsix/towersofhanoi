@@ -66,7 +66,11 @@ const HOWTO_TEXT: &str = "Move the whole stack of discs from peg 1 to peg 3.\n\
      \n\
      The method this teaches: solve a SMALL stack, then RELABEL the pegs to\n\
      reuse that solution for a bigger stack -- \"solve small, relabel, replay.\"\n\
-     Relabelling and saved recipes unlock after your first win.";
+     Relabelling and saved recipes unlock after your first win.\n\
+     \n\
+     New Game also lets you start the stack on any peg and choose any other\n\
+     peg as the goal; peg 1 to peg 3 is the default, and the only game whose\n\
+     solution can be saved as a recipe.";
 
 /// `Config` key: show the How-to-Play panel on launch. Cleared by the panel's
 /// "Don't show this again" checkbox; re-shown any time from Help / View.
@@ -207,6 +211,10 @@ struct GuiState {
     labelling: Labelling,
     recorder: Recorder,
     disc_count: u32,
+    /// The 0-indexed start and goal pegs the next New Game uses (peg 1 and
+    /// peg 3 by default; chosen in the New Game dialog, feature-spec §4.1).
+    start_peg: usize,
+    goal_peg: usize,
     graphics_mode: bool,
     /// Tier-2 gating (feature-spec §3.5): relabel + recipes unlock at the first
     /// win and stay unlocked for the rest of the session.
@@ -220,6 +228,10 @@ struct GuiState {
     board_text: TextCtrl,
     board_graphics: Panel,
     move_hint: StaticText,
+    /// The feedback line under the board (ui-design-principles ruling 8).
+    feedback: StaticText,
+    /// The feedback line's default text colour, restored after a refusal.
+    feedback_colour: Colour,
     /// The keyboard move's typed from-peg label, waiting for the to-peg.
     pending_from: Option<u32>,
     // Menu handles `refresh` touches (the menu is built in code, not from XRC).
@@ -284,12 +296,19 @@ impl GuiState {
     /// stays unlocked for the rest of the session once earned (feature-spec §3.5).
     fn new_game(&mut self, n: u32) {
         self.disc_count = n;
-        self.game = HanoiGame::new(n);
+        self.game = HanoiGame::with_pegs(n, self.start_peg, self.goal_peg)
+            .expect("the New Game dialog only accepts a valid peg pair");
         self.labelling = Labelling::OneTwoThree;
         self.recorder = Recorder::new();
         self.review = None;
         self.won_via_apply = false;
         self.saved_current = false;
+    }
+
+    /// Whether this game's solution may be saved: only a game from peg 1 to
+    /// peg 3 (feature-spec §4.1).
+    fn can_save_recipe(&self) -> bool {
+        (self.game.start_peg, self.game.goal_peg) == (0, 2)
     }
 
     /// The game the board shows: the reviewed state, or the live game.
@@ -360,12 +379,29 @@ impl GuiState {
             mb.enable_top(1, self.won_once); // Relabel pegs
             mb.enable_top(2, self.won_once); // Recipe
         }
-        self.recipe_save_item.enable(self.is_won());
+        self.recipe_save_item
+            .enable(self.is_won() && self.can_save_recipe());
 
         self.update_history();
         self.update_goal();
         self.frame
-            .set_status_text(&format!("Moves: {}", self.game.current_moves), 2);
+            .set_status_text(&format!("Moves: {}", self.game.current_moves), 1);
+    }
+
+    /// Shows `text` on the feedback line under the board, a refused action in the
+    /// error colour (ui-design-principles ruling 8). An empty text keeps the line's
+    /// height, so the board does not move.
+    fn set_feedback(&self, text: &str, refused: bool) {
+        let error: Colour = if wxdragon::appearance::is_system_dark_mode() {
+            Colour::rgb(255, 120, 120)
+        } else {
+            Colour::rgb(190, 0, 0)
+        };
+        self.feedback
+            .set_foreground_color(if refused { error } else { self.feedback_colour });
+        self.feedback
+            .set_label(if text.is_empty() { " " } else { text });
+        self.feedback.refresh(true, None);
     }
 
     /// Repopulate the always-visible move-history panel from the recorder: every
@@ -405,7 +441,7 @@ impl GuiState {
     /// count; the full rules live in the How-to-Play panel, so this stays terse.
     fn update_goal(&self) {
         self.frame.set_status_text(
-            &format!("Goal: move all {} discs to peg 3", self.game.num_disks),
+            &presenter::format_goal(self.game.num_disks, self.game.start_peg, self.game.goal_peg),
             0,
         );
     }
@@ -431,9 +467,10 @@ fn celebrate_win(state: &Rc<RefCell<GuiState>>) {
             u64::from(st.game.current_moves),
             st.min_moves(),
             first_win,
+            st.can_save_recipe(),
         );
         if let Some(first) = lines.first() {
-            st.frame.set_status_text(first, 1);
+            st.set_feedback(first, false);
         }
         (st.frame.clone(), lines, first_win)
     };
@@ -491,7 +528,7 @@ fn celebrate_win(state: &Rc<RefCell<GuiState>>) {
 fn maybe_offer_save_before_discard(state: &Rc<RefCell<GuiState>>) {
     let frame: Frame = {
         let st: std::cell::Ref<'_, GuiState> = state.borrow();
-        if !st.is_won() || st.won_via_apply || st.saved_current {
+        if !st.is_won() || !st.can_save_recipe() || st.won_via_apply || st.saved_current {
             return;
         }
         st.frame.clone()
@@ -543,15 +580,19 @@ fn on_history_select(state: &Rc<RefCell<GuiState>>) {
     let total: usize = st.recorder.default_moves.len();
     if count >= total {
         st.review = None;
-        st.frame.set_status_text("", 1);
+        st.set_feedback("", false);
     } else {
-        let game: HanoiGame =
-            replay_default_moves(st.game.num_disks, &st.recorder.default_moves[..count])
-                .expect("the recorder only holds moves that were legal when made");
+        let game: HanoiGame = replay_default_moves(
+            st.game.num_disks,
+            st.game.start_peg,
+            st.game.goal_peg,
+            &st.recorder.default_moves[..count],
+        )
+        .expect("the recorder only holds moves that were legal when made");
         st.review = Some((count, game));
-        st.frame.set_status_text(
+        st.set_feedback(
             &format!("Reviewing move {count} of {total}. Make a move to continue from here, or Back to current."),
-            1,
+            false,
         );
     }
     st.refresh();
@@ -561,7 +602,7 @@ fn on_history_select(state: &Rc<RefCell<GuiState>>) {
 fn on_history_back(state: &Rc<RefCell<GuiState>>) {
     let mut st: std::cell::RefMut<'_, GuiState> = state.borrow_mut();
     st.review = None;
-    st.frame.set_status_text("", 1);
+    st.set_feedback("", false);
     st.refresh();
 }
 
@@ -657,6 +698,7 @@ fn on_move(state: &Rc<RefCell<GuiState>>, from_label: u32, to_label: u32) {
             from_label,
             to_label,
         });
+        let refused: bool = !result.lines.is_empty();
         let (status, moves): (String, Option<Vec<(u32, u32)>>) =
             if let Some(line) = result.lines.first() {
                 (line.clone(), None)
@@ -670,7 +712,7 @@ fn on_move(state: &Rc<RefCell<GuiState>>, from_label: u32, to_label: u32) {
                     },
                 )
             };
-        st.frame.set_status_text(&status, 1);
+        st.set_feedback(&status, refused);
         st.refresh();
         moves
     };
@@ -791,34 +833,109 @@ fn on_relabel(state: &Rc<RefCell<GuiState>>, perm: [u32; 3]) {
     let mut st: std::cell::RefMut<'_, GuiState> = state.borrow_mut();
     let result: DispatchResult = st.dispatch(&Command::Relabel(perm));
     if let Some(line) = result.lines.first() {
-        st.frame.set_status_text(line, 1);
+        st.set_feedback(line, false);
     }
     st.refresh();
 }
 
+/// New Game: a dialog with the disc count and the start and goal pegs (peg 1
+/// and peg 3 preselected; feature-spec §4.1). Choosing the same peg for both
+/// shows the reason in the dialog, which stays open.
 fn on_new_game(state: &Rc<RefCell<GuiState>>) {
-    let (frame, current): (Frame, u32) = {
+    let (frame, current, start_peg, goal_peg): (Frame, u32, usize, usize) = {
         let st: std::cell::Ref<'_, GuiState> = state.borrow();
-        (st.frame.clone(), st.disc_count)
+        (st.frame.clone(), st.disc_count, st.start_peg, st.goal_peg)
     };
-    let dlg: TextEntryDialog =
-        TextEntryDialog::builder(&frame, "How many discs? (1-10)", "New Game")
-            .with_default_value(&current.to_string())
-            .build();
+    let dlg: Dialog = Dialog::builder(&frame, "New Game").build();
+    let discs: SpinCtrl = SpinCtrl::builder(&dlg)
+        .with_min_value(1)
+        .with_max_value(MAX_DISKS as i32)
+        .with_initial_value(current as i32)
+        .build();
+    let peg_names: Vec<String> = (1..=3).map(|peg| format!("Peg {peg}")).collect();
+    let start: Choice = Choice::builder(&dlg)
+        .with_choices(peg_names.clone())
+        .with_selection(Some(start_peg as u32))
+        .build();
+    let goal: Choice = Choice::builder(&dlg)
+        .with_choices(peg_names)
+        .with_selection(Some(goal_peg as u32))
+        .build();
+    let reason: StaticText = StaticText::builder(&dlg).with_label("").build();
+    let ok: Button = Button::builder(&dlg).with_label("OK").build();
+    let cancel: Button = Button::builder(&dlg).with_label("Cancel").build();
+
+    let sizer: BoxSizer = BoxSizer::builder(Orientation::Vertical).build();
+    /// Add a "label: control" row to the New Game dialog's column.
+    fn labelled_row<W: WxWidget>(dlg: &Dialog, sizer: &BoxSizer, label: &str, control: &W) {
+        let row: BoxSizer = BoxSizer::builder(Orientation::Horizontal).build();
+        let text: StaticText = StaticText::builder(dlg).with_label(label).build();
+        row.add(
+            &text,
+            1,
+            SizerFlag::AlignCenterVertical | SizerFlag::Right,
+            12,
+        );
+        row.add(control, 0, SizerFlag::AlignCenterVertical, 0);
+        sizer.add_sizer(
+            &row,
+            0,
+            SizerFlag::Expand | SizerFlag::Left | SizerFlag::Right | SizerFlag::Top,
+            12,
+        );
+    }
+    labelled_row(&dlg, &sizer, "Discs:", &discs);
+    labelled_row(&dlg, &sizer, "Start peg:", &start);
+    labelled_row(&dlg, &sizer, "Goal peg:", &goal);
+    sizer.add(&reason, 0, SizerFlag::Expand | SizerFlag::All, 12);
+    let foot: BoxSizer = BoxSizer::builder(Orientation::Horizontal).build();
+    foot.add_stretch_spacer(1);
+    foot.add(&cancel, 0, SizerFlag::Right, 6);
+    foot.add(&ok, 0, SizerFlag::AlignCenterVertical, 0);
+    sizer.add_sizer(
+        &foot,
+        0,
+        SizerFlag::Expand | SizerFlag::Left | SizerFlag::Right | SizerFlag::Bottom,
+        12,
+    );
+    dlg.set_sizer(sizer, true);
+    dlg.fit();
+    dlg.centre();
+    {
+        let (d, start, goal, reason): (Dialog, Choice, Choice, StaticText) =
+            (dlg.clone(), start.clone(), goal.clone(), reason.clone());
+        ok.on_click(move |_| {
+            let (start_label, goal_label): (u32, u32) = (
+                start.get_selection().unwrap_or(0) + 1,
+                goal.get_selection().unwrap_or(2) + 1,
+            );
+            match presenter::start_goal_error(start_label, goal_label) {
+                None => d.end_modal(ID_OK),
+                Some(why) => {
+                    reason.set_label(why);
+                    d.fit();
+                }
+            }
+        });
+    }
+    {
+        let d: Dialog = dlg.clone();
+        cancel.on_click(move |_| d.end_modal(ID_CANCEL));
+    }
     if dlg.show_modal() != ID_OK {
         return;
     }
-    let Some(value) = dlg.get_value() else { return };
-    let Ok(n) = value.trim().parse::<u32>() else {
-        return;
-    };
-    if !(1..=MAX_DISKS).contains(&n) {
-        return;
-    }
+    let n: u32 = discs.value().clamp(1, MAX_DISKS as i32) as u32;
+    let (chosen_start, chosen_goal): (usize, usize) = (
+        start.get_selection().unwrap_or(0) as usize,
+        goal.get_selection().unwrap_or(2) as usize,
+    );
     maybe_offer_save_before_discard(state);
     let mut st: std::cell::RefMut<'_, GuiState> = state.borrow_mut();
+    st.start_peg = chosen_start;
+    st.goal_peg = chosen_goal;
     st.new_game(n);
-    st.frame.set_status_text("", 1);
+    st.set_feedback("", false);
     st.refresh();
 }
 
@@ -827,7 +944,7 @@ fn on_new_game_same(state: &Rc<RefCell<GuiState>>) {
     let mut st: std::cell::RefMut<'_, GuiState> = state.borrow_mut();
     let n: u32 = st.disc_count;
     st.new_game(n);
-    st.frame.set_status_text("", 1);
+    st.set_feedback("", false);
     st.refresh();
 }
 
@@ -858,7 +975,7 @@ fn on_save(state: &Rc<RefCell<GuiState>>) {
         let mut st: std::cell::RefMut<'_, GuiState> = state.borrow_mut();
         let msg: String = st.save(&name);
         st.saved_current = true;
-        st.frame.set_status_text(&msg, 1);
+        st.set_feedback(&msg, false);
         st.refresh();
     }
     // Recipes changed, so rebuild the Recipe menu's per-recipe submenus.
@@ -1096,10 +1213,9 @@ fn main() {
             // The move count comes from the recipe, not the apply log (which omits
             // the per-step log under a relabelling, feature-spec §4.8).
             if let Some(count) = moves.as_ref().map(Vec::len) {
-                st.frame
-                    .set_status_text(&format!("Applied '{name}' \u{2014} {count} moves."), 1);
+                st.set_feedback(&format!("Applied '{name}' \u{2014} {count} moves."), false);
             } else if let Some(last) = result.lines.last() {
-                st.frame.set_status_text(last, 1);
+                st.set_feedback(last, false);
             }
             st.refresh();
             if st.is_won() {
@@ -1392,10 +1508,11 @@ fn main() {
         }
         history_toggle.check(true);
 
-        // Field 0 = goal line; field 1 = action feedback; field 2 = moves counter.
+        // Field 0 = goal line; field 1 = moves counter. Action results go to the
+        // feedback line under the board (ui-design-principles ruling 8).
         frame
-            .create_status_bar(3, 0, ID_ANY as i32, "")
-            .set_status_widths(&[-1, -2, 140]);
+            .create_status_bar(2, 0, ID_ANY as i32, "")
+            .set_status_widths(&[-1, 140]);
 
         // --- Board panel + move hint from the shared XRC ---
         let panel: Panel = res
@@ -1426,6 +1543,10 @@ fn main() {
         let move_hint: StaticText = panel
             .find_child_by_xrc_name("move_hint")
             .expect("move_hint in hanoi.xrc");
+        let feedback: StaticText = panel
+            .find_child_by_xrc_name("feedback")
+            .expect("feedback in hanoi.xrc");
+        let feedback_colour: Colour = feedback.get_foreground_color();
 
         // Tier 3: HIDE the XRC recipe sidebar (list + Save/Apply/Show + its static
         // box) -- recipes move to the Recipe menu. wxDragon has no sizer
@@ -1519,6 +1640,8 @@ fn main() {
             labelling: Labelling::OneTwoThree,
             recorder: Recorder::new(),
             disc_count: DEFAULT_DISKS,
+            start_peg: 0,
+            goal_peg: 2,
             graphics_mode: true,
             won_once: false,
             won_via_apply: false,
@@ -1527,6 +1650,8 @@ fn main() {
             board_text: board_text.clone(),
             board_graphics: board_graphics.clone(),
             move_hint: move_hint.clone(),
+            feedback,
+            feedback_colour,
             pending_from: None,
             relabel_items: relabel_items.clone(),
             recipe_menu,

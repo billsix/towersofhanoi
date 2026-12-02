@@ -47,6 +47,37 @@ abstract class HanoiEngineContract {
     // --- Basic play --------------------------------------------------------------
 
     @Test
+    fun newGameChoosesTheStartAndGoalPegs() {
+        val engine: HanoiEngine = createEngine(discCount = 3)
+        assertEquals(Pair(1, 3), Pair(engine.startPeg, engine.goalPeg))
+        assertEquals("Goal: move all 3 discs from peg 1 to peg 3", engine.goalText)
+        assertTrue(engine.canSaveRecipe)
+        engine.newGame(2, startPeg = 2, goalPeg = 1)
+        assertEquals(Pair(2, 1), Pair(engine.startPeg, engine.goalPeg))
+        assertEquals("Goal: move all 2 discs from peg 2 to peg 1", engine.goalText)
+        assertFalse(engine.canSaveRecipe)
+        // The pegs keep their places: the tower stands on the centre peg.
+        assertEquals(listOf(2, 1), engine.board.pegs[1].discs)
+        for (move: String in listOf("2 3", "2 1", "3 1")) {
+            engine.runCommand(move)
+        }
+        val won: WinState.Won = wonState(engine)
+        assertEquals(
+            "Recipes are saved only from a game from peg 1 to peg 3; start a new game with " +
+                "the default pegs to save a solution.",
+            won.celebrationLines.last(),
+        )
+        val refused: IllegalStateException =
+            assertFailsWith<IllegalStateException> { engine.saveRecipe("centre") }
+        assertEquals(won.celebrationLines.last(), refused.message)
+        assertEquals(emptyList(), engine.recipes)
+        val same: IllegalArgumentException =
+            assertFailsWith<IllegalArgumentException> { engine.newGame(1, startPeg = 1, goalPeg = 1) }
+        assertEquals("The start and goal pegs must be different pegs.", same.message)
+        assertEquals(Pair(2, 1), Pair(engine.startPeg, engine.goalPeg)) // the game is unchanged
+    }
+
+    @Test
     fun freshEngineState() {
         val engine: HanoiEngine = createEngine(discCount = 3)
         assertEquals(3, engine.discCount)

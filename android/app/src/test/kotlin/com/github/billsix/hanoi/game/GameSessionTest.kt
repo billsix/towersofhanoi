@@ -219,7 +219,7 @@ class RecipeFlowTest {
         session.play(solution(2))
         session.dismissDialog()
         session.requestSave()
-        assertEquals(DialogState.NameRecipe("solve-2", pendingDiscCount = null), session.state.dialog)
+        assertEquals(DialogState.NameRecipe("solve-2", pending = null), session.state.dialog)
         session.confirmRecipeName("  mine  ")
         val state: UiState = session.state
         assertNull(state.dialog)
@@ -248,9 +248,9 @@ class RecipeFlowTest {
         session.requestNewGame()
         assertEquals(DialogState.ChooseDiscCount(2, 1, 10), session.state.dialog)
         session.chooseDiscCount(3)
-        assertEquals(DialogState.OfferSave(3), session.state.dialog)
+        assertEquals(DialogState.OfferSave(NewGame(3)), session.state.dialog)
         session.answerOfferSave(save = true)
-        assertEquals(DialogState.NameRecipe("solve-2", pendingDiscCount = 3), session.state.dialog)
+        assertEquals(DialogState.NameRecipe("solve-2", pending = NewGame(3)), session.state.dialog)
         session.confirmRecipeName("solve-2")
         val state: UiState = session.state
         assertNull(state.dialog)
@@ -261,12 +261,34 @@ class RecipeFlowTest {
     }
 
     @Test
+    fun aNewGameCanStartOnAnotherPegAndOffersNoSave() {
+        val session: GameSession = newSession(2)
+        session.requestNewGame()
+        session.chooseDiscCount(1, startPeg = 2, goalPeg = 2)
+        assertEquals(
+            DialogState.ChooseDiscCount(1, 1, 10, 2, 2, "The start and goal pegs must be different pegs."),
+            session.state.dialog,
+        )
+        session.chooseDiscCount(1, startPeg = 2, goalPeg = 1)
+        assertNull(session.state.dialog)
+        assertEquals("Goal: move the disc from peg 2 to peg 1", session.state.goalText)
+        assertEquals(listOf(1), session.state.board.pegs[1].discs) // the centre peg
+        session.play(listOf(Move(2, 1)))
+        assertTrue(session.state.boardSolved)
+        assertFalse(session.state.canSave)
+        session.dismissDialog()
+        session.restartSameSize() // no save offer outside peg 1 to peg 3
+        assertNull(session.state.dialog)
+        assertEquals("Goal: move the disc from peg 2 to peg 1", session.state.goalText)
+    }
+
+    @Test
     fun decliningTheSaveOfferStartsTheNewGame() {
         val session: GameSession = newSession(2)
         session.play(solution(2))
         session.dismissDialog()
         session.restartSameSize()
-        assertEquals(DialogState.OfferSave(2), session.state.dialog)
+        assertEquals(DialogState.OfferSave(NewGame(2)), session.state.dialog)
         session.answerOfferSave(save = false)
         assertNull(session.state.dialog)
         assertTrue(session.state.history.isEmpty())

@@ -53,6 +53,18 @@ class RustHanoiEngine(discCount: Int) : HanoiEngine {
     override val discCount: Int
         get() = native.discCount()
 
+    override val startPeg: Int
+        get() = native.startPeg()
+
+    override val goalPeg: Int
+        get() = native.goalPeg()
+
+    override val goalText: String
+        get() = native.goalText()
+
+    override val canSaveRecipe: Boolean
+        get() = native.canSaveRecipe()
+
     override val labelling: Labelling
         get() = native.labelling().toApi()
 
@@ -89,8 +101,8 @@ class RustHanoiEngine(discCount: Int) : HanoiEngine {
     override val howToPlayText: String
         get() = native.howToPlayText()
 
-    override fun newGame(discCount: Int) {
-        rejectingBadDiscCounts { native.newGame(discCount) }
+    override fun newGame(discCount: Int, startPeg: Int, goalPeg: Int) {
+        rejectingBadDiscCounts { native.newGame(discCount, startPeg, goalPeg) }
     }
 
     override fun move(fromLabel: Int, toLabel: Int): MoveResult = native.makeMove(fromLabel, toLabel).toApi()
@@ -103,7 +115,12 @@ class RustHanoiEngine(discCount: Int) : HanoiEngine {
         native.truncateTo(moveCount)
     }
 
-    override fun saveRecipe(name: String): SaveResult = native.saveRecipe(name).toApi()
+    override fun saveRecipe(name: String): SaveResult =
+        try {
+            native.saveRecipe(name).toApi()
+        } catch (refusal: FfiEngineException.RecipeNotAllowed) {
+            throw IllegalStateException(refusal.reason, refusal)
+        }
 
     override fun recipe(name: String): Recipe? = native.recipe(name)?.toApi()
 
@@ -114,12 +131,17 @@ class RustHanoiEngine(discCount: Int) : HanoiEngine {
     override fun completions(buffer: String, text: String): List<String> = native.completions(buffer, text)
 }
 
-/** Runs [call], turning the native refusal of a disc count into the interface's exception. */
+/**
+ * Runs [call], turning the native refusal of a disc count or of a start/goal peg pair into the
+ * interface's exception.
+ */
 private fun <T> rejectingBadDiscCounts(call: () -> T): T =
     try {
         call()
     } catch (refusal: FfiEngineException.DiscCountOutOfRange) {
         throw IllegalArgumentException("discCount must be from 1 to 30, got ${refusal.discCount}", refusal)
+    } catch (refusal: FfiEngineException.PegsRefused) {
+        throw IllegalArgumentException(refusal.reason, refusal)
     }
 
 private fun FfiLabelling.toApi(): Labelling =

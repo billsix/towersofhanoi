@@ -33,6 +33,11 @@
 (setq lsp-keymap-prefix "C-c l")
 (require 'lsp-mode)
 
+;; Show parameter names (and other inlay hints) at call sites.
+(setq lsp-inlay-hint-enable t)
+;; rust-analyzer: lsp-mode sends parameterHints false unless this is set.
+(setq lsp-rust-analyzer-display-parameter-hints t)
+
 ;; Pin the lsp project root to the subproject's fixed container mount (REPO_MOUNT =
 ;; /hanoi-cpp). hanoi per-language convention -- see the repo-root CLAUDE.md and
 ;; tasks/reference/per-language-subproject-layout.md.

@@ -193,12 +193,12 @@ activity knows every pane is visible.
 
 - **Rotation, layout switch:** the `ViewModel` keeps the `GameSession` and its engine.
 - **End of the process:** the engine has no snapshot, so `onSaveInstanceState` stores
-  `SavedGame.encode()` (disc count, labelling, the moves in physical pegs, the recipes,
+  `SavedGame.encode()` (disc count, start and goal pegs, labelling, the moves in physical pegs, the recipes,
   whether a game was won, the review position, the two save-offer flags, the phone pane)
   as one string. `restoreSession` replays it into a fresh engine: each recipe is replayed
   in a game of its own size and saved under its name; a past win with no recipe to show
   for it is made known to the engine by winning a one-disc game; then the current game is
-  replayed and the labelling set. The open dialog, the picked peg, the status line and
+  replayed and the labelling set. The open dialog, the picked peg, the feedback line and
   the rebinding pane are not saved across the end of the process.
 - The "do not show How to play again" choice is in the `SharedPreferences` of the
   activity.
@@ -216,7 +216,7 @@ touch are unverified. Kotlin paths are under
 | 1 Pegs, discs, start | met | the engine; `BoardView.kt` |
 | 2 Legal-move rule | met | the engine, reached through `game/GameSession.kt` |
 | 3 Win, move count, optimal | met | `game/GameSession.kt` (`celebrate`); the counter in `MainActivity.kt` (`renderBoard`) |
-| 4 Move in current labels, rejection reasons | met | `game/GameSession.kt` (`tapPeg`). Empty source and larger-on-smaller show the engine sentence in the status line; out-of-range and same-peg cannot be produced by a tap (the same peg again cancels) |
+| 4 Move in current labels, rejection reasons | met | `game/GameSession.kt` (`tapPeg`). Empty source and larger-on-smaller show the engine sentence on the feedback line under the board (`part_board.xml`, ui-design-principles ruling 8); out-of-range and same-peg cannot be produced by a tap (the same peg again cancels) |
 | 5 Six labellings | met | the relabel row, `MainActivity.kt` (`renderRelabel`) |
 | 6 Labels and physical reference | met | `BoardView.kt` |
 | 7 Colour follows the label | met | `BoardView.kt` |
@@ -237,6 +237,6 @@ touch are unverified. Kotlin paths are under
 | 22 Fixed-width text views | met | the `Mono` style: history, recipe steps, rebinding. The board is drawn, not text |
 
 Departures from the section 6.2 advice, chosen for touch: an illegal move is reported in
-the status line (in the error colour, announced to accessibility services), not in a
+the feedback line under the board (bold, in the error colour, announced to accessibility services), not in a
 dialog; a move is two taps, not a drag; the rebinding view of a single relabelled move
 fills the rebinding pane and opens no window.

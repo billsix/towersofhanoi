@@ -78,7 +78,7 @@ emacs **binary** (+ the language server) under `USE_EMACS=1` and **bakes `init.e
 `elpa/` plus `install-melpa-packages.el` read-only, reinstalls from MELPA, strips `*.elc`/`*.eln`,
 and force-stages the tree. The package list is the contract's shared set plus the language's packages.
 
-`init.el` must do three things, or the LSP experience is broken:
+`init.el` must do four things, or the LSP experience is broken:
 
 1. **Pin the LSP project root to `REPO_MOUNT`** — the subproject always mounts at a fixed path, so pin
    it rather than letting lsp prompt "Import project root?" or guess:
@@ -98,6 +98,14 @@ and force-stages the tree. The package list is the contract's shared set plus th
    completion snippets (the `${1:arg}$0` tab-stops the server returns) into interactive placeholders
    when yasnippet is active; without it the raw template text is inserted. yasnippet ships in each
    `install-melpa-packages.el`.
+4. **Show inlay hints** (parameter names at call sites; the cross-project rule in
+   github.com/billsix/runClaudeInContainer `tasks/reference/emacs-container-contract.md`):
+   ```elisp
+   (setq lsp-inlay-hint-enable t)
+   (setq lsp-rust-analyzer-display-parameter-hints t)
+   ```
+   rust-analyzer and clangd send parameter names; npm `pyright` sends no inlay hints, so the Python
+   subproject's config sets the lines for uniformity but shows none.
 
 The language server itself: Python → `lsp-pyright` (pyright via npm, installed under `USE_EMACS`);
 Rust → `rust-mode` + `lsp-mode` with `rust-analyzer` (dnf, on PATH); C++ → `lsp-mode` + `clangd`
@@ -121,7 +129,7 @@ keeps `USE_WX` so `hanoi-wx` compiles). A new language adds its jobs here.
    `/hanoi-<lang>`.
 2. Reproduce the shared core from the Python canonical source and keep the front-ends thin.
 3. Add `entrypoint/dotfiles/.emacs.d/`: copy `helm.el` and `preferences.el` from a sibling subproject,
-   write `init.el` with the language's LSP block and the three must-dos above, and extend the shared
+   write `init.el` with the language's LSP block and the four must-dos above, and extend the shared
    package list in `install-melpa-packages.el`.
 4. Verify nested: `make image` builds, the test gate passes, the GUI/build targets compile; then run
    `make update-emacs-packages` once to vendor `elpa/`.

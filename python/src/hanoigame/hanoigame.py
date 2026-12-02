@@ -62,7 +62,7 @@ DEFAULT_HINT: list[str] = [
 # §3.5 / §6.1): the goal, the one rule, and the new-learner pointers. Kept to a
 # few lines so it fits MSG_AREA_LINES; the first move replaces it.
 HOWTO_LINES: list[str] = [
-    "How to play: move the whole stack onto peg 3, one disc at a time",
+    "How to play: move the whole stack onto the goal peg, one disc at a time",
     "(the top disc of a peg); never put a larger disc on a smaller one.",
     "Type a move ('1 3'), 'history' for your moves, 'help' for all commands.",
 ]
@@ -185,8 +185,11 @@ def _redraw(
         # the optimal 2^N-1 alongside it (the always-visible history indicator
         # -- the full numbered tally is the 'history' command). (feature-spec
         # §3.5/§6.1.)
+        goal: str = presenter.format_goal(
+            session.num_disks, session.start_peg, session.goal_peg
+        )
         text: str = (
-            f" Goal: move all {session.num_disks} discs to peg 3    "
+            f" {goal}    "
             f"Moves: {session.current_moves}/{session.min_moves()}    "
             f"Labelling: {a} {b} {c}    "
             f"Recipes: {len(session.registry)} "
@@ -425,6 +428,8 @@ def _read_line(
 def _play_game(
     stdscr: curses.window,
     n: int,
+    start_peg: int,
+    goal_peg: int,
     registry: RecipeRegistry,
     *,
     first_win: bool,
@@ -434,6 +439,8 @@ def _play_game(
     Args:
         stdscr: The curses window to draw on and read from.
         n: The number of discs to start with.
+        start_peg: The 0-indexed peg the discs start on.
+        goal_peg: The 0-indexed peg the game is won on.
         registry: The recipe store shared across games.
         first_win: True when no game has been won yet this run (gates the
             one-time recipe teaching in the win celebration).
@@ -542,7 +549,9 @@ def _play_game(
         if not _check_size(stdscr, n):
             return None
 
-    session: GameSession = GameSession(num_disks=n, registry=registry)
+    session: GameSession = GameSession(
+        num_disks=n, registry=registry, start_peg=start_peg, goal_peg=goal_peg
+    )
     # Open with the Tier-1 onboarding in the message area; the first move's
     # feedback replaces it.
     msg_lines: list[str] = list(HOWTO_LINES)
@@ -575,7 +584,14 @@ def _play_game(
         session.current_moves,
         session.min_moves(),
         first_win=first_win,
+        recipe_allowed=session.can_save_recipe(),
     )
+    if not session.can_save_recipe():
+        _redraw(stdscr, session, banner, hint=["Play again? (y/n)"])
+        again_text: str | None = _read_line(stdscr)
+        return again_text is not None and again_text.strip().lower().startswith(
+            "y"
+        )
     default_name: str = presenter.default_recipe_name(session.num_disks)
     _redraw(
         stdscr,
@@ -611,17 +627,21 @@ def _main(stdscr: curses.window) -> None:
         stdscr: The root window supplied by ``curses.wrapper``.
     """
 
-    def _prompt_disc_count(stdscr: curses.window) -> int | None:
-        """Modally ask for a disc count on a clean screen.
+    def _prompt_disc_count(
+        stdscr: curses.window,
+    ) -> tuple[int, int, int] | None:
+        """Modally ask for a disc count (and optional pegs) on a clean screen.
 
-        Re-prompts until a valid count is entered.
+        Re-prompts, with the reason, until a valid answer is entered.
 
         Args:
             stdscr: The curses window to draw the prompt on.
 
         Returns:
-            The chosen disc count in ``1..MAX_DISKS``, or ``None`` to quit.
+            ``(discs, start_peg, goal_peg)`` (pegs 0-indexed), or ``None`` to
+            quit.
         """
+        reason: str = ""
         while True:
             stdscr.clear()
             with stdscr_attr(stdscr, color_pair(PAIR_MESSAGE)):
@@ -632,6 +652,10 @@ def _main(stdscr: curses.window) -> None:
                 stdscr.addstr(
                     3, 2, f"How many discs? (1-{MAX_DISKS}, or 'quit')"
                 )
+                stdscr.addstr(4, 2, f"({presenter.NEW_GAME_PEG_HINT})")
+            if reason:
+                with stdscr_attr(stdscr, color_pair(PAIR_ERROR)):
+                    stdscr.addstr(5, 2, reason)
             stdscr.refresh()
             line: str | None = _read_line(stdscr, prompt="> ")
             if line is None:
@@ -639,10 +663,12 @@ def _main(stdscr: curses.window) -> None:
             s: str = line.strip().lower()
             if s in ("quit", "q", "exit"):
                 return None
-            if s.isdigit():
-                n: int = int(s)
-                if 1 <= n <= MAX_DISKS:
-                    return n
+            choice: tuple[int, int, int] | str = presenter.parse_new_game(
+                s, MAX_DISKS
+            )
+            if isinstance(choice, tuple):
+                return choice
+            reason = choice
 
     def _setup_colours() -> None:
         """Initialise the curses colour pairs for the board, if supported."""
@@ -661,11 +687,11 @@ def _main(stdscr: curses.window) -> None:
     registry: RecipeRegistry = RecipeRegistry()
     won_before: bool = False
     while True:
-        n: int | None = _prompt_disc_count(stdscr)
-        if n is None:
+        choice: tuple[int, int, int] | None = _prompt_disc_count(stdscr)
+        if choice is None:
             return
         play_again: bool | None = _play_game(
-            stdscr, n, registry, first_win=not won_before
+            stdscr, *choice, registry, first_win=not won_before
         )
         if play_again is None:  # left without winning
             return

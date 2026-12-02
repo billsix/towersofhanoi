@@ -167,6 +167,6 @@ class PresenterTest {
     @Test
     fun howToPlayStatesTheRule() {
         assertTrue("Never place a larger disc on a smaller one." in HOWTO_TEXT)
-        assertEquals(7, HOWTO_TEXT.lines().size)
+        assertEquals(11, HOWTO_TEXT.lines().size)
     }
 }

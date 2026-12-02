@@ -42,7 +42,8 @@ MAX_DISKS: int = 10
 # §3.5 / §6.1): the goal, the one rule, and -- stated in text, not enforced --
 # that relabel/save are the post-win "reuse a solved stack" tools.
 HOWTO: str = """\
-How to play — move the whole stack of discs onto peg 3.
+How to play — move the whole stack of discs onto the goal peg (peg 3 unless
+you chose another when the game started).
   * Move one disc at a time (the top disc of a peg): '1 -> 3' (or '1 3', '13').
   * Never place a larger disc on a smaller one.
 Type 'history' for your moves so far, 'help' for every command.
@@ -164,6 +165,8 @@ def run(in_: TextIO, out: TextIO) -> int:
 
     def _play_game(
         n: int,
+        start_peg: int,
+        goal_peg: int,
         registry: RecipeRegistry,
         in_: TextIO,
         out: TextIO,
@@ -174,6 +177,8 @@ def run(in_: TextIO, out: TextIO) -> int:
 
         Args:
             n: The number of discs to start with.
+            start_peg: The 0-indexed peg the discs start on.
+            goal_peg: The 0-indexed peg the game is won on.
             registry: The recipe store shared across games.
             in_: The stream commands are read from.
             out: The stream the board and messages are written to.
@@ -225,14 +230,24 @@ def run(in_: TextIO, out: TextIO) -> int:
             """
             # Tier-1 goal line above the board; the running move count is the
             # legend's trailing "Moves: N" line, so it is not repeated here.
-            out.write(f"Goal: move all {session.num_disks} discs to peg 3\n")
+            out.write(
+                presenter.format_goal(
+                    session.num_disks, session.start_peg, session.goal_peg
+                )
+                + "\n"
+            )
             line: str
             for line in presenter.render_with_legend(
                 session.game, session.labelling
             ):
                 out.write(line + "\n")
 
-        session: GameSession = GameSession(num_disks=n, registry=registry)
+        session: GameSession = GameSession(
+            num_disks=n,
+            registry=registry,
+            start_peg=start_peg,
+            goal_peg=goal_peg,
+        )
 
         while not session.is_won():
             out.write("\n")
@@ -265,43 +280,55 @@ def run(in_: TextIO, out: TextIO) -> int:
             session.current_moves,
             session.min_moves(),
             first_win=first_win,
+            recipe_allowed=session.can_save_recipe(),
         )
         line_out: str
         for line_out in celebration:
             out.write(line_out + "\n")
 
-        _prompt_save(session, in_, out)
+        if session.can_save_recipe():
+            _prompt_save(session, in_, out)
 
         again: str | None = _read_line("\nPlay again? (y/n): ", in_, out)
         if again is None:
             return False
         return again.strip().lower().startswith("y")
 
-    def _prompt_disc_count(in_: TextIO, out: TextIO) -> int | None:
-        """Prompt repeatedly for a disc count until a valid one is given.
+    def _prompt_disc_count(
+        in_: TextIO, out: TextIO
+    ) -> tuple[int, int, int] | None:
+        """Prompt until a valid disc count (and optional start/goal) is given.
+
+        A bare count starts the default game, from peg 1 to peg 3; a count
+        followed by two pegs (``3 2 1``) starts on the first and is won on
+        the second.
 
         Args:
             in_: The stream the answer is read from.
             out: The stream the prompt is written to.
 
         Returns:
-            The chosen disc count in ``1..MAX_DISKS``, or ``None`` if the user
-            EOFs or quits.
+            ``(discs, start_peg, goal_peg)`` with the pegs 0-indexed, or
+            ``None`` if the user EOFs or quits.
         """
         while True:
             line: str | None = _read_line(
-                f"How many discs? (1-{MAX_DISKS}, or 'quit'): ", in_, out
+                f"How many discs? (1-{MAX_DISKS}; "
+                f"{presenter.NEW_GAME_PEG_HINT}; or 'quit'): ",
+                in_,
+                out,
             )
             if line is None:  # EOF
                 return None
             s: str = line.strip().lower()
             if s in ("quit", "q", "exit"):
                 return None
-            if s.isdigit():
-                n: int = int(s)
-                if 1 <= n <= MAX_DISKS:
-                    return n
-            out.write(f"Please enter a number from 1 to {MAX_DISKS}.\n")
+            choice: tuple[int, int, int] | str = presenter.parse_new_game(
+                s, MAX_DISKS
+            )
+            if isinstance(choice, tuple):
+                return choice
+            out.write(choice + "\n")
 
     out.write("Towers of Hanoi\n")
     out.write(HOWTO + "\n")
@@ -309,12 +336,12 @@ def run(in_: TextIO, out: TextIO) -> int:
     _install_completion(registry, in_)
     won_before: bool = False
     while True:
-        n: int | None = _prompt_disc_count(in_, out)
-        if n is None:
+        choice: tuple[int, int, int] | None = _prompt_disc_count(in_, out)
+        if choice is None:
             out.write("Bye.\n")
             return 0
         play_again: bool | None = _play_game(
-            n, registry, in_, out, first_win=not won_before
+            *choice, registry, in_, out, first_win=not won_before
         )
         if play_again is None:  # left without winning
             out.write("Bye.\n")

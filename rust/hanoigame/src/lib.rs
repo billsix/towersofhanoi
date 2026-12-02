@@ -31,6 +31,6 @@ pub mod solvers;
 
 pub use commands::Command;
 pub use engine::{DispatchResult, GameSession};
-pub use model::{HanoiGame, Move, MoveError};
+pub use model::{HanoiGame, Move, MoveError, PegChoiceError};
 pub use presenter::Labelling;
 pub use recipe::{Recipe, RecipeRegistry, Recorder};

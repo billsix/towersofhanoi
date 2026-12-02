@@ -49,6 +49,7 @@ class GameSession(private val engine: HanoiEngine) {
                 targetPegs = targetPegs(shown),
                 boardSolved = isSolved(shown),
                 discCount = engine.discCount,
+                goalText = engine.goalText,
                 optimalMoveCount = engine.optimalMoveCount,
                 validMovesText = if (live) engine.validMovesText else null,
                 history = engine.history,
@@ -157,26 +158,52 @@ class GameSession(private val engine: HanoiEngine) {
     /** Opens the disc-count chooser of a new game. */
     fun requestNewGame() {
         if (dialog == null) {
-            dialog = DialogState.ChooseDiscCount(engine.discCount, MIN_DISC_COUNT, MAX_DISC_COUNT)
+            dialog =
+                DialogState.ChooseDiscCount(
+                    engine.discCount,
+                    MIN_DISC_COUNT,
+                    MAX_DISC_COUNT,
+                    engine.startPeg,
+                    engine.goalPeg,
+                )
             changed()
         }
     }
 
-    /** Starts over with the current disc count, offering the save first when it is due. */
+    /**
+     * Starts over with the current disc count and pegs, offering the save first when it is
+     * due.
+     */
     fun restartSameSize() {
         if (dialog == null) {
-            leaveForNewGame(engine.discCount)
+            leaveForNewGame(NewGame(engine.discCount, engine.startPeg, engine.goalPeg))
             changed()
         }
     }
 
-    /** The answer of the disc-count chooser: a new game of [discCount] discs. */
-    fun chooseDiscCount(discCount: Int) {
-        if (dialog is DialogState.ChooseDiscCount) {
-            dialog = null
-            leaveForNewGame(discCount.coerceIn(MIN_DISC_COUNT, MAX_DISC_COUNT))
-            changed()
+    /**
+     * The answer of the new-game chooser: a new game of [discCount] discs from peg [startPeg]
+     * to peg [goalPeg]. The same peg twice keeps the chooser open with the reason.
+     */
+    fun chooseDiscCount(discCount: Int, startPeg: Int = 1, goalPeg: Int = 3) {
+        val chooser: DialogState.ChooseDiscCount = dialog as? DialogState.ChooseDiscCount ?: return
+        val discs: Int = discCount.coerceIn(MIN_DISC_COUNT, MAX_DISC_COUNT)
+        val reason: String? =
+            when {
+                startPeg !in 1..3 || goalPeg !in 1..3 -> "Pegs are numbered 1, 2 and 3."
+                startPeg == goalPeg -> "The start and goal pegs must be different pegs."
+                else -> null
+            }
+        dialog =
+            if (reason == null) {
+                null
+            } else {
+                chooser.copy(current = discs, startPeg = startPeg, goalPeg = goalPeg, reason = reason)
+            }
+        if (reason == null) {
+            leaveForNewGame(NewGame(discs, startPeg, goalPeg))
         }
+        changed()
     }
 
     /**
@@ -186,9 +213,9 @@ class GameSession(private val engine: HanoiEngine) {
     fun answerOfferSave(save: Boolean) {
         val offer: DialogState.OfferSave = dialog as? DialogState.OfferSave ?: return
         if (save) {
-            dialog = DialogState.NameRecipe(engine.defaultRecipeName, offer.pendingDiscCount)
+            dialog = DialogState.NameRecipe(engine.defaultRecipeName, offer.pending)
         } else {
-            startNewGame(offer.pendingDiscCount)
+            startNewGame(offer.pending)
         }
         changed()
     }
@@ -196,7 +223,7 @@ class GameSession(private val engine: HanoiEngine) {
     /** Opens the recipe-name prompt for the game on screen, when it can be saved. */
     fun requestSave() {
         if (dialog == null && canSave()) {
-            dialog = DialogState.NameRecipe(engine.defaultRecipeName, pendingDiscCount = null)
+            dialog = DialogState.NameRecipe(engine.defaultRecipeName, pending = null)
             changed()
         }
     }
@@ -216,9 +243,9 @@ class GameSession(private val engine: HanoiEngine) {
         val result: SaveResult = engine.saveRecipe(trimmed)
         solutionSaved = true
         dialog = null
-        val pendingDiscCount: Int? = prompt.pendingDiscCount
-        if (pendingDiscCount != null) {
-            startNewGame(pendingDiscCount)
+        val pending: NewGame? = prompt.pending
+        if (pending != null) {
+            startNewGame(pending)
         }
         status = Status.EngineMessage(result.message, isError = false)
         changed()
@@ -325,6 +352,8 @@ class GameSession(private val engine: HanoiEngine) {
     fun snapshot(): SavedGame =
         SavedGame(
             discCount = engine.discCount,
+            startPeg = engine.startPeg,
+            goalPeg = engine.goalPeg,
             labelling = engine.labelling,
             moves = engine.history.map { entry: HistoryEntry -> entry.move },
             recipes = engine.recipes,
@@ -358,9 +387,11 @@ class GameSession(private val engine: HanoiEngine) {
     }
 
     private fun isSolved(board: BoardState): Boolean =
-        board.pegs.lastOrNull()?.discs?.size == board.discCount
+        board.pegs.getOrNull(engine.goalPeg - 1)?.discs?.size == board.discCount
 
-    private fun canSave(): Boolean = reviewCount == null && engine.winState is WinState.Won
+    /** Only a won game from peg 1 to peg 3 can be saved (feature-spec §4.1). */
+    private fun canSave(): Boolean =
+        reviewCount == null && engine.winState is WinState.Won && engine.canSaveRecipe
 
     /** The pegs the disc on the picked peg may go to; empty with no pick or in review. */
     private fun targetPegs(shown: BoardState): Set<Int> {
@@ -475,18 +506,19 @@ class GameSession(private val engine: HanoiEngine) {
         }
     }
 
-    /** Offers the save when it is due, else starts the new game of [discCount] discs. */
-    private fun leaveForNewGame(discCount: Int) {
-        val saveIsDue: Boolean = engine.winState is WinState.Won && !wonViaApply && !solutionSaved
+    /** Offers the save when it is due, else starts the new game [next]. */
+    private fun leaveForNewGame(next: NewGame) {
+        val saveIsDue: Boolean =
+            engine.winState is WinState.Won && engine.canSaveRecipe && !wonViaApply && !solutionSaved
         if (saveIsDue) {
-            dialog = DialogState.OfferSave(discCount)
+            dialog = DialogState.OfferSave(next)
         } else {
-            startNewGame(discCount)
+            startNewGame(next)
         }
     }
 
-    private fun startNewGame(discCount: Int) {
-        engine.newGame(discCount)
+    private fun startNewGame(next: NewGame) {
+        engine.newGame(next.discCount, next.startPeg, next.goalPeg)
         selectedPeg = null
         reviewCount = null
         solutionSaved = false

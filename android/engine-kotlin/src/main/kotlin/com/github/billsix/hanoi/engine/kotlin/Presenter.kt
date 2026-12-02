@@ -116,7 +116,32 @@ internal const val HOWTO_TEXT: String =
         "\n" +
         "The method this teaches: solve a SMALL stack, then RELABEL the pegs to\n" +
         "reuse that solution for a bigger stack — \"solve small, relabel, replay.\"\n" +
-        "Relabelling and saved recipes unlock after your first win."
+        "Relabelling and saved recipes unlock after your first win.\n" +
+        "\n" +
+        "New Game also lets you start the stack on any peg and choose any other\n" +
+        "peg as the goal; peg 1 to peg 3 is the default, and the only game whose\n" +
+        "solution can be saved as a recipe."
+
+// --- Start and goal pegs (feature-spec §4.1) -------------------------------
+
+/** Shown instead of a save offer, and given by a refused save, outside peg 1 to peg 3. */
+internal const val RECIPES_ONLY_ONE_TO_THREE: String =
+    "Recipes are saved only from a game from peg 1 to peg 3; start a new game with the " +
+        "default pegs to save a solution."
+
+/** The goal line for a game of [discCount] discs from tower [startPeg] to tower [goalPeg]. */
+internal fun formatGoal(discCount: Int, startPeg: Int, goalPeg: Int): String {
+    val pegs: String = "from peg ${startPeg + 1} to peg ${goalPeg + 1}"
+    return if (discCount == 1) "Goal: move the disc $pegs" else "Goal: move all $discCount discs $pegs"
+}
+
+/** Why a start/goal choice of peg numbers is refused, or `null` for a valid pair. */
+internal fun startGoalError(startLabel: Int, goalLabel: Int): String? =
+    when {
+        startLabel !in 1..3 || goalLabel !in 1..3 -> "Pegs are numbered 1, 2 and 3."
+        startLabel == goalLabel -> "The start and goal pegs must be different pegs."
+        else -> null
+    }
 
 // --- Win celebration --------------------------------------------------------
 
@@ -135,6 +160,7 @@ internal fun formatWinCelebration(
     moves: Int,
     minMoves: Int,
     firstWin: Boolean,
+    recipeAllowed: Boolean = true,
 ): List<String> {
     val noun: String = if (moves == 1) "move" else "moves"
     val result: String =
@@ -144,7 +170,9 @@ internal fun formatWinCelebration(
             "That is ${moves - minMoves} more than the optimal $minMoves for $discCount discs."
         }
     val teaching: List<String> =
-        if (firstWin) {
+        if (!recipeAllowed) {
+            listOf(RECIPES_ONLY_ONE_TO_THREE)
+        } else if (firstWin) {
             listOf(
                 "You can save this solution as a recipe and replay it on a new game —",
                 "even a bigger stack — by relabelling the pegs.",

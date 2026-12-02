@@ -19,7 +19,7 @@
 #include <wx/config.h>
 #include <wx/dcbuffer.h>
 #include <wx/graphics.h>
-#include <wx/numdlg.h>
+#include <wx/spinctrl.h>
 #include <wx/textdlg.h>
 #include <wx/timer.h>
 #include <wx/wx.h>
@@ -32,6 +32,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -73,7 +74,11 @@ const char *kHowtoText =
     "The method this teaches: solve a SMALL stack, then RELABEL the pegs to\n"
     "reuse that solution for a bigger stack -- \"solve small, relabel, "
     "replay.\"\n"
-    "Relabelling and saved recipes unlock after your first win.";
+    "Relabelling and saved recipes unlock after your first win.\n"
+    "\n"
+    "New Game also lets you start the stack on any peg and choose any other\n"
+    "peg as the goal; peg 1 to peg 3 is the default, and the only game whose\n"
+    "solution can be saved as a recipe.";
 
 // wx.Config key: show the How-to-Play panel on launch. Cleared by the panel's
 // "Don't show this again" checkbox; re-shown any time from Help / View.
@@ -482,11 +487,12 @@ public:
                 wxSize(1100, 650)) {
     config_ = wxConfigBase::Get();
     build_menu_bar();
-    CreateStatusBar(3);
-    // Field 0 = the persistent goal line; field 1 stretches for action
-    // feedback; field 2 is fixed-width for the moves counter at the right.
-    const int status_widths[] = {-1, -2, 140};
-    SetStatusWidths(3, status_widths);
+    CreateStatusBar(2);
+    // Field 0 = the persistent goal line; field 1 is fixed-width for the moves
+    // counter at the right. Action results go to the feedback line under the
+    // board instead (ui-design-principles ruling 8).
+    const int status_widths[] = {-1, 140};
+    SetStatusWidths(2, status_widths);
     build_ui();
     new_game(kDefaultDisks);
     Centre();
@@ -627,6 +633,7 @@ private:
     // number, then the to-peg number; Esc cancels. The frame sees the keys
     // before any child control.
     move_hint_ = XRCCTRL(*this, "move_hint", wxStaticText);
+    feedback_ = XRCCTRL(*this, "feedback", wxStaticText);
     Bind(wxEVT_CHAR_HOOK, &HanoiFrame::on_key, this);
 
     // Frame layout: [board panel | always-visible history panel]. (How-to-Play
@@ -771,7 +778,8 @@ private:
           recorder_.moves().begin(),
           recorder_.moves().begin() + static_cast<std::ptrdiff_t>(count));
       review_count_ = count;
-      review_game_ = hanoi::replay_default_moves(game_.num_disks(), first);
+      review_game_ = hanoi::replay_default_moves(
+          game_.num_disks(), game_.start_peg(), game_.goal_peg(), first);
       set_status(wxString::Format("Reviewing move %d of %d. Make a move to "
                                   "continue from here, or Back to current.",
                                   count, total));
@@ -875,7 +883,9 @@ private:
 
   void new_game(int n) {
     disk_count_ = n;
-    game_ = hanoi::Game(n);
+    // The New Game dialog only accepts a valid peg pair.
+    game_ = hanoi::Game::with_pegs(n, start_peg_, goal_peg_)
+                .value_or(hanoi::Game{n});
     recorder_.reset();
     review_count_ = -1;
     review_game_.reset();
@@ -894,14 +904,60 @@ private:
 
   // --- Event handlers --------------------------------------------------
 
+  // New Game: a dialog with the disc count and the start and goal pegs (peg 1
+  // and peg 3 preselected; feature-spec §4.1). Choosing the same peg for both
+  // shows the reason in the dialog, which stays open.
   void on_new_game_prompt(wxCommandEvent &) {
-    const long n = wxGetNumberFromUser("How many discs?", "Discs:", "New Game",
-                                       disk_count_, 1, kMaxDisks, this);
-    if (n < 1) {
+    wxDialog dlg(this, wxID_ANY, "New Game");
+    auto *discs = new wxSpinCtrl(&dlg, wxID_ANY);
+    discs->SetRange(1, kMaxDisks);
+    discs->SetValue(disk_count_);
+    const wxString peg_names[] = {"Peg 1", "Peg 2", "Peg 3"};
+    auto *start = new wxChoice(&dlg, wxID_ANY, wxDefaultPosition, wxDefaultSize,
+                               3, peg_names);
+    start->SetSelection(start_peg_);
+    auto *goal = new wxChoice(&dlg, wxID_ANY, wxDefaultPosition, wxDefaultSize,
+                              3, peg_names);
+    goal->SetSelection(goal_peg_);
+    auto *reason = new wxStaticText(&dlg, wxID_ANY, "");
+    auto *grid = new wxFlexGridSizer(2, 8, 12);
+    const std::array<std::pair<const char *, wxWindow *>, 3> rows{
+        {{"Discs:", discs}, {"Start peg:", start}, {"Goal peg:", goal}}};
+    for (const auto &[label, control] : rows) {
+      grid->Add(new wxStaticText(&dlg, wxID_ANY, label), 0,
+                wxALIGN_CENTER_VERTICAL);
+      grid->Add(control, 0, wxEXPAND);
+    }
+    auto *column = new wxBoxSizer(wxVERTICAL);
+    column->Add(grid, 0, wxALL, 12);
+    column->Add(reason, 0, wxLEFT | wxRIGHT, 12);
+    column->Add(dlg.CreateStdDialogButtonSizer(wxOK | wxCANCEL), 0,
+                wxEXPAND | wxALL, 12);
+    dlg.SetSizerAndFit(column);
+    dlg.Bind(
+        wxEVT_BUTTON,
+        [&](wxCommandEvent &event) {
+          const std::optional<std::string> why = hanoi::start_goal_error(
+              start->GetSelection() + 1, goal->GetSelection() + 1);
+          if (why) {
+            reason->SetLabel(wxString::FromUTF8(*why));
+            dlg.Fit();
+          } else {
+            event.Skip();
+          }
+        },
+        wxID_OK);
+    dlg.Centre();
+    if (dlg.ShowModal() != wxID_OK) {
       return; // cancelled
     }
+    const int n = discs->GetValue();
+    const int chosen_start = start->GetSelection();
+    const int chosen_goal = goal->GetSelection();
     maybe_offer_save_before_discard();
-    new_game(static_cast<int>(n));
+    start_peg_ = chosen_start;
+    goal_peg_ = chosen_goal;
+    new_game(n);
     set_status("");
   }
 
@@ -915,7 +971,8 @@ private:
   // yet saved, offer to save its solution as a recipe first (save-before-you-
   // close; the win-celebration UX doc). No-op otherwise.
   void maybe_offer_save_before_discard() {
-    if (!won() || won_via_apply_ || saved_current_) {
+    if (!won() || !game_.can_save_recipe() || won_via_apply_ ||
+        saved_current_) {
       return;
     }
     wxMessageDialog dlg(this,
@@ -974,7 +1031,7 @@ private:
     } else {
       reason = "Invalid move.";
     }
-    set_status(reason);
+    set_status(reason, /*refused=*/true);
     wxMessageBox(reason, "Illegal move", wxOK | wxICON_WARNING, this);
   }
 
@@ -1132,7 +1189,7 @@ private:
     refresh();
     const std::vector<std::string> lines = hanoi::format_win_celebration(
         game_.num_disks(), game_.current_moves(),
-        optimal_moves(game_.num_disks()), first_win);
+        optimal_moves(game_.num_disks()), first_win, game_.can_save_recipe());
     if (!lines.empty()) {
       set_status(wxString::FromUTF8(lines.front()));
     }
@@ -1328,7 +1385,7 @@ private:
     board_.set_state(&shown, labelling_);
     // Disc dragging is off once the shown board is solved.
     board_.set_interactive(!shown.check_win_condition());
-    SetStatusText(wxString::Format("Moves: %d", shown.current_moves()), 2);
+    SetStatusText(wxString::Format("Moves: %d", shown.current_moves()), 1);
 
     const std::array<int, 3> cur{
         hanoi::change_labels_on_pegs(labelling_, 0) + 1,
@@ -1351,7 +1408,8 @@ private:
     if (recipe_menu_pos_ >= 0) {
       mb->EnableTop(static_cast<std::size_t>(recipe_menu_pos_), won_once_);
     }
-    recipe_save_item_->Enable(won()); // can only save a won game
+    // Only a won game from peg 1 to peg 3 can be saved (feature-spec §4.1).
+    recipe_save_item_->Enable(won() && game_.can_save_recipe());
     // Keep the Recipe menu's submenus in sync with the registry; recipes
     // change only on save, so rebuild only when the set differs.
     if (registry_.names() != recipe_menu_names_) {
@@ -1389,9 +1447,9 @@ private:
   // The persistent goal line in the status bar (field 0) for the current disc
   // count; the full rules live in the How-to-Play panel, so this stays terse.
   void update_goal() {
-    SetStatusText(
-        wxString::Format("Goal: move all %d discs to peg 3", game_.num_disks()),
-        0);
+    SetStatusText(wxString::FromUTF8(hanoi::format_goal(
+                      game_.num_disks(), game_.start_peg(), game_.goal_peg())),
+                  0);
   }
 
   // --- How-to-Play panel show/hide + persistence ----------------------
@@ -1405,7 +1463,20 @@ private:
 
   void on_help_howto(wxCommandEvent &) { show_howto_dialog(); }
 
-  void set_status(const wxString &text) { SetStatusText(text, 1); }
+  // Shows `text` on the feedback line under the board, a refused action in the
+  // error colour (ui-design-principles ruling 8). An empty text keeps the
+  // line's height, so the board does not move.
+  void set_status(const wxString &text, bool refused = false) {
+    if (feedback_ == nullptr) {
+      return;
+    }
+    const wxColour error = wxSystemSettings::GetAppearance().IsDark()
+                               ? wxColour(255, 120, 120)
+                               : wxColour(190, 0, 0);
+    feedback_->SetForegroundColour(refused ? error : wxNullColour);
+    feedback_->SetLabel(text.empty() ? wxString(" ") : text);
+    feedback_->Refresh();
+  }
 
   // --- Data ------------------------------------------------------------
 
@@ -1422,6 +1493,10 @@ private:
   hanoi::Recorder recorder_;
   hanoi::RecipeRegistry registry_;
   int disk_count_ = kDefaultDisks;
+  // The 0-indexed start and goal pegs the next New Game uses (feature-spec
+  // §4.1; peg 1 and peg 3 by default).
+  int start_peg_ = 0;
+  int goal_peg_ = 2;
 
   // Tier-2 gating (feature-spec §3.5): relabel + recipes unlock at the first
   // win and stay unlocked for the rest of the session.
@@ -1439,7 +1514,8 @@ private:
   wxPanel *board_slot_ = nullptr;
   wxListBox *recipe_list_ = nullptr; // sidebar list, hidden (kept for the XRC)
   wxStaticText *move_hint_ = nullptr;
-  int pending_from_ = 0; // the typed from-peg label, 0 when none
+  wxStaticText *feedback_ = nullptr; // the feedback line (ruling 8)
+  int pending_from_ = 0;             // the typed from-peg label, 0 when none
   std::vector<RelabelItem> relabel_items_;
   wxDialog *rebinding_dlg_ = nullptr;
 

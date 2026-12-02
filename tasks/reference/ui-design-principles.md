@@ -74,6 +74,9 @@ conformant hanoi UI organizes its features into three tiers:
   the **move history** (numbered, in default 1-2-3 / physical labelling, with a live count vs the
   optimal `2^N−1`); and legal/illegal-move feedback. This is the novice's entire world during the
   first solve, and it is sufficient to play and win with zero knowledge of recipes or relabelling.
+  The goal line names both pegs ("from peg 1 to peg 3"), because New Game can choose another start and
+  goal (`feature-spec.md` §4.1). The peg choice lives in New Game itself, next to the disc count, with 1
+  and 3 preselected, so a novice who never touches it plays the default game.
 - **Tier 2 — revealed at the moment it becomes meaningful (after the first win).** Relabelling and
   recipes. These are noise during the first solve (a recipe can only be saved *after* a win —
   `feature-spec.md` §4.5 — and relabelling has no motivation until you have a solved stack to reuse).
@@ -100,7 +103,7 @@ conformant hanoi UI organizes its features into three tiers:
    dismissible **"How to play"** (the rules + the one legal-move rule + the "solve small, relabel,
    replay" idea). Implicit teaching is not enough for an audience that does not know the puzzle.
    *Realized across the GUIs:* the goal line sits in the **status bar** (terse, out of the board's
-   way); "How to play" is a **centered modal dialog** shown once on first run (centered in the middle
+   way; action results go to the feedback line, ruling 8); "How to play" is a **centered modal dialog** shown once on first run (centered in the middle
    of the window, not an inline panel pinned above the board) and reopenable from the **Help** menu,
    with a ✓/✗ legal-move diagram (not a screenshot) and a "don't show again" preference. (wx/ImGui use
    a native modal; egui a centered window; Tauri an HTML `<dialog>` `showModal`.) A terminal UI prints
@@ -131,6 +134,22 @@ conformant hanoi UI organizes its features into three tiers:
    Tauri webview uses canvas pointer events) but the behaviour is identical. *(Approved as a wxPython
    spike, then fanned out to all five graphical UIs, 2026-11-01; buttons replaced by the keyboard move
    in all seven graphical UIs, 2026-11-21.)*
+8. **The feedback line: what just happened, under the board.** The result of the learner's last action
+   (a move made, a move refused and why, a relabelling, a recipe saved or applied, the win line, the
+   reviewed position) is shown on one line **directly under the board**, larger or bolder than the
+   surrounding text, a **refusal in the error colour**. It stays until the next action replaces it, and
+   its space is reserved while empty, so the board never moves. The status bar keeps only standing state:
+   the goal line and the move count. *Why (1992 HIG):* Feedback and Dialog asks that the learner always
+   know what they just did, and the status bar at the window's edge is where the eye is not; the board is
+   where the action happened, so the response appears there. A toast was rejected because it disappears
+   on a timer, so a learner reading the board misses it; a modal per refused move was rejected because it
+   interrupts the trying-things that Forgiveness asks for (the existing "Illegal move" popup for a
+   multi-line explanation stays). *Realized:* a bold `feedback` label in the shared `ui/hanoi.xrc` above
+   `move_hint` (the three wx UIs), a dark band across the bottom of the board in the ImGui/GL/egui UIs,
+   an element under the canvas in Tauri, and a line under the board on Android. The text UIs already
+   print each result where the learner is looking. *(Decided William Emerison Six <billsix@gmail.com>,
+   delegated 2026-12-02: "figure out how to give a status besides the status bar"; task
+   `tasks/archive/2026/12/02/status-feedback-beyond-the-status-bar.md`.)*
 
 ## Relationship to the feature spec
 

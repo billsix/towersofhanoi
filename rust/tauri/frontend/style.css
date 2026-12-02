@@ -48,6 +48,7 @@
   --field-bg: #ffffff;
   --accent: #2f6bd8;
   --status: #8a5a00;
+  --error: #b00020;
   --shadow: 0 6px 18px #00000026;
   --backdrop: #0000006b;
 
@@ -81,6 +82,7 @@
     --field-bg: #141a28;
     --accent: #6ea8fe;
     --status: #e5c84b;
+    --error: #ff7a7a;
     --shadow: 0 6px 18px #0006;
     --backdrop: #0008;
 
@@ -140,9 +142,17 @@ h1 {
   display: none;
 }
 
+/* The feedback line: the last action's result, bold and larger, right under the
+   board (ui-design-principles ruling 8). */
 .message {
-  min-height: 1.2em;
+  min-height: 1.4em;
   margin: 0.5rem 0 0.25rem;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.message.refused {
+  color: var(--error);
 }
 
 .rebinding {

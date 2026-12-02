@@ -69,6 +69,10 @@ class HanoiGame:
             list's last element).
         num_disks: The number of disks the game started with.
         current_moves: How many moves have been made so far.
+        start_peg: The 0-indexed physical peg the disks start on (default
+            0, the user's peg 1).
+        goal_peg: The 0-indexed physical peg the disks must all reach to win
+            (default 2, the user's peg 3); never equal to ``start_peg``.
 
     Examples:
         A fresh game stacks every disk on peg 0 (largest at the bottom), with no
@@ -79,13 +83,25 @@ class HanoiGame:
         [[3, 2, 1], [], []]
         >>> game.num_disks, game.current_moves
         (3, 0)
-        >>> game.check_win_condition()   # nothing on peg 2 yet
+        >>> game.check_win_condition()   # nothing on the goal peg (2) yet
         False
 
         The two legal opening moves carry the smallest disk off peg 0:
 
         >>> [valid.move for valid in game.move_options()]
         [Move(from_peg=0, to_peg=1), Move(from_peg=0, to_peg=2)]
+
+        Any start and goal can be chosen, as long as they differ. The pegs
+        keep their places: a tower starting on peg 1 (the centre) stands
+        there, and this game is won on peg 0:
+
+        >>> centre: HanoiGame = HanoiGame(num_disks=2, start_peg=1, goal_peg=0)
+        >>> centre.towers
+        [[], [2, 1], []]
+        >>> HanoiGame(num_disks=2, start_peg=1, goal_peg=1)
+        Traceback (most recent call last):
+            ...
+        ValueError: the start and goal pegs must differ (both are 1)
     """
 
     towers: list[list[int]] = field(
@@ -93,15 +109,31 @@ class HanoiGame:
     )
     num_disks: int = 0
     current_moves: int = 0
+    start_peg: int = 0
+    goal_peg: int = 2
 
     def __post_init__(self) -> None:
-        """Stack all disks on peg 0, largest at the bottom, smallest on top."""
+        """Stack all disks on the start peg, largest at the bottom.
+
+        Raises:
+            ValueError: If a peg is not 0, 1 or 2, or the start and goal pegs
+                are the same.
+        """
+        peg: int
+        for peg in (self.start_peg, self.goal_peg):
+            if peg not in (0, 1, 2):
+                raise ValueError(f"no peg {peg}: the pegs are 0, 1 and 2")
+        if self.start_peg == self.goal_peg:
+            raise ValueError(
+                "the start and goal pegs must differ "
+                f"(both are {self.start_peg})"
+            )
         for size in range(self.num_disks, 0, -1):
-            self.towers[0].append(size)
+            self.towers[self.start_peg].append(size)
 
     def check_win_condition(self) -> bool:
-        """Return whether every disk has been moved onto peg 2 (a win)."""
-        return len(self.towers[2]) == self.num_disks
+        """Return whether every disk is on the goal peg (a win)."""
+        return len(self.towers[self.goal_peg]) == self.num_disks
 
     def move_options(self) -> Iterable[ValidMove]:
         """Enumerate the currently legal moves.
