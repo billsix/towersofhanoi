@@ -93,8 +93,18 @@ non-default pair.
   (`deno check`/`lint`/`fmt --check` + `tools/check-no-network.sh`) passes; uniffi `cargo test` passes.
   Owed to the maintainer: the wx dialog, the egui window and the Tauri menu on a display.
 
+**Done 2026-12-02: C++** (`cpp/`), checked in the `hanoi-cpp` image through `make shell-exec`.
+- Engine: `Game::with_pegs` (returns `std::optional`, like the rest of the engine; `Game{n}` stays peg 1 to
+  peg 3), `start_peg()`/`goal_peg()`/`can_save_recipe()`, `replay_default_moves` taking the pegs, and
+  `format_goal`, `start_goal_error`, `kRecipesOnlyOneToThree`, `format_win_celebration(..., recipe_allowed)`
+  in `presenter.hpp`, each with a `TEST_CASE`. No text UI exists in C++, so no `parse_new_game`.
+- ImGui (`main.cpp`): Start peg / Goal peg submenus under Game > New Game (the other role's peg dimmed).
+  wx (`hanoiwx.cpp`): New Game is a dialog with a disc spinner and two peg choices; a refused pair shows
+  its reason and the dialog stays open. Both show the two-peg goal line and offer no save outside 1 → 3.
+- Gates: the native build of every target (ImGui, wx, tests) and `hanoi-tests` (23 cases, 103 assertions)
+  pass. Not run: the wasm build (`make webassembly`, same `main.cpp`). Owed to the maintainer: both GUIs
+  on a display.
+
 **Next:**
-2. C++ (`cpp/`): the header-only engine in `src/` with its doctest cases, then the ImGui `main.cpp`
-   (native and wasm) and `hanoiwx.cpp`.
 3. Android (`android/`): `engine-api`, `engine-kotlin`, the UniFFI wrapper `rust/hanoigame-uniffi/`
    (follows the Rust crate), the shared `engine-testkit`, and the app's New Game.

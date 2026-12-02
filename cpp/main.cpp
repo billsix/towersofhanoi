@@ -86,6 +86,10 @@ struct App {
   bool saved_current = false;
   bool open_discard_save = false;
   int pending_new_game = -1;
+  // The 0-indexed start and goal pegs the next New Game uses (peg 1 and peg 3
+  // by default; chosen in Game > New Game, feature-spec §4.1).
+  int start_peg = 0;
+  int goal_peg = 2;
   // Disc drag-drop (spike, mirrored across the GUIs): the physical peg whose
   // top disc is being dragged (-1 = none), its size, and the cursor position.
   int drag_src = -1;
@@ -104,7 +108,9 @@ struct App {
   int pending_from = 0; // the keyboard move's typed from-peg, 0 = none
 
   void new_game(int n) {
-    game = hanoi::Game(n);
+    // The menu dims the other role's peg, so the pair is always valid.
+    game =
+        hanoi::Game::with_pegs(n, start_peg, goal_peg).value_or(hanoi::Game{n});
     recorder.reset();
     review = -1;
     review_game.reset();
@@ -156,7 +162,8 @@ struct App {
         recorder.moves().begin(),
         recorder.moves().begin() + static_cast<std::ptrdiff_t>(count));
     review = count;
-    review_game = hanoi::replay_default_moves(game.num_disks(), first);
+    review_game = hanoi::replay_default_moves(
+        game.num_disks(), game.start_peg(), game.goal_peg(), first);
     status = "Reviewing move " + std::to_string(count) + " of " +
              std::to_string(total) +
              ". Make a move to continue from here, or Back to current.";
@@ -188,7 +195,8 @@ void trigger_win(App &app) {
   const bool first_win = !app.won_once;
   app.win_lines = hanoi::format_win_celebration(
       app.game.num_disks(), app.game.current_moves(),
-      optimal_moves(app.game.num_disks()), first_win);
+      optimal_moves(app.game.num_disks()), first_win,
+      app.game.can_save_recipe());
   if (!app.win_lines.empty()) {
     app.status = app.win_lines.front();
   }
@@ -203,7 +211,8 @@ void trigger_win(App &app) {
 // New Game / New Game (Same Size): if the finished game was won by hand and not
 // yet saved, defer to the save-before-discard modal; else start immediately.
 void request_new_game(App &app, int n) {
-  if (app.won() && !app.won_via_apply && !app.saved_current) {
+  if (app.won() && app.game.can_save_recipe() && !app.won_via_apply &&
+      !app.saved_current) {
     app.pending_new_game = n;
     app.open_discard_save = true;
   } else {
@@ -547,6 +556,24 @@ void draw_menubar(App &app) {
           request_new_game(app, n);
         }
       }
+      // The start and goal pegs for the games started here (feature-spec
+      // §4.1); the peg the other role uses is dimmed, since the two differ.
+      ImGui::Separator();
+      for (const bool is_start : {true, false}) {
+        if (ImGui::BeginMenu(is_start ? "Start peg" : "Goal peg")) {
+          int &chosen = is_start ? app.start_peg : app.goal_peg;
+          const int other = is_start ? app.goal_peg : app.start_peg;
+          for (int peg = 0; peg < 3; ++peg) {
+            const std::string item = "Peg " + std::to_string(peg + 1);
+            if (ImGui::MenuItem(item.c_str(), nullptr, chosen == peg,
+                                peg != other)) {
+              chosen = peg;
+            }
+          }
+          ImGui::TextDisabled("(start and goal must differ)");
+          ImGui::EndMenu();
+        }
+      }
       ImGui::EndMenu();
     }
     if (ImGui::MenuItem("New Game (Same Size)")) {
@@ -577,8 +604,10 @@ void draw_menubar(App &app) {
   // solution" first; then each saved recipe is a submenu -> View / Apply
   // (point at the recipe, not an abstract verb). Matches the wxPython oracle.
   if (ImGui::BeginMenu("Recipe")) {
+    // Only a won game from peg 1 to peg 3 can be saved (feature-spec §4.1).
     if (ImGui::MenuItem("Save current solution", nullptr, false,
-                        app.won() && !app.recorder.moves().empty())) {
+                        app.won() && app.game.can_save_recipe() &&
+                            !app.recorder.moves().empty())) {
       app.open_save = true;
     }
     if (ImGui::MenuItem("Reset recording", nullptr, false,
@@ -729,7 +758,8 @@ void draw_help_modal(App &app) {
     ImGui::TextUnformatted("How to Play -- Towers of Hanoi");
     ImGui::Separator();
     ImGui::TextWrapped(
-        "Goal: move the whole stack of disks onto physical peg 3.\n"
+        "Goal: move the whole stack of disks onto the goal peg (peg 3 unless "
+        "you choose another in Game > New Game).\n"
         "  - Move one disk at a time (the top disk of a peg).\n"
         "  - Never place a larger disk on a smaller one.\n\n"
         "The method this teaches: solve a SMALL stack, then RELABEL the pegs "
@@ -919,9 +949,11 @@ void draw_frame(App &app) {
   draw_continue_modal(app);
 
   // Tier-1 goal line + the running count vs optimal.
-  ImGui::Text("Goal: move all %d discs to peg 3   (Moves: %d / optimal %d)",
-              app.game.num_disks(), app.game.current_moves(),
-              optimal_moves(app.game.num_disks()));
+  ImGui::Text("%s   (Moves: %d / optimal %d)",
+              hanoi::format_goal(app.game.num_disks(), app.game.start_peg(),
+                                 app.game.goal_peg())
+                  .c_str(),
+              app.game.current_moves(), optimal_moves(app.game.num_disks()));
   if (app.won()) {
     ImGui::SameLine();
     ImGui::TextColored(ImVec4(0.3f, 0.9f, 0.3f, 1.0f), "  -- solved!");

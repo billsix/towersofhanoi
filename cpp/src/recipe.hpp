@@ -89,10 +89,16 @@ TEST_CASE("Recorder::truncate keeps only the first moves") {
 // how a front-end shows "the board as it was after move k" when the student
 // reviews the move history. Empty if a move is illegal at its point in the
 // replay.
+// `start_peg`/`goal_peg` are the game's own (0-indexed); empty also if they are
+// not a valid pair.
 inline std::optional<Game>
-replay_default_moves(int num_disks,
+replay_default_moves(int num_disks, int start_peg, int goal_peg,
                      const std::vector<std::array<int, 2>> &moves) {
-  Game game{num_disks};
+  std::optional<Game> fresh = Game::with_pegs(num_disks, start_peg, goal_peg);
+  if (!fresh) {
+    return std::nullopt;
+  }
+  Game game = *fresh;
   for (const std::array<int, 2> &m : moves) {
     const Move physical{m[0] - 1, m[1] - 1};
     const std::vector<Move> legal = game.move_options();
@@ -110,12 +116,16 @@ replay_default_moves(int num_disks,
 }
 
 TEST_CASE("replay_default_moves rebuilds the board after the given moves") {
-  const std::optional<Game> game = replay_default_moves(2, {{1, 2}, {1, 3}});
+  const std::optional<Game> game =
+      replay_default_moves(2, 0, 2, {{1, 2}, {1, 3}});
   REQUIRE(game.has_value());
   CHECK(game->towers()[1] == std::vector<int>{1});
   CHECK(game->towers()[2] == std::vector<int>{2});
   CHECK(game->current_moves() == 2);
-  CHECK_FALSE(replay_default_moves(2, {{2, 3}}).has_value()); // peg 2 empty
+  CHECK_FALSE(replay_default_moves(2, 0, 2, {{2, 3}}).has_value()); // empty
+  const std::optional<Game> centre = replay_default_moves(1, 1, 0, {{2, 1}});
+  REQUIRE(centre.has_value());
+  CHECK(centre->check_win_condition()); // started on peg 2, won on peg 1
 }
 
 // In-memory recipe store keyed by name (std::map keeps names() sorted, like the
