@@ -74,6 +74,9 @@ conformant hanoi UI organizes its features into three tiers:
   the **move history** (numbered, in default 1-2-3 / physical labelling, with a live count vs the
   optimal `2^N−1`); and legal/illegal-move feedback. This is the novice's entire world during the
   first solve, and it is sufficient to play and win with zero knowledge of recipes or relabelling.
+  The goal line names both pegs ("from peg 1 to peg 3"), because New Game can choose another start and
+  goal (`feature-spec.md` §4.1). The peg choice lives in New Game itself, next to the disc count, with 1
+  and 3 preselected, so a novice who never touches it plays the default game.
 - **Tier 2 — revealed at the moment it becomes meaningful (after the first win).** Relabelling and
   recipes. These are noise during the first solve (a recipe can only be saved *after* a win —
   `feature-spec.md` §4.5 — and relabelling has no motivation until you have a solved stack to reuse).

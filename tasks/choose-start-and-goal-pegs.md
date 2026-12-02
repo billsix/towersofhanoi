@@ -1,6 +1,6 @@
 # Choose the start and goal pegs on New Game
 
-**Status:** ready — questions answered 2026-12-02
+**Status:** in progress — spec and the Python oracle done 2026-12-02; the ports next
 **Priority:** 4
 **Difficulty:** 7
 **Created:** 2026-12-02 (William Emerison Six <billsix@gmail.com>)
@@ -54,3 +54,32 @@ non-default pair.
 2. Engines first (Python, Rust, C++, Kotlin), with tests for a non-default pair and for start == goal.
 3. Every UI's New Game: two peg pickers, 1 and 3 preselected; the goal line names the goal peg.
 4. Gates: each subproject's `make test` / `check` / `type-check`, and `make format`.
+
+## Progress
+
+**Done 2026-12-02 (agent, overnight batch): the spec and the Python oracle.**
+- `tasks/reference/feature-spec.md` §2, §3, §4.1 and checklist row 1, and
+  `tasks/reference/ui-design-principles.md` (Tier 1), describe the choice and the recipe rule.
+- Python core: `HanoiGame(start_peg=, goal_peg=)` (0-indexed, validated, win on the goal peg),
+  `replay_default_moves(..., start_peg, goal_peg)`, `GameSession(..., start_peg, goal_peg)` with
+  `start_peg`/`goal_peg` properties and `can_save_recipe()`; `save_recipe` refuses outside 1 → 3.
+  Presenter: `format_goal`, `start_goal_error`, `parse_new_game`, `NEW_GAME_PEG_HINT`,
+  `RECIPES_ONLY_ONE_TO_THREE`, and `format_win_celebration(..., recipe_allowed=)`.
+- Python UIs: CLI and TUI take `N` or `N start goal` at the disc prompt (a refused pair re-prompts with
+  the reason); wx New Game is a dialog with a disc spinner and two peg choices (the reason shows in the
+  dialog, which stays open); GL/ImGui New Game has Start peg / Goal peg submenus (the peg used by the
+  other role is dimmed). All four show the two-peg goal line and offer no save outside 1 → 3.
+- Gates, in the `hanoi-python` image: pytest 161 passed (2 skipped; new CLI tests for `1 2 1` and for
+  `2 2 2`, doctests for every new helper), `ty` clean, ruff clean, `tools/gui_smoke.py` (extended: a
+  1-disc game from peg 2 to peg 1, its goal line and the dimmed save) and `tools/gl_smoke.py` pass under
+  Xvfb. Owed to the maintainer: a look at the wx New Game dialog and the GL submenus on a display (the
+  smokes stub modals).
+
+**Next: the ports, each against the Python behaviour above** (feature-spec is the authority):
+1. Rust (`rust/`): `hanoigame` crate (model, session, presenter helpers, doctests), then `hanoi-cli`,
+   `hanoi` (TUI), `hanoi-gui` (wx; `ui/hanoi.xrc` is shared with Python and C++, but the Python dialog
+   is built in code), `rust/tauri/` and `rust/hanoi-egui/`.
+2. C++ (`cpp/`): the header-only engine in `src/` with its doctest cases, then the ImGui `main.cpp`
+   (native and wasm) and `hanoiwx.cpp`.
+3. Android (`android/`): `engine-api`, `engine-kotlin`, the UniFFI wrapper `rust/hanoigame-uniffi/`
+   (follows the Rust crate), the shared `engine-testkit`, and the app's New Game.

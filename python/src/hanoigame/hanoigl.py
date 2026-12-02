@@ -63,6 +63,7 @@ from .presenter import (
     Labelling,
     change_labels_on_pegs,
     default_recipe_name,
+    format_goal,
     format_move_tally,
     format_win_celebration,
 )
@@ -841,6 +842,10 @@ class HanoiGL:
         won_via_apply: The win came from replaying a recipe.
         saved_current: The current hand-won solution was saved.
         pending_new_game: A New Game held behind the "Save solution?" question.
+        start_peg_value: The 0-indexed start peg the next New Game uses
+            (chosen in Game > New Game; peg 1 by default).
+        goal_peg_value: The 0-indexed goal peg the next New Game uses (peg 3
+            by default; never the start peg).
         view: The open rebinding view or recipe list, or None.
         review_count: History review (§4.11): how many moves the board shows,
             or None for the live game.
@@ -876,6 +881,8 @@ class HanoiGL:
     won_via_apply: bool = False
     saved_current: bool = False
     pending_new_game: int | None = None
+    start_peg_value: int = 0
+    goal_peg_value: int = 2
     view: RebindingView | None = None
     review_count: int | None = None
     pending: PendingAction | None = None
@@ -924,6 +931,7 @@ class HanoiGL:
         """New Game: if a hand-won solution was not saved, ask first."""
         if (
             self.session.is_won()
+            and self.session.can_save_recipe()
             and not self.won_via_apply
             and not self.saved_current
         ):
@@ -933,8 +941,16 @@ class HanoiGL:
             self.new_game(num_disks)
 
     def new_game(self, num_disks: int) -> None:
-        """Start a fresh game with `num_disks` discs; rebuild the meshes."""
-        self.session = GameSession(num_disks, self.registry)
+        """Start a fresh game with `num_disks` discs; rebuild the meshes.
+
+        The discs start on `start_peg_value` and the goal is `goal_peg_value`.
+        """
+        self.session = GameSession(
+            num_disks,
+            self.registry,
+            start_peg=self.start_peg_value,
+            goal_peg=self.goal_peg_value,
+        )
         self.moving = None
         self.status = ""
         self.view = None
@@ -1054,6 +1070,7 @@ class HanoiGL:
                 self.session.current_moves,
                 self.session.min_moves(),
                 first_win=first_win,
+                recipe_allowed=self.session.can_save_recipe(),
             )
         ]
         if self.win_lines:
@@ -1591,6 +1608,34 @@ class HanoiGL:
                         f"{n} discs", selected=self.session.num_disks == n
                     ):
                         self.request_new_game(n)
+                # The start and goal pegs for the games started from here
+                # (feature-spec §4.1); a peg already chosen for the other
+                # role is dimmed, since the two must differ.
+                imgui.separator()
+                role: str
+                for role in ("Start peg", "Goal peg"):
+                    if imgui.begin_menu(role):
+                        peg: int
+                        for peg in range(3):
+                            chosen: int
+                            other: int
+                            if role == "Start peg":
+                                chosen = self.start_peg_value
+                                other = self.goal_peg_value
+                            else:
+                                chosen = self.goal_peg_value
+                                other = self.start_peg_value
+                            if imgui.menu_item_simple(
+                                f"Peg {peg + 1}",
+                                selected=peg == chosen,
+                                enabled=peg != other,
+                            ):
+                                if role == "Start peg":
+                                    self.start_peg_value = peg
+                                else:
+                                    self.goal_peg_value = peg
+                        imgui.text_disabled("(start and goal must differ)")
+                        imgui.end_menu()
                 imgui.end_menu()
             if imgui.menu_item_simple("New Game (Same Size)"):
                 self.request_new_game(self.session.num_disks)
@@ -1610,7 +1655,9 @@ class HanoiGL:
             imgui.end_menu()
         if imgui.begin_menu("Recipe"):
             if imgui.menu_item_simple(
-                "Save current solution", enabled=self.session.is_won()
+                "Save current solution",
+                enabled=self.session.is_won()
+                and self.session.can_save_recipe(),
             ):
                 self.recipe_name = default_recipe_name(self.session.num_disks)
                 self.popups_to_open.append("Save recipe")
@@ -1668,7 +1715,11 @@ class HanoiGL:
         )
         board: HanoiGame = self.shown_game()
         imgui.text_wrapped(
-            f"Goal: move all {self.session.num_disks} discs to peg 3"
+            format_goal(
+                self.session.num_disks,
+                self.session.start_peg,
+                self.session.goal_peg,
+            )
         )
         imgui.text(
             f"Moves: {board.current_moves} / optimal {self.session.min_moves()}"

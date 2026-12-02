@@ -63,8 +63,10 @@ from .presenter import (
     Labelling,
     change_labels_on_pegs,
     default_recipe_name,
+    format_goal,
     format_move_tally,
     format_win_celebration,
+    start_goal_error,
 )
 from .recipe import Recipe, RecipeRegistry, rebinding, rebound_moves
 
@@ -169,6 +171,8 @@ class HanoiFrame(wx.Frame):
         # attribute is declared non-Optional.
         self.session: GameSession
         self.disc_count_value = DEFAULT_DISKS
+        self.start_peg_value: int = 0  # 0-indexed; peg 1
+        self.goal_peg_value: int = 2  # 0-indexed; peg 3
         # The keyboard move (ui-design-principles ruling 7): the from-peg
         # label typed first, waiting for the to-peg label; None when idle.
         self._pending_from: int | None = None
@@ -579,20 +583,65 @@ class HanoiFrame(wx.Frame):
     # --- Event handlers --------------------------------------------------
 
     def _on_new_game_prompt(self, _evt: wx.CommandEvent) -> None:
-        """Ask for a disc count, then start a new game with it."""
-        dlg: wx.NumberEntryDialog
-        with wx.NumberEntryDialog(
-            self,
-            "How many discs?",
-            "Discs:",
-            "New Game",
-            self.disc_count_value,
-            1,
-            MAX_DISKS,
-        ) as dlg:
-            if dlg.ShowModal() != wx.ID_OK:
-                return
-            self.disc_count_value = dlg.GetValue()
+        """Ask for a disc count and the start and goal pegs, then start.
+
+        The pegs default to 1 and 3; choosing the same peg for both is
+        refused with the reason and the dialog stays open (feature-spec §4.1).
+        """
+        dlg: wx.Dialog = wx.Dialog(self, title="New Game")
+        discs: wx.SpinCtrl = wx.SpinCtrl(
+            dlg, min=1, max=MAX_DISKS, initial=self.disc_count_value
+        )
+        peg_names: list[str] = ["Peg 1", "Peg 2", "Peg 3"]
+        start: wx.Choice = wx.Choice(dlg, choices=peg_names)
+        start.SetSelection(self.start_peg_value)
+        goal: wx.Choice = wx.Choice(dlg, choices=peg_names)
+        goal.SetSelection(self.goal_peg_value)
+        reason: wx.StaticText = wx.StaticText(dlg, label="")
+        grid: wx.FlexGridSizer = wx.FlexGridSizer(cols=2, vgap=8, hgap=12)
+        label: str
+        control: wx.Window
+        for label, control in (
+            ("Discs:", discs),
+            ("Start peg:", start),
+            ("Goal peg:", goal),
+        ):
+            grid.Add(
+                wx.StaticText(dlg, label=label),
+                flag=wx.ALIGN_CENTER_VERTICAL,
+            )
+            grid.Add(control, flag=wx.EXPAND)
+        buttons: wx.StdDialogButtonSizer = dlg.CreateStdDialogButtonSizer(
+            wx.OK | wx.CANCEL
+        )
+
+        def on_ok(event: wx.CommandEvent) -> None:
+            """Close on a valid choice; show why otherwise."""
+            why: str | None = start_goal_error(
+                start.GetSelection() + 1, goal.GetSelection() + 1
+            )
+            if why is None:
+                event.Skip()
+            else:
+                reason.SetLabel(why)
+                dlg.Layout()
+                dlg.Fit()
+
+        dlg.Bind(wx.EVT_BUTTON, on_ok, id=wx.ID_OK)
+        column: wx.BoxSizer = wx.BoxSizer(wx.VERTICAL)
+        column.Add(grid, flag=wx.ALL, border=12)
+        column.Add(reason, flag=wx.LEFT | wx.RIGHT, border=12)
+        column.Add(buttons, flag=wx.EXPAND | wx.ALL, border=12)
+        dlg.SetSizerAndFit(column)
+        dlg.Center()
+        answer: int = dlg.ShowModal()
+        if answer == wx.ID_OK:
+            self.disc_count_value = discs.GetValue()
+            self.start_peg_value = start.GetSelection()
+            self.goal_peg_value = goal.GetSelection()
+        dlg.Destroy()
+        if answer != wx.ID_OK:
+            return
         self._maybe_offer_save_before_discard()
         self._new_game(self.disc_count_value)
         # Silent: the user just picked the disc count; the board renders
@@ -1042,14 +1091,27 @@ class HanoiFrame(wx.Frame):
         current disc count. The full rules live in the How-to-Play panel, so
         this stays terse."""
         self.SetStatusText(
-            f"Goal: move all {self.session.num_disks} discs to peg 3", 0
+            format_goal(
+                self.session.num_disks,
+                self.session.start_peg,
+                self.session.goal_peg,
+            ),
+            0,
         )
 
     # --- State helpers ---------------------------------------------------
 
     def _new_game(self, n: int) -> None:
-        """Start a fresh `n`-disc game (keep the registry) and refresh."""
-        self.session = GameSession(num_disks=n, registry=self.registry)
+        """Start a fresh `n`-disc game (keep the registry) and refresh.
+
+        The start and goal pegs are the last ones chosen in New Game.
+        """
+        self.session = GameSession(
+            num_disks=n,
+            registry=self.registry,
+            start_peg=self.start_peg_value,
+            goal_peg=self.goal_peg_value,
+        )
         self._review_count = None
         self._solution_saved = False
         self._won_via_apply = False
@@ -1073,6 +1135,7 @@ class HanoiFrame(wx.Frame):
             self.session.current_moves,
             self.session.min_moves(),
             first_win=first_win,
+            recipe_allowed=self.session.can_save_recipe(),
         )
         if lines:
             self._set_status(lines[0])
@@ -1124,6 +1187,7 @@ class HanoiFrame(wx.Frame):
         replaying a recipe, or already saved)."""
         if (
             not self.session.is_won()
+            or not self.session.can_save_recipe()
             or self._won_via_apply
             or self._solution_saved
         ):
@@ -1218,7 +1282,8 @@ class HanoiFrame(wx.Frame):
             menubar.EnableTop(self._relabel_menu_pos, self._won_once)
         if self._recipe_menu_pos >= 0:
             menubar.EnableTop(self._recipe_menu_pos, self._won_once)
-        self._recipe_save_item.Enable(won)  # can only save a won game
+        # Only a won game from peg 1 to peg 3 can be saved (feature-spec §4.5).
+        self._recipe_save_item.Enable(won and self.session.can_save_recipe())
         # Keep the Recipe menu's per-recipe submenus in sync with the registry;
         # recipes change only on save, so rebuild only when the set differs.
         if self.registry.names() != self._recipe_menu_names:

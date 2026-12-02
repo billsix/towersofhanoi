@@ -83,7 +83,7 @@ def test_howto_and_goal_shown_for_the_learner() -> None:
     output: str = _drive(_script("3", "quit"))
     assert "How to play" in output
     assert "Never place a larger disc on a smaller one." in output
-    assert "Goal: move all 3 discs to peg 3" in output
+    assert "Goal: move all 3 discs from peg 1 to peg 3" in output
     assert "Moves: 0" in output  # the legend's running count
 
 
@@ -380,3 +380,23 @@ def test_overwriting_recipe_name_says_so() -> None:
     )
     assert "Saved recipe 'dup'." in output
     assert "Overwrote recipe 'dup'." in output
+
+
+# --- Choosing the start and goal pegs (feature-spec §4.1) -----------------
+
+
+def test_disc_prompt_takes_a_start_and_goal_peg() -> None:
+    """'1 2 1' is one disc from the centre peg to peg 1: the goal line names
+    both pegs, the win is on peg 1, and no recipe save is offered."""
+    output: str = _drive(_script("1 2 1", "2 1", "n"))
+    assert "Goal: move the disc from peg 2 to peg 1" in output
+    assert "Congratulations — you solved it in 1 move!" in output
+    assert "Recipes are saved only from a game from peg 1 to peg 3" in output
+    assert "Save this solution as a recipe?" not in output
+
+
+def test_same_start_and_goal_peg_is_refused() -> None:
+    """A start equal to the goal is refused with a reason and re-prompted."""
+    output: str = _drive(_script("2 2 2", "quit"))
+    assert "The start and goal pegs must be different pegs." in output
+    assert output.count("How many discs?") == 2

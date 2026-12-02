@@ -142,7 +142,10 @@ class Recorder:
 
 
 def replay_default_moves(
-    num_disks: int, moves: Sequence[tuple[int, int]]
+    num_disks: int,
+    moves: Sequence[tuple[int, int]],
+    start_peg: int = 0,
+    goal_peg: int = 2,
 ) -> HanoiGame:
     """Replay recorded moves on a fresh game: the board after those moves.
 
@@ -153,6 +156,8 @@ def replay_default_moves(
         num_disks: The disc count of the game the moves came from.
         moves: Moves in default-label space (1-indexed physical pegs), as a
             `Recorder` stores them; each must be legal in turn.
+        start_peg: The 0-indexed peg the game's disks started on.
+        goal_peg: The 0-indexed peg the game is won on.
 
     Returns:
         A new game in the state after every move in `moves`.
@@ -164,10 +169,14 @@ def replay_default_moves(
         >>> game: HanoiGame = replay_default_moves(2, [(1, 2), (1, 3)])
         >>> game.towers, game.current_moves
         ([[], [1], [2]], 2)
-        >>> replay_default_moves(2, [])
-        HanoiGame(towers=[[2, 1], [], []], num_disks=2, current_moves=0)
+        >>> replay_default_moves(2, []).towers
+        [[2, 1], [], []]
+        >>> replay_default_moves(1, [(2, 1)], start_peg=1, goal_peg=0).towers
+        [[1], [], []]
     """
-    game: HanoiGame = HanoiGame(num_disks=num_disks)
+    game: HanoiGame = HanoiGame(
+        num_disks=num_disks, start_peg=start_peg, goal_peg=goal_peg
+    )
     from_default: int
     to_default: int
     for from_default, to_default in moves:

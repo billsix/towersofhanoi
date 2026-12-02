@@ -22,20 +22,23 @@ rebinding features is not a hanoi UI in this sense, even if it can solve the puz
 
 ## 2. The rules of Towers of Hanoi
 
-- Three **pegs** and **N disks** of distinct sizes. The game starts with all N disks on the **first**
-  peg, largest on the bottom, smallest on top.
+- Three **pegs** and **N disks** of distinct sizes. The game starts with all N disks on the **start**
+  peg (peg 1 unless the player chose another at New Game, §4.1), largest on the bottom, smallest on top.
 - A **move** takes the **top** disk off one peg and places it on another peg. A move is **legal** only
   if the destination peg is empty or its top disk is **larger** than the disk being moved (never a larger
   disk onto a smaller one).
-- The game is **won** when all N disks are stacked on the **third** peg.
+- The game is **won** when all N disks are stacked on the **goal** peg (peg 3 unless chosen otherwise;
+  never the start peg).
 - The **optimal** solution takes `2^N − 1` moves (shown as a target, not enforced).
 
 (Source: `hanoimodel.py` — `HanoiGame`, `move_options`, `check_win_condition`; `engine.min_moves`.)
 
 ## 3. Domain concepts (UI-independent vocabulary)
 
-- **Physical pegs.** The three pegs have fixed physical positions (internally 0,1,2). The start peg is
-  physical peg 1, the goal peg is physical peg 3 (1-indexed as the user sees them).
+- **Physical pegs.** The three pegs have fixed physical positions (internally 0,1,2). By default the
+  start peg is physical peg 1 and the goal peg is physical peg 3 (1-indexed as the user sees them); New
+  Game can choose any other pair of different pegs (§4.1). Choosing them renames nothing: pegs 1, 2 and 3
+  keep their numbers and places, so start 2 puts the tower on the centre peg.
 - **Labels and the six labellings.** The pegs the user *sees* are 1-indexed **labels**. A **labelling**
   assigns the labels 1,2,3 to the three physical pegs — there are **six** (every permutation of 1,2,3).
   The **default** labelling is `1,2,3` (label = physical position). Relabelling changes which label sits
@@ -85,10 +88,26 @@ not sufficient for an audience that does not know the puzzle.
 
 Each feature lists *what it does*, what the UI must let the user **see**/**do**, and **why**.
 
-### 4.1 Start a game with a chosen disk count
-- **Does:** begins a fresh game with N disks, all on the start peg, default labelling, empty move count.
-- **See:** the initial board. **Do:** choose N (a positive disk count).
-- **Why:** small N first is the whole method — you solve N, then relabel and reuse it for N+1.
+### 4.1 Start a game with a chosen disk count, start peg and goal peg
+- **Does:** begins a fresh game with N disks, all on the chosen **start peg**, won when all are on the
+  chosen **goal peg**, default labelling, empty move count. The start and goal default to **peg 1 and
+  peg 3**; any two **different** physical pegs may be chosen. A start equal to the goal is refused with
+  the reason "The start and goal pegs must be different pegs." (Python `presenter.start_goal_error`).
+  Relabelling (§4.3) is separate and unaffected. (Decided by William Emerison Six <billsix@gmail.com>,
+  2026-12-02.)
+- **See:** the initial board; a goal line naming both pegs ("Goal: move all 3 discs from peg 2 to peg 1",
+  Python `presenter.format_goal`). **Do:** choose N, and optionally the start and goal pegs, with 1 and 3
+  preselected. Text UIs take them on the disc-count prompt (`3` is the default game, `3 2 1` is three
+  discs from peg 2 to peg 1; `presenter.parse_new_game`); GUIs show two peg pickers beside the disc count
+  (a dialog, or New Game submenus).
+- **Recipes are only for peg 1 → peg 3.** A won game with another start or goal is congratulated and
+  counted, but offers **no save**: the save control is dimmed, the win message says "Recipes are saved
+  only from a game from peg 1 to peg 3 …" (`presenter.RECIPES_ONLY_ONE_TO_THREE`), and
+  `GameSession.save_recipe` refuses with that line. Saved recipes still **apply** in any game: relabel
+  first, which is the flexibility the choice exists to teach.
+- **Why:** small N first is the whole method — you solve N, then relabel and reuse it for N+1. A
+  different start and goal makes the student re-see a solved tower from another angle ("the point is to
+  make it so the student can gain some flexibility in their thinking").
 
 ### 4.2 Make a move
 - **Does:** moves the top disk from one labelled peg to another, if legal; increments the move count;
@@ -289,7 +308,7 @@ These are recommendations for *how* a category of UI presents the features above
 Audit any implementation or new UI against these rows. Mark each: **✓** (present), **partial**, **✗**
 (absent), or **n/a** (justified — e.g. a non-interactive educational script).
 
-1. Three pegs, N disks, correct start position.
+1. Three pegs, N disks, correct start position; New Game offers the start and goal pegs (1 and 3 preselected), refuses start == goal with a reason, and offers no recipe save outside 1 → 3 (§4.1).
 2. Legal-move rule enforced (never larger-on-smaller; never from empty).
 3. Win detection (all on the goal peg) + move count + optimal `2^N−1` shown.
 4. Make a move in the current labels; distinct rejection reasons (range / same peg / empty / larger-on-smaller).
