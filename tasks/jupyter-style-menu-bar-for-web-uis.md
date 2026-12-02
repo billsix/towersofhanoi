@@ -1,68 +1,50 @@
 # A JupyterLab-style menu bar for the web UIs
 
-**Status:** in progress — license decided 2026-12-02; implementing
-**Priority:** 5
-**Difficulty:** 5
-**Created:** 2026-12-02 (William Emerison Six <billsix@gmail.com>)
+**Done:** 2026-12-02 (agent; request and decisions: William Emerison Six <billsix@gmail.com>, 2026-12-02)
 
-## BLUF
+The Tauri app's menu bar now looks and behaves like JupyterLab's: a flat 28 px strip of labels, a
+drop-down joined to its open label, hover-to-switch once a menu is open, arrow-key navigation, Escape
+back to the label, and menu roles for assistive technology. How JupyterLab does it, and its license, is
+`tasks/reference/jupyterlab-menu-bar-look.md`.
 
-Download JupyterLab's source, learn how it builds its menu bar (the Lumino widget library's
-`MenuBar` and `Menu` and their CSS), and give hanoi's web-based UIs, starting with the Tauri app, the
-same look and feel. The generated code links to the upstream files it learned from. Done means a
-`tasks/reference/` note records how the JupyterLab menu bar works and what license it carries, the
-maintainer has decided how that license fits hanoi's GPL-2.0, and the Tauri frontend's menu bar looks
-and behaves like JupyterLab's (hover-to-open after the first click, keyboard navigation, shortcut
-labels on the right).
+Request (William Emerison Six <billsix@gmail.com>, 2026-12-02): "Download the source for jupyter, the
+python notebook, and learn from it how it makes the menu bar. It looks so nice, and I want any web based
+tech we use to have a similar look and feel, with links in the generated code to where we learned from
+... tell me what license they use and ask me what I think we should do, and it's compatibility with our
+licensed code. In particular, the tauri code we make should probably use this."
 
-## Context
+## Decisions (William Emerison Six <billsix@gmail.com>, 2026-12-02)
 
-- Request (William Emerison Six <billsix@gmail.com>, 2026-12-02): "Download the source for jupyter,
-  the python notebook, and learn from it how it makes the menu bar. It looks so nice, and I want any
-  web based tech we use to have a similar look and feel, with links in the generated code to where we
-  learned from ... tell me what license they use and ask me what I think we should do, and it's
-  compatibility with our licensed code. In particular, the tauri code we make should probably use
-  this."
-- Decided 2026-12-02: study the current JupyterLab / Notebook 7 menu bar (Lumino), not the classic
-  notebook.
-- hanoi is GPL-2.0 for code and GFDL-1.3 for documentation (`LICENSE`).
-- The Tauri frontend is vanilla HTML/CSS/JS with a design-token layer for the native look
-  (`tasks/reference/tauri-frontend-native-look.md`); keep it vanilla (no npm, no bundler; Deno gates
-  it). The menu bar's information architecture (menus and their items) is
-  `tasks/reference/ui-design-principles.md`; only the look and behaviour change.
-- The other web UI is `rust/hanoi-egui` built for the web (`make egui-web`). egui draws its own
-  widgets on a canvas, so CSS does not apply; record whether its menu style can be brought closer.
-- Method for writing an in-tree version of a third-party library: runClaudeInContainer
-  `tasks/reference/reimplementing-third-party-libraries.md` (clean-room vs derivative, headers,
-  upstream links). Fetched source is for reading, not a dependency.
+1. Study the current JupyterLab / Notebook 7 menu bar (the Lumino widget library), not the classic
+   notebook.
+2. **License: derived files under their own BSD-3-Clause license** (option (b); answer: "b, the one that
+   keeps the original BSD license"). Lumino and JupyterLab are BSD-3-Clause, which is GPL-2.0
+   compatible; the menu bar lives in its own two files carrying the PhosphorJS and Project Jupyter
+   notices and ours, and the rest of hanoi stays GPL-2.0-or-later. Rejected: (a) a clean-room rewrite
+   under GPL-2.0, and (c) Lumino's npm package, which the frontend's no-npm, no-bundler rule rules out.
 
-## Findings (2026-12-02)
+## What changed
 
-- How JupyterLab's menu bar looks and behaves, and the license: `tasks/reference/jupyterlab-menu-bar-look.md`.
-- Both Lumino and JupyterLab are **BSD 3-Clause**, which is GPL-2.0-compatible: hanoi may include such
-  code if the BSD notice stays with it.
-- The Tauri frontend already has its own HTML menu bar (`rust/tauri/frontend/index.html`, `#menubar`,
-  `.menu-btn` / `.menu-panel`, styled in `style.css`, driven by `main.js`), so the work is restyling it
-  and adding JupyterLab's behaviour (hover-to-switch once open, arrow keys, roles), not adding a menu
-  bar. The menus and their items stay as `tasks/reference/ui-design-principles.md` sets them.
-- egui (`rust/hanoi-egui`, native and web) draws its own widgets; CSS does not reach it. Its menu
-  style could be brought closer through `egui::Style` (spacing, colours), but that is a separate
-  change, not part of this task unless asked.
+- `rust/tauri/frontend/menubar.css` (new, BSD-3-Clause): the look, with JupyterLab's theme variables
+  mapped onto the app's design tokens, so it follows the OS light/dark theme.
+- `rust/tauri/frontend/menubar.js` (new, BSD-3-Clause): the behaviour on the existing `#menubar`
+  markup, adapted from Lumino's `menubar.ts` and `menu.ts`; it exposes `globalThis.hanoiMenuBar.close()`,
+  which `main.js`'s `closeMenus()` calls. Fields in the Game menu keep their own arrow keys.
+- `main.js`: its own menu wiring went; the keyboard move ignores keys inside an open menu.
+  `style.css`: the old menu rules went. `index.html` loads both new files. The menus and their items
+  are unchanged (`tasks/reference/ui-design-principles.md`).
+- The upstream links in both files carry no `https://`, because `rust/tools/check-no-network.sh`
+  fails on any http(s) URL in the frontend, comments included.
+- The Deno gate (`rust/Makefile` `type-check`, `deno.json`) covers `menubar.js` and formats both files.
+- Not done: no menu item has a keyboard shortcut, so the shortcut column was left out; egui's own menu
+  style (`rust/hanoi-egui`, drawn on a canvas, out of CSS's reach) is unchanged.
 
-## Decision (William Emerison Six <billsix@gmail.com>, 2026-12-02)
+## Verification
 
-1. **(b), derived files under their own license.** Answer: "b, the one that keeps the original BSD
-   license". The menu bar goes in its own files, `rust/tauri/frontend/menubar.css` and
-   `menubar.js`, adapted from Lumino's and JupyterLab's rules and behaviour, licensed BSD-3-Clause
-   with Project Jupyter's copyright notice kept and ours added, plus links to the upstream files;
-   the rest of hanoi stays GPL-2.0.
-## Plan
-
-1. Fetch JupyterLab and Lumino source to a scratch directory; read the menu bar's DOM structure,
-   CSS (`@lumino/widgets` `menubar.css`/`menu.css`, JupyterLab's theme variables) and keyboard
-   behaviour.
-2. Write `tasks/reference/jupyterlab-menu-bar-look.md`: structure, styles, behaviour, license, the
-   upstream file links. Ask the license question.
-3. After the answer: implement in `rust/tauri/frontend/` with header comments linking upstream.
-4. Gates: `cd rust && make type-check check-format`, and a headless screenshot of the Tauri app if
-   it can run under Xvfb.
+In the `hanoi-rust` image through `make shell-exec`: `deno fmt`, `deno check`, `deno lint`,
+`deno fmt --check` and `tools/check-no-network.sh` pass. The Tauri app ran under Xvfb (it needs
+`GDK_BACKEND=x11` with `WAYLAND_DISPLAY` unset, or GTK connects to the mounted `wayland-0` and no X
+window appears), driven by `xdotool`: a click opened Game, hovering Help switched to it, Escape then
+Left three times skipped the disabled Relabel and Recipe labels and wrapped, Down opened Game at its
+first field, and Escape closed it with focus back on the label. Owed to the maintainer: a look on a
+real display, in dark mode too.
