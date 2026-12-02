@@ -44,6 +44,10 @@
  * @property {string[]} board
  * @property {number[][]} towers
  * @property {number} num_disks
+ * @property {number} start_peg
+ * @property {number} goal_peg
+ * @property {string} goal
+ * @property {boolean} can_save
  * @property {number} moves
  * @property {number} min_moves
  * @property {[number, number, number]} labels
@@ -338,7 +342,9 @@ function drawBoard(s) {
  * @returns {Promise<void>}
  */
 async function maybeOfferSaveBeforeDiscard() {
-  if (!latest || !latest.won || wonViaApply || savedCurrent) {
+  if (
+    !latest || !latest.won || !latest.can_save || wonViaApply || savedCurrent
+  ) {
     return;
   }
   const num = latest.num_disks;
@@ -454,8 +460,9 @@ function render(s) {
    * @returns {void}
    */
   function renderRecipeMenu(s) {
+    // Only a won game from peg 1 to peg 3 can be saved (feature-spec §4.1).
     const save = `<button class="menu-item" data-act="save"${
-      s.won ? "" : " disabled"
+      s.won && s.can_save ? "" : " disabled"
     }>Save current solution</button><hr />`;
     const body = s.recipes.length === 0
       ? `<span class="menu-empty">(no saved recipes yet)</span>`
@@ -542,15 +549,16 @@ function render(s) {
   el("board").textContent = s.board.join("\n");
 
   // Tier-1 goal line (always visible).
-  el("status").textContent =
-    `Goal: move all ${s.num_disks} discs to peg 3    ` +
+  el("status").textContent = `${s.goal}    ` +
     `Moves: ${s.moves} / optimal ${s.min_moves}    Labelling: ${
       s.labels.join(" ")
     }`;
 
   let message = s.message || "";
   if (s.won && !message) {
-    message = `Solved in ${s.moves} moves — save it as a recipe to replay it.`;
+    message = s.can_save
+      ? `Solved in ${s.moves} moves — save it as a recipe to replay it.`
+      : `Solved in ${s.moves} moves.`;
   }
   el("message").textContent = message;
 
@@ -845,9 +853,34 @@ async function init() {
       /** @type {HTMLInputElement} */ (el("discs")).value,
       10,
     ) || 3;
+    const startPeg = parseInt(
+      /** @type {HTMLSelectElement} */ (el("start-peg")).value,
+      10,
+    );
+    const goalPeg = parseInt(
+      /** @type {HTMLSelectElement} */ (el("goal-peg")).value,
+      10,
+    );
+    if (startPeg === goalPeg) {
+      // Refused before any save offer; the backend gives the same reason.
+      render(
+        /** @type {Snapshot} */ (await invoke("new_game", {
+          discs,
+          startPeg,
+          goalPeg,
+        })),
+      );
+      return;
+    }
     closeMenus();
     await maybeOfferSaveBeforeDiscard();
-    render(/** @type {Snapshot} */ (await invoke("new_game", { discs })));
+    render(
+      /** @type {Snapshot} */ (await invoke("new_game", {
+        discs,
+        startPeg,
+        goalPeg,
+      })),
+    );
     wonViaApply = false;
     savedCurrent = false;
   });
@@ -856,9 +889,18 @@ async function init() {
   // "same size" is just the live num_disks), matching the wx front-ends.
   el("newgame-same").addEventListener("click", async () => {
     const discs = latest ? latest.num_disks : 3;
+    // Same pegs as the current game.
+    const startPeg = latest ? latest.start_peg + 1 : 1;
+    const goalPeg = latest ? latest.goal_peg + 1 : 3;
     closeMenus();
     await maybeOfferSaveBeforeDiscard();
-    render(/** @type {Snapshot} */ (await invoke("new_game", { discs })));
+    render(
+      /** @type {Snapshot} */ (await invoke("new_game", {
+        discs,
+        startPeg,
+        goalPeg,
+      })),
+    );
     wonViaApply = false;
     savedCurrent = false;
   });

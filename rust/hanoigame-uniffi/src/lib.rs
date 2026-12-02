@@ -419,6 +419,9 @@ impl Session {
                 moves,
                 optimal,
                 first_win,
+                // The Android engines offer only the default game until their
+                // own New Game takes a start and goal peg.
+                (self.game.start_peg, self.game.goal_peg) == (0, 2),
             ),
         }
     }

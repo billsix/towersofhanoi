@@ -75,10 +75,25 @@ non-default pair.
   Xvfb. Owed to the maintainer: a look at the wx New Game dialog and the GL submenus on a display (the
   smokes stub modals).
 
-**Next: the ports, each against the Python behaviour above** (feature-spec is the authority):
-1. Rust (`rust/`): `hanoigame` crate (model, session, presenter helpers, doctests), then `hanoi-cli`,
-   `hanoi` (TUI), `hanoi-gui` (wx; `ui/hanoi.xrc` is shared with Python and C++, but the Python dialog
-   is built in code), `rust/tauri/` and `rust/hanoi-egui/`.
+**Done 2026-12-02: Rust** (`rust/`), every check run in the `hanoi-rust` image through `make shell-exec`.
+- Crate: `HanoiGame::with_pegs` / `GameSession::with_pegs` (`new` stays peg 1 to peg 3), `PegChoiceError`,
+  `start_peg`/`goal_peg`/`can_save_recipe`, `save_recipe` refusing outside 1 → 3, `replay_default_moves`
+  taking the pegs; presenter `format_goal`, `start_goal_error`, `parse_new_game`, `NEW_GAME_PEG_HINT`,
+  `RECIPES_ONLY_ONE_TO_THREE`, and `format_win_celebration(..., recipe_allowed)`; doctests for each.
+- CLI and TUI: `N start goal` at the disc prompt (the TUI shows the reason in red); CLI tests for `1 2 1`
+  and `2 2 2`, a TUI render test for the hint and the reason.
+- wx (`hanoi-gui`): New Game is a dialog with a disc spinner and two peg choices; a refused pair shows its
+  reason and the dialog stays open. egui: Start peg / Goal peg rows in the New Game window (the other
+  role's peg dimmed). Tauri: two selects in the Game menu, `new_game(discs, startPeg, goalPeg)` refusing
+  a same-peg pair with the reason, and `goal`/`can_save`/`start_peg`/`goal_peg` in the snapshot.
+- UniFFI wrapper: compiles; it passes `recipe_allowed` from the game's pegs, but its New Game still
+  offers only the default game (the Android phase adds the choice).
+- Gates: `cargo check --workspace --all-targets` and `cargo test --workspace` pass (crate 30 tests + 37
+  doctests, CLI 23, TUI 5); egui and Tauri `cargo check --all-targets` pass; the Tauri Deno gate
+  (`deno check`/`lint`/`fmt --check` + `tools/check-no-network.sh`) passes; uniffi `cargo test` passes.
+  Owed to the maintainer: the wx dialog, the egui window and the Tauri menu on a display.
+
+**Next:**
 2. C++ (`cpp/`): the header-only engine in `src/` with its doctest cases, then the ImGui `main.cpp`
    (native and wasm) and `hanoiwx.cpp`.
 3. Android (`android/`): `engine-api`, `engine-kotlin`, the UniFFI wrapper `rust/hanoigame-uniffi/`

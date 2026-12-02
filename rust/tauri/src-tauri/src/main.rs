@@ -57,8 +57,11 @@ impl AppState {
         }
     }
 
-    fn new_game(&mut self, num_disks: u32) {
-        self.game = HanoiGame::new(num_disks);
+    /// Start a fresh game; `start_peg`/`goal_peg` are 0-indexed and must
+    /// differ (the `new_game` command checks them first).
+    fn new_game(&mut self, num_disks: u32, start_peg: usize, goal_peg: usize) {
+        self.game = HanoiGame::with_pegs(num_disks, start_peg, goal_peg)
+            .expect("the new_game command only passes a valid peg pair");
         self.labelling = Labelling::OneTwoThree;
         self.recorder = Recorder::new();
         self.review = None;
@@ -67,10 +70,13 @@ impl AppState {
     /// The game the board shows: the state after the reviewed move, or the live game.
     fn shown(&self) -> HanoiGame {
         match self.review {
-            Some(count) => {
-                replay_default_moves(self.game.num_disks, &self.recorder.default_moves[..count])
-                    .expect("the recorder only holds moves that were legal when made")
-            }
+            Some(count) => replay_default_moves(
+                self.game.num_disks,
+                self.game.start_peg,
+                self.game.goal_peg,
+                &self.recorder.default_moves[..count],
+            )
+            .expect("the recorder only holds moves that were legal when made"),
             None => self.game.clone(),
         }
     }
@@ -155,6 +161,10 @@ impl AppState {
             board: presenter::render(&shown, self.labelling),
             towers: shown.towers.clone(),
             num_disks,
+            start_peg: self.game.start_peg,
+            goal_peg: self.game.goal_peg,
+            goal: presenter::format_goal(num_disks, self.game.start_peg, self.game.goal_peg),
+            can_save: (self.game.start_peg, self.game.goal_peg) == (0, 2),
             moves: self.game.current_moves,
             min_moves: (1u64 << num_disks) - 1,
             labels,
@@ -236,6 +246,14 @@ struct Snapshot {
     /// above is the same state rendered as monospace lines).
     towers: [Vec<u32>; 3],
     num_disks: u32,
+    /// The 0-indexed start and goal pegs of the live game (feature-spec §4.1).
+    start_peg: usize,
+    goal_peg: usize,
+    /// The Tier-1 goal line naming both pegs (`presenter::format_goal`).
+    goal: String,
+    /// Whether this game's solution may be saved: only a game from peg 1 to
+    /// peg 3.
+    can_save: bool,
     moves: u32,
     min_moves: u64,
     /// The active peg labels (1-indexed) at physical pegs 0, 1, 2.
@@ -294,10 +312,25 @@ fn snapshot(state: State<'_, Mutex<AppState>>) -> Snapshot {
     state.lock().unwrap().snapshot(String::new())
 }
 
+/// Start a new game with `discs` discs from peg `start_peg` to peg `goal_peg`
+/// (1-indexed, as the player chose them). A refused pair leaves the game as it
+/// was and returns the reason as the snapshot's message.
 #[tauri::command]
-fn new_game(state: State<'_, Mutex<AppState>>, discs: u32) -> Snapshot {
+fn new_game(
+    state: State<'_, Mutex<AppState>>,
+    discs: u32,
+    start_peg: u32,
+    goal_peg: u32,
+) -> Snapshot {
     let mut st: std::sync::MutexGuard<'_, AppState> = state.lock().unwrap();
-    st.new_game(discs.clamp(1, MAX_DISKS));
+    if let Some(reason) = presenter::start_goal_error(start_peg, goal_peg) {
+        return st.snapshot(reason.to_string());
+    }
+    st.new_game(
+        discs.clamp(1, MAX_DISKS),
+        start_peg as usize - 1,
+        goal_peg as usize - 1,
+    );
     st.snapshot(String::new())
 }
 
@@ -350,8 +383,13 @@ fn review_back(state: State<'_, Mutex<AppState>>) -> Snapshot {
 fn continue_from_review(state: State<'_, Mutex<AppState>>) -> Snapshot {
     let mut st: std::sync::MutexGuard<'_, AppState> = state.lock().unwrap();
     if let Some(count) = st.review.take() {
-        st.game = replay_default_moves(st.game.num_disks, &st.recorder.default_moves[..count])
-            .expect("the recorder only holds moves that were legal when made");
+        st.game = replay_default_moves(
+            st.game.num_disks,
+            st.game.start_peg,
+            st.game.goal_peg,
+            &st.recorder.default_moves[..count],
+        )
+        .expect("the recorder only holds moves that were legal when made");
         st.recorder.truncate(count);
     }
     st.snapshot(String::new())
@@ -405,6 +443,7 @@ fn win_celebration(state: State<'_, Mutex<AppState>>, first_win: bool) -> Vec<St
         u64::from(st.game.current_moves),
         (1u64 << num_disks) - 1,
         first_win,
+        (st.game.start_peg, st.game.goal_peg) == (0, 2),
     )
 }
 
