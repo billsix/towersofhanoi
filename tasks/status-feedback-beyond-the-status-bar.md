@@ -56,4 +56,12 @@ graphical UI shows those messages in it.
     variable and passes. The check script unsets `WAYLAND_DISPLAY XDG_SESSION_TYPE`. Setting
     `PYGLFW_LIBRARY` (as `make gl` does) breaks `gl_smoke.py` under Xvfb ("no valid context"); its
     documented recipe sets none.
-- Next: Rust (wx, egui, Tauri), C++ (wx, ImGui), Android.
+- 2026-12-02, Rust: wxDragon's `GuiState::set_feedback(text, refused)` writes the XRC `feedback` label
+  (it restores the label's own colour after a refusal, since wxDragon has no null colour), and the status
+  bar went to two fields. egui draws a bold 17-point line right under the board painter, a refusal in
+  `visuals().error_fg_color` while `status == refused_status`; its bottom status panel went. Tauri's
+  Snapshot gained `refused` (set by a refused move or a refused New Game peg pair); the existing `#message`
+  under the canvas became the feedback line (bold, larger, `.refused` in a new `--error` token, light and
+  dark). Gates (`hanoi-rust` image, `make shell-exec`): fmt, workspace check and test (crate 30 + 37
+  doctests, CLI 23, TUI 5), egui and Tauri check, the no-network check and Deno.
+- Next: C++ (wx, ImGui), Android.

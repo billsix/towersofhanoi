@@ -176,6 +176,7 @@ impl AppState {
             recipes,
             history,
             message,
+            refused: false,
             apply: None,
         }
     }
@@ -276,6 +277,9 @@ struct Snapshot {
     /// history; `[from_peg, to_peg]` pairs as the recorder recorded them).
     history: Vec<[u32; 2]>,
     message: String,
+    /// Whether `message` is a refusal, shown in the error colour on the feedback line
+    /// (ui-design-principles ruling 8).
+    refused: bool,
     /// Populated only by `apply_recipe`: the three-panel rebinding view
     /// (feature-spec.md §4.8). `None` for every other command.
     apply: Option<ApplyView>,
@@ -324,7 +328,9 @@ fn new_game(
 ) -> Snapshot {
     let mut st: std::sync::MutexGuard<'_, AppState> = state.lock().unwrap();
     if let Some(reason) = presenter::start_goal_error(start_peg, goal_peg) {
-        return st.snapshot(reason.to_string());
+        let mut snap: Snapshot = st.snapshot(reason.to_string());
+        snap.refused = true;
+        return snap;
     }
     st.new_game(
         discs.clamp(1, MAX_DISKS),
@@ -341,12 +347,15 @@ fn do_move(state: State<'_, Mutex<AppState>>, from: u32, to: u32) -> Snapshot {
         from_label: from,
         to_label: to,
     });
+    let refused: bool = !result.lines.is_empty();
     let message: String = result
         .lines
         .first()
         .cloned()
         .unwrap_or_else(|| format!("Moved {from} \u{2192} {to}."));
-    st.snapshot(message)
+    let mut snap: Snapshot = st.snapshot(message);
+    snap.refused = refused;
+    snap
 }
 
 /// Review the board as it was after the first `count` moves; the last move is

@@ -87,6 +87,9 @@ struct HanoiApp {
     labelling: Labelling,
     recorder: Recorder,
     status: String,
+    /// The last refusal's text: the feedback line is drawn in the error colour
+    /// while it still shows it (ui-design-principles ruling 8).
+    refused_status: String,
     /// Tier-2 latch: relabel + recipes stay dimmed until the first win, then unlock.
     won_once: bool,
     /// The win-celebration lines to show in a modal window (None = no dialog);
@@ -155,6 +158,7 @@ impl HanoiApp {
             labelling: Labelling::OneTwoThree,
             recorder: Recorder::new(),
             status: String::new(),
+            refused_status: String::new(),
             won_once: false,
             win_dialog: None,
             won_via_apply: false,
@@ -301,6 +305,7 @@ impl HanoiApp {
         });
         if let Some(line) = result.lines.first() {
             self.status = line.clone();
+            self.refused_status = line.clone();
         } else {
             self.status = format!("Moved {from_label} -> {to_label}.");
             if relabelled {
@@ -790,10 +795,6 @@ impl eframe::App for HanoiApp {
             });
         });
 
-        egui::TopBottomPanel::bottom("status").show(ctx, |ui| {
-            ui.label(&self.status);
-        });
-
         // Tier-1: the move history is always visible (the running count against the
         // optimal 2^N-1, then the numbered default-label tally).
         egui::SidePanel::right("history").show(ctx, |ui| {
@@ -870,6 +871,23 @@ impl eframe::App for HanoiApp {
             let geom: BoardGeom = self.board_geometry(response.rect);
             self.handle_board_drag(&response, &geom);
             self.paint_board(&painter, response.rect, &geom);
+
+            // The feedback line: the last action's result, larger and bold, right
+            // under the board, a refusal in the error colour; a space keeps its
+            // height while empty (ui-design-principles ruling 8).
+            let refused: bool = !self.status.is_empty() && self.status == self.refused_status;
+            let feedback: egui::RichText = egui::RichText::new(if self.status.is_empty() {
+                " "
+            } else {
+                &self.status
+            })
+            .strong()
+            .size(17.0);
+            ui.label(if refused {
+                feedback.color(ui.visuals().error_fg_color)
+            } else {
+                feedback
+            });
 
             ui.separator();
 

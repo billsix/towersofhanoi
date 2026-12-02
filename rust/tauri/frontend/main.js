@@ -59,6 +59,7 @@
  * @property {RecipeInfo[]} recipes
  * @property {[number, number][]} history
  * @property {string} message
+ * @property {boolean} refused
  * @property {ApplyView|null} apply
  */
 
@@ -560,7 +561,10 @@ function render(s) {
       ? `Solved in ${s.moves} moves — save it as a recipe to replay it.`
       : `Solved in ${s.moves} moves.`;
   }
+  // The feedback line under the board (ui-design-principles ruling 8): a refusal
+  // in the error colour; the element keeps its height while empty.
   el("message").textContent = message;
+  el("message").classList.toggle("refused", s.refused);
 
   el("rebinding").textContent = s.rebinding.length
     ? "Rebinding: " +
