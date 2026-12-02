@@ -2,7 +2,7 @@
 
 Notes from reading JupyterLab's and Lumino's source, for giving hanoi's web UIs (first the Tauri app's
 `rust/tauri/frontend/`) the same menu bar. States what upstream does as of the commits below; the
-task that uses it is `tasks/jupyter-style-menu-bar-for-web-uis.md`.
+task that used it is `tasks/archive/2026/12/02/jupyter-style-menu-bar-for-web-uis.md`.
 
 **Sources read (2026-12-02):**
 - Lumino (the widget library under JupyterLab), https://github.com/jupyterlab/lumino at `6586ee6a`
@@ -57,4 +57,7 @@ form), and do not use the contributors' names to endorse a derived product.
 
 BSD 3-Clause is compatible with the GPL, version 2 included (the FSF lists the Modified BSD license as
 GPL-compatible): a GPL-2.0 program may contain BSD-3-Clause code, as long as that code's notice is kept.
-hanoi's code is GPL-2.0 (`LICENSE`). What the project decided to do with this is recorded in the task.
+hanoi's code is GPL-2.0 (`LICENSE`). The project chose to keep the BSD license on the derived code
+(William Emerison Six <billsix@gmail.com>, 2026-12-02): the Tauri app's menu bar is
+`rust/tauri/frontend/menubar.css` and `menubar.js`, both BSD-3-Clause with the upstream notices; record:
+`tasks/archive/2026/12/02/jupyter-style-menu-bar-for-web-uis.md`.

@@ -131,8 +131,8 @@ type-check: image ## Type-check the Tauri frontend JS via Deno (check/lint/fmt; 
 		-c 'cd $(REPO_MOUNT) && s=0; \
 		    bash tools/check-no-network.sh || s=1; \
 		    cd tauri/frontend; \
-		    deno check --check-js --no-lock main.js || s=1; \
-		    deno lint main.js || s=1; \
+		    deno check --check-js --no-lock main.js menubar.js || s=1; \
+		    deno lint main.js menubar.js || s=1; \
 		    deno fmt --check || s=1; \
 		    exit $$s'
 

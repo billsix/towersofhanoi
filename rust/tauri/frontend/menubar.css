@@ -1,0 +1,172 @@
+/* Copyright (c) 2014-2017, PhosphorJS Contributors
+   Copyright (c) Jupyter Development Team (Project Jupyter Contributors)
+   Copyright (c) 2026 William Emerison Six
+   SPDX-License-Identifier: BSD-3-Clause
+
+   Redistribution and use in source and binary forms, with or without
+   modification, are permitted provided that the following conditions are met:
+
+   1. Redistributions of source code must retain the above copyright notice,
+      this list of conditions and the following disclaimer.
+   2. Redistributions in binary form must reproduce the above copyright notice,
+      this list of conditions and the following disclaimer in the documentation
+      and/or other materials provided with the distribution.
+   3. Neither the name of the copyright holder nor the names of its
+      contributors may be used to endorse or promote products derived from
+      this software without specific prior written permission.
+
+   THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+   AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+   IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+   ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
+   LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+   CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+   SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+   INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+   CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+   ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+   POSSIBILITY OF SUCH DAMAGE.
+
+   The menu bar's look, adapted from JupyterLab's menu bar. This file is
+   BSD-3-Clause like its sources; the rest of hanoi is GPL-2.0-or-later. The
+   JupyterLab theme variables map onto this app's design tokens (style.css):
+   --jp-layout-color0/1 -> --surface, --jp-layout-color2 -> --control-bg-hover,
+   --jp-border-color1 -> --border, --jp-ui-font-color3 -> --fg-subtle.
+
+   Learned from (links carry no scheme because tools/check-no-network.sh flags
+   any http(s) URL in the frontend):
+   - github.com/jupyterlab/jupyterlab/blob/47d99998/packages/application/style/menus.css
+   - github.com/jupyterlab/jupyterlab/blob/47d99998/packages/theme-light-extension/style/variables.css
+   - github.com/jupyterlab/lumino/blob/6586ee6a/packages/widgets/style/menubar.css
+   - github.com/jupyterlab/lumino/blob/6586ee6a/packages/widgets/style/menu.css
+   Notes: tasks/reference/jupyterlab-menu-bar-look.md */
+
+/* The bar: a thin flat strip of text labels (28px, 13px UI font). */
+.menubar {
+  display: flex;
+  height: 28px;
+  margin-bottom: 0.75rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.menu {
+  position: relative;
+}
+
+/* A label: 8px side padding; transparent side and top borders, so the open
+   state adds borders without moving the text. */
+.menu-btn {
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  line-height: 27px;
+}
+.menu-btn:hover:not(:disabled) {
+  background: var(--control-bg-hover);
+}
+.menu-btn:active:not(:disabled) {
+  filter: none;
+}
+.menu-btn:disabled {
+  opacity: 1;
+  color: var(--fg-subtle);
+}
+.menu-btn:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
+/* The open label takes the menu's background, side borders and shadow, and
+   sits above the menu, so label and menu read as one tab. */
+.menu.open > .menu-btn {
+  position: relative;
+  z-index: 11;
+  background: var(--surface);
+  border-left-color: var(--border);
+  border-right-color: var(--border);
+  box-shadow: var(--shadow);
+  clip-path: inset(-20px -20px 0 -20px);
+}
+
+/* The menu: 4px vertical padding, square corners, the same shadow. */
+.menu-panel {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 10;
+  min-width: 13rem;
+  padding: 4px 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.menu.open > .menu-panel {
+  display: block;
+}
+
+/* Items: 24px tall, shaded when hovered or focused, greyed when disabled. */
+.menu-panel .menu-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 24px;
+  padding: 0 24px 0 12px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+}
+.menu-panel .menu-item:hover:not(:disabled),
+.menu-panel .menu-item:focus-visible {
+  background: var(--control-bg-hover);
+  outline: none;
+}
+.menu-panel .menu-item:disabled {
+  opacity: 1;
+  color: var(--fg-subtle);
+}
+.menu-panel hr {
+  margin: 4px 0;
+  border: none;
+  border-top: 1px solid var(--border);
+}
+
+/* Rows hanoi adds to the Game and Recipe menus (fields, notes, recipe rows),
+   aligned with the item text. */
+.menu-panel label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 24px;
+  padding: 2px 12px;
+}
+.menu-empty {
+  display: block;
+  padding: 2px 12px;
+  color: var(--fg-subtle);
+}
+.recipe-row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0 12px;
+}
+.recipe-row span {
+  flex: 1;
+}
+.recipe-row .menu-item {
+  width: auto;
+  padding: 0 8px;
+}

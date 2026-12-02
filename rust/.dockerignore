@@ -6,6 +6,10 @@ target/
 .container-cargo/
 tauri/src-tauri/target/
 tauri/.container-target/
+# The egui app is its own workspace with its own target dir (EGUI_SETUP in the Makefile) and
+# trunk's web output; both are runtime build products, gigabytes of them, never needed in the image.
+hanoi-egui/.container-target/
+hanoi-egui/dist/
 *.tar
 entrypoint/dotfiles/.emacs.d/elpa/
 entrypoint/dotfiles/.emacs.d/eln-cache/

@@ -593,11 +593,12 @@ function render(s) {
   renderApplyView(s.apply);
 }
 
-/** Close every open menu-bar dropdown. @returns {void} */
+/**
+ * Close the open menu-bar dropdown (the menu bar is menubar.js, loaded first).
+ * @returns {void}
+ */
 function closeMenus() {
-  document.querySelectorAll(".menu.open").forEach((m) =>
-    m.classList.remove("open")
-  );
+  /** @type {any} */ (globalThis).hanoiMenuBar.close();
 }
 
 /**
@@ -732,33 +733,6 @@ async function init() {
     });
   }
 
-  /**
-   * Wire the menu bar: a click on an (enabled) menu button toggles its dropdown and
-   * closes the others; a click anywhere else closes them; clicks inside a panel stay
-   * open unless an action closes the menu explicitly.
-   * @returns {void}
-   */
-  function initMenuBar() {
-    document.querySelectorAll(".menu-btn").forEach((b) =>
-      b.addEventListener("click", (e) => {
-        const btn = /** @type {HTMLButtonElement} */ (e.currentTarget);
-        if (btn.disabled) return;
-        const menu = /** @type {HTMLElement} */ (btn.parentElement);
-        const willOpen = !menu.classList.contains("open");
-        closeMenus();
-        if (willOpen) menu.classList.add("open");
-        e.stopPropagation();
-      })
-    );
-    // Clicks inside a panel do not bubble to the document closer; actions close
-    // the menu themselves.
-    document.querySelectorAll(".menu-panel").forEach((p) =>
-      p.addEventListener("click", (e) => e.stopPropagation())
-    );
-    document.addEventListener("click", closeMenus);
-  }
-
-  initMenuBar();
   initBoardDrag();
 
   refreshBoardTheme();
@@ -772,11 +746,13 @@ async function init() {
   );
 
   // The keyboard move (ui-design-principles ruling 7): type the from-peg
-  // number, then the to-peg number; Esc cancels. Keys typed into a field or
-  // while a dialog is open are left alone.
+  // number, then the to-peg number; Esc cancels. Keys typed into a field, inside
+  // an open menu, or while a dialog is open are left alone.
   document.addEventListener("keydown", async (e) => {
     const target = /** @type {HTMLElement} */ (e.target);
-    if (target.closest("input, textarea, dialog") || !latest) return;
+    if (target.closest("input, textarea, dialog, .menu-panel") || !latest) {
+      return;
+    }
     if (e.key === "Escape") {
       pendingFrom = null;
       showMoveHint();
