@@ -20,7 +20,10 @@ use std::io::{BufRead, IsTerminal, Write};
 
 use hanoigame::commands::{completions, parse, Command};
 use hanoigame::engine::{DispatchResult, GameSession};
-use hanoigame::presenter::{default_recipe_name, format_win_celebration, render_with_legend};
+use hanoigame::presenter::{
+    default_recipe_name, format_goal, format_win_celebration, parse_new_game, render_with_legend,
+    NEW_GAME_PEG_HINT,
+};
 use hanoigame::recipe::RecipeRegistry;
 
 const MAX_DISKS: u32 = 10;
@@ -123,7 +126,8 @@ impl rustyline::Helper for HanoiHelper {}
 /// §3.5 / §6.1): the goal, the one rule, and -- stated in text, not enforced --
 /// that relabel/save are the post-win "reuse a solved stack" tools.
 const HOWTO: &str = "\
-How to play — move the whole stack of discs onto peg 3.
+How to play — move the whole stack of discs onto the goal peg (peg 3 unless
+you chose another when the game started).
   * Move one disc at a time (the top disc of a peg): '1 -> 3' (or '1 3', '13').
   * Never place a larger disc on a smaller one.
 Type 'history' for your moves so far, 'help' for every command.
@@ -135,24 +139,25 @@ tools -- most useful once you have won your first game.";
 fn print_board<W: Write>(session: &GameSession, output: &mut W) {
     let _ = writeln!(
         output,
-        "Goal: move all {} discs to peg 3",
-        session.num_disks()
+        "{}",
+        format_goal(session.num_disks(), session.start_peg(), session.goal_peg())
     );
     for line in render_with_legend(&session.game, session.labelling) {
         let _ = writeln!(output, "{line}");
     }
 }
 
-/// Prompt repeatedly for a disc count until a valid one is given; `None` on
-/// EOF or quit.
+/// Prompt until a valid disc count, optionally followed by a start and a goal
+/// peg (`3 2 1`), is given. Returns `(discs, start_peg, goal_peg)` with the
+/// pegs 0-indexed (a bare count is peg 1 to peg 3); `None` on EOF or quit.
 fn prompt_disc_count<W: Write>(
     reader: &mut dyn LineReader,
     names: &[String],
     output: &mut W,
-) -> Option<u32> {
+) -> Option<(u32, usize, usize)> {
     loop {
         let line: String = reader.read(
-            &format!("How many discs? (1-{MAX_DISKS}, or 'quit'): "),
+            &format!("How many discs? (1-{MAX_DISKS}; {NEW_GAME_PEG_HINT}; or 'quit'): "),
             output,
             names,
         )?;
@@ -160,12 +165,12 @@ fn prompt_disc_count<W: Write>(
         if matches!(s.as_str(), "quit" | "q" | "exit") {
             return None;
         }
-        if let Ok(n) = s.parse::<u32>() {
-            if (1..=MAX_DISKS).contains(&n) {
-                return Some(n);
+        match parse_new_game(&s, MAX_DISKS) {
+            Ok(choice) => return Some(choice),
+            Err(reason) => {
+                let _ = writeln!(output, "{reason}");
             }
         }
-        let _ = writeln!(output, "Please enter a number from 1 to {MAX_DISKS}.");
     }
 }
 
@@ -173,7 +178,7 @@ fn prompt_disc_count<W: Write>(
 fn play_game<W: Write>(
     reader: &mut dyn LineReader,
     registry: &mut RecipeRegistry,
-    n: u32,
+    (n, start_peg, goal_peg): (u32, usize, usize),
     first_win: bool,
     output: &mut W,
 ) -> Option<bool> {
@@ -204,7 +209,8 @@ fn play_game<W: Write>(
         let _ = writeln!(output, "{}", session.save_recipe(name));
     }
 
-    let mut session: GameSession<'_> = GameSession::new(n, registry);
+    let mut session: GameSession<'_> = GameSession::with_pegs(n, registry, start_peg, goal_peg)
+        .expect("parse_new_game only returns a valid peg pair");
 
     while !session.is_won() {
         let _ = writeln!(output);
@@ -235,11 +241,14 @@ fn play_game<W: Write>(
         u64::from(session.current_moves()),
         session.min_moves(),
         first_win,
+        session.can_save_recipe(),
     ) {
         let _ = writeln!(output, "{line}");
     }
 
-    prompt_save(reader, &mut session, output);
+    if session.can_save_recipe() {
+        prompt_save(reader, &mut session, output);
+    }
 
     let names: Vec<String> = session.registry.names();
     Some(match reader.read("\nPlay again? (y/n): ", output, &names) {
@@ -257,11 +266,11 @@ fn game_loop<W: Write>(reader: &mut dyn LineReader, output: &mut W) -> i32 {
     let mut won_before: bool = false;
     loop {
         let names: Vec<String> = registry.names();
-        let Some(n) = prompt_disc_count(reader, &names, output) else {
+        let Some(choice) = prompt_disc_count(reader, &names, output) else {
             let _ = writeln!(output, "Bye.");
             return 0;
         };
-        match play_game(reader, &mut registry, n, !won_before, output) {
+        match play_game(reader, &mut registry, choice, !won_before, output) {
             None => {
                 let _ = writeln!(output, "Bye.");
                 return 0;
@@ -397,6 +406,23 @@ mod tests {
     }
 
     #[test]
+    fn disc_prompt_takes_a_start_and_goal_peg() {
+        // One disc from peg 2 (the centre) to peg 1: the tower stands on peg 2,
+        // one move wins, and no recipe save is offered outside peg 1 -> peg 3.
+        let out = drive(&script(&["1 2 1", "2 1", "n"]));
+        assert!(out.contains("Goal: move the disc from peg 2 to peg 1"));
+        assert!(out.contains("Congratulations — you solved it in 1 move!"));
+        assert!(out.contains(hanoigame::presenter::RECIPES_ONLY_ONE_TO_THREE));
+        assert!(!out.contains("Save this solution"));
+    }
+
+    #[test]
+    fn same_start_and_goal_peg_is_refused() {
+        let out = drive(&script(&["2 2 2", "quit"]));
+        assert!(out.contains("The start and goal pegs must be different pegs."));
+    }
+
+    #[test]
     fn save_only_works_after_winning() {
         let out = drive(&script(&["3", "save mid-game", "quit"]));
         assert!(out.contains("Save only works after winning"));
@@ -481,7 +507,7 @@ mod tests {
         let out = drive(&script(&["3", "quit"]));
         assert!(out.contains("How to play"));
         assert!(out.contains("Never place a larger disc on a smaller one."));
-        assert!(out.contains("Goal: move all 3 discs to peg 3"));
+        assert!(out.contains("Goal: move all 3 discs from peg 1 to peg 3"));
     }
 
     #[test]

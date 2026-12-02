@@ -369,22 +369,30 @@ pub fn default_recipe_name(num_disks: usize) -> String {
 /// the shared wording, mirroring the Python oracle's `format_win_celebration`
 /// string-for-string (the per-UI tests assert the exact lines).
 ///
+/// `recipe_allowed` is false for a game that is not from peg 1 to peg 3: the
+/// recipe teaching is replaced by [`RECIPES_ONLY_ONE_TO_THREE`], and the UI
+/// offers no save.
+///
 /// # Examples
 /// ```
 /// use hanoigame::presenter::format_win_celebration;
-/// let first: Vec<String> = format_win_celebration(3, 7, 7, true);
+/// let first: Vec<String> = format_win_celebration(3, 7, 7, true, true);
 /// assert_eq!(first[0], "Congratulations — you solved it in 7 moves!");
 /// assert_eq!(first[1], "Optimal — the fewest possible for 3 discs.");
 /// assert_eq!(first.len(), 5); // 2 result lines + 3 first-win teaching lines
-/// let later: Vec<String> = format_win_celebration(3, 9, 7, false);
+/// let later: Vec<String> = format_win_celebration(3, 9, 7, false, true);
 /// assert_eq!(later.len(), 2);
 /// assert_eq!(later[1], "That is 2 more than the optimal 7 for 3 discs.");
+/// let elsewhere: Vec<String> = format_win_celebration(3, 7, 7, true, false);
+/// assert_eq!(elsewhere.len(), 3);
+/// assert_eq!(elsewhere[2], hanoigame::presenter::RECIPES_ONLY_ONE_TO_THREE);
 /// ```
 pub fn format_win_celebration(
     num_disks: usize,
     moves: u64,
     min_moves: u64,
     first_win: bool,
+    recipe_allowed: bool,
 ) -> Vec<String> {
     let mut lines: Vec<String> = vec![format!(
         "Congratulations — you solved it in {moves} {noun}!",
@@ -400,7 +408,9 @@ pub fn format_win_celebration(
             extra = moves - min_moves
         ));
     }
-    if first_win {
+    if !recipe_allowed {
+        lines.push(RECIPES_ONLY_ONE_TO_THREE.to_string());
+    } else if first_win {
         lines.push(
             "You can save this solution as a recipe and replay it on a new game —".to_string(),
         );
@@ -408,6 +418,105 @@ pub fn format_win_celebration(
         lines.push("That is the method: \"solve small, relabel, replay\".".to_string());
     }
     lines
+}
+
+// --- Start and goal pegs (feature-spec §4.1) ---------------------------------
+
+/// Shown instead of a save offer when a game is not from peg 1 to peg 3, and
+/// returned by [`crate::GameSession::save_recipe`] in such a game.
+pub const RECIPES_ONLY_ONE_TO_THREE: &str = "Recipes are saved only from a game from peg 1 to \
+     peg 3; start a new game with the default pegs to save a solution.";
+
+/// The New Game prompt's hint for the text UIs.
+pub const NEW_GAME_PEG_HINT: &str =
+    "add a start and goal peg, like '3 2 1', to change them from 1 and 3";
+
+/// The Tier-1 goal line, naming the game's start and goal pegs (0-indexed in,
+/// 1-indexed in the line, as the user sees them).
+///
+/// # Examples
+/// ```
+/// use hanoigame::presenter::format_goal;
+/// assert_eq!(format_goal(3, 0, 2), "Goal: move all 3 discs from peg 1 to peg 3");
+/// assert_eq!(format_goal(1, 1, 0), "Goal: move the disc from peg 2 to peg 1");
+/// ```
+pub fn format_goal(num_disks: u32, start_peg: usize, goal_peg: usize) -> String {
+    let (start, goal): (usize, usize) = (start_peg + 1, goal_peg + 1);
+    if num_disks == 1 {
+        format!("Goal: move the disc from peg {start} to peg {goal}")
+    } else {
+        format!("Goal: move all {num_disks} discs from peg {start} to peg {goal}")
+    }
+}
+
+/// Why a New Game start/goal choice (1-indexed, as typed) is refused, or
+/// `None` for a valid pair.
+///
+/// # Examples
+/// ```
+/// use hanoigame::presenter::start_goal_error;
+/// assert_eq!(start_goal_error(2, 1), None);
+/// assert_eq!(
+///     start_goal_error(2, 2),
+///     Some("The start and goal pegs must be different pegs.")
+/// );
+/// assert_eq!(start_goal_error(0, 3), Some("Pegs are numbered 1, 2 and 3."));
+/// ```
+pub fn start_goal_error(start_label: u32, goal_label: u32) -> Option<&'static str> {
+    if !(1..=3).contains(&start_label) || !(1..=3).contains(&goal_label) {
+        Some("Pegs are numbered 1, 2 and 3.")
+    } else if start_label == goal_label {
+        Some("The start and goal pegs must be different pegs.")
+    } else {
+        None
+    }
+}
+
+/// Read a text UI's New Game answer: a disc count, optionally a start and a
+/// goal peg. A bare count is the default game, from peg 1 to peg 3; `"3 2 1"`
+/// is three discs from peg 2 to peg 1. Returns `(discs, start_peg, goal_peg)`
+/// with the pegs 0-indexed, or a one-line reason (the caller handles `quit`).
+///
+/// # Examples
+/// ```
+/// use hanoigame::presenter::parse_new_game;
+/// assert_eq!(parse_new_game("3", 8), Ok((3, 0, 2)));
+/// assert_eq!(parse_new_game(" 4 2 1 ", 8), Ok((4, 1, 0)));
+/// assert_eq!(
+///     parse_new_game("3 1 1", 8),
+///     Err("The start and goal pegs must be different pegs.".to_string())
+/// );
+/// assert_eq!(parse_new_game("9", 8), Err("Please enter a number from 1 to 8.".to_string()));
+/// ```
+pub fn parse_new_game(text: &str, max_disks: u32) -> Result<(u32, usize, usize), String> {
+    let range: String = format!("Please enter a number from 1 to {max_disks}.");
+    let words: Vec<&str> = text.split_whitespace().collect();
+    let all_digits: bool = words
+        .iter()
+        .all(|word| !word.is_empty() && word.bytes().all(|b| b.is_ascii_digit()));
+    if !matches!(words.len(), 1 | 3) || !all_digits {
+        return Err(range);
+    }
+    // Digits only, so a parse fails only on overflow: treat that as out of range.
+    let numbers: Vec<u32> = words
+        .iter()
+        .map(|word| word.parse().unwrap_or(u32::MAX))
+        .collect();
+    let (start_label, goal_label): (u32, u32) = match numbers[..] {
+        [_, start, goal] => (start, goal),
+        _ => (1, 3),
+    };
+    if let Some(reason) = start_goal_error(start_label, goal_label) {
+        return Err(reason.to_string());
+    }
+    if !(1..=max_disks).contains(&numbers[0]) {
+        return Err(range);
+    }
+    Ok((
+        numbers[0],
+        start_label as usize - 1,
+        goal_label as usize - 1,
+    ))
 }
 
 // --- Move translation through the current labelling -------------------------

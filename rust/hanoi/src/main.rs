@@ -26,7 +26,10 @@ use ratatui::{
 
 use hanoigame::commands::{parse, Command};
 use hanoigame::engine::{DispatchResult, GameSession};
-use hanoigame::presenter::{self, change_labels_on_pegs, peg_color, Labelling};
+use hanoigame::presenter::{
+    self, change_labels_on_pegs, format_goal, parse_new_game, peg_color, Labelling,
+    NEW_GAME_PEG_HINT,
+};
 use hanoigame::recipe::RecipeRegistry;
 
 const MAX_DISKS: u32 = 10;
@@ -42,7 +45,7 @@ const DEFAULT_HINT: [&str; 2] = [
 /// §3.5 / §6.1): the goal, the one rule, and the new-learner pointers. A few
 /// lines so it fits `MSG_AREA_LINES`; the first move replaces it.
 const HOWTO_LINES: [&str; 3] = [
-    "How to play: move the whole stack onto peg 3, one disc at a time",
+    "How to play: move the whole stack onto the goal peg, one disc at a time",
     "(the top disc of a peg); never put a larger disc on a smaller one.",
     "Type a move ('1 3'), 'history' for your moves, 'help' for all commands.",
 ];
@@ -171,9 +174,8 @@ fn draw_play(
         let b: usize = change_labels_on_pegs(session.labelling, 1) + 1;
         let c: usize = change_labels_on_pegs(session.labelling, 2) + 1;
         format!(
-            " Goal: move all {} discs to peg 3    Moves: {}/{}    \
-             Labelling: {a} {b} {c}    Recipes: {} ",
-            session.num_disks(),
+            " {}    Moves: {}/{}    Labelling: {a} {b} {c}    Recipes: {} ",
+            format_goal(session.num_disks(), session.start_peg(), session.goal_peg()),
             session.current_moves(),
             session.min_moves(),
             session.registry.len()
@@ -234,8 +236,10 @@ fn draw_play(
     f.render_widget(Paragraph::new(format!("> {input}")), prompt);
 }
 
-/// Render the modal disc-count prompt on a clean screen.
-fn draw_disc_prompt(f: &mut Frame, input: &str) {
+/// Render the modal New Game prompt on a clean screen: the disc count, the
+/// optional start and goal pegs (feature-spec §4.1), and in red the reason the
+/// last answer was refused, if any.
+fn draw_disc_prompt(f: &mut Frame, input: &str, reason: &str) {
     let lines: Vec<Line<'static>> = vec![
         Line::from(""),
         Line::from(Span::styled(
@@ -244,7 +248,11 @@ fn draw_disc_prompt(f: &mut Frame, input: &str) {
         )),
         Line::from(""),
         Line::from(format!(" How many discs? (1-{MAX_DISKS}, or 'quit')")),
-        Line::from(""),
+        Line::from(format!(" ({NEW_GAME_PEG_HINT})")),
+        Line::from(Span::styled(
+            format!(" {reason}"),
+            Style::default().fg(Color::Red),
+        )),
         Line::from(format!("> {input}")),
     ];
     f.render_widget(Paragraph::new(lines), f.area());
@@ -368,20 +376,30 @@ fn pager(terminal: &mut DefaultTerminal, lines: &[String]) -> std::io::Result<()
 
 // --- Top-level flow ---------------------------------------------------------
 
-/// Modally ask for a disc count; `None` to quit.
-fn prompt_disc_count(terminal: &mut DefaultTerminal) -> std::io::Result<Option<u32>> {
+/// Modally ask for a disc count, optionally followed by a start and a goal peg
+/// (`3 2 1`). Returns `(discs, start_peg, goal_peg)` with the pegs 0-indexed;
+/// `None` to quit.
+fn prompt_disc_count(
+    terminal: &mut DefaultTerminal,
+) -> std::io::Result<Option<(u32, usize, usize)>> {
+    let mut reason: String = String::new();
     loop {
-        let Some(line) = read_line_on(terminal, "", draw_disc_prompt, |s| s.to_string())? else {
+        let Some(line) = read_line_on(
+            terminal,
+            "",
+            |f, input| draw_disc_prompt(f, input, &reason),
+            |s| s.to_string(),
+        )?
+        else {
             return Ok(None);
         };
         let s: String = line.trim().to_lowercase();
         if matches!(s.as_str(), "quit" | "q" | "exit") {
             return Ok(None);
         }
-        if let Ok(n) = s.parse::<u32>() {
-            if (1..=MAX_DISKS).contains(&n) {
-                return Ok(Some(n));
-            }
+        match parse_new_game(&s, MAX_DISKS) {
+            Ok(choice) => return Ok(Some(choice)),
+            Err(why) => reason = why,
         }
     }
 }
@@ -389,7 +407,7 @@ fn prompt_disc_count(terminal: &mut DefaultTerminal) -> std::io::Result<Option<u
 /// Play one game to a win or exit. Returns whether to play again.
 fn play_game(
     terminal: &mut DefaultTerminal,
-    n: u32,
+    (n, start_peg, goal_peg): (u32, usize, usize),
     first_win: bool,
     registry: &mut RecipeRegistry,
 ) -> std::io::Result<Option<bool>> {
@@ -419,7 +437,8 @@ fn play_game(
         format!("{base}{fill}")
     }
 
-    let mut session: GameSession<'_> = GameSession::new(n, registry);
+    let mut session: GameSession<'_> = GameSession::with_pegs(n, registry, start_peg, goal_peg)
+        .expect("parse_new_game only returns a valid peg pair");
     // Open with the Tier-1 onboarding in the message area; the first move's
     // feedback replaces it.
     let mut msg: Vec<String> = HOWTO_LINES.iter().map(|s| s.to_string()).collect();
@@ -455,21 +474,25 @@ fn play_game(
         u64::from(session.current_moves()),
         session.min_moves(),
         first_win,
+        session.can_save_recipe(),
     );
 
-    let save_hint: [&str; 1] =
-        ["Save this solution? Edit the name and press Enter, or clear it to skip."];
-    let name: Option<String> = read_line_on(
-        terminal,
-        // Prefilled with the default recipe name for this disc count.
-        &hanoigame::presenter::default_recipe_name(session.num_disks() as usize),
-        |f, input| draw_play(f, &session, &banner, &save_hint, input),
-        |s| s.to_string(),
-    )?;
-    if let Some(name) = name {
-        let name: &str = name.trim();
-        if !name.is_empty() {
-            banner.push(session.save_recipe(name));
+    // Only a game from peg 1 to peg 3 offers the save (feature-spec §4.1).
+    if session.can_save_recipe() {
+        let save_hint: [&str; 1] =
+            ["Save this solution? Edit the name and press Enter, or clear it to skip."];
+        let name: Option<String> = read_line_on(
+            terminal,
+            // Prefilled with the default recipe name for this disc count.
+            &hanoigame::presenter::default_recipe_name(session.num_disks() as usize),
+            |f, input| draw_play(f, &session, &banner, &save_hint, input),
+            |s| s.to_string(),
+        )?;
+        if let Some(name) = name {
+            let name: &str = name.trim();
+            if !name.is_empty() {
+                banner.push(session.save_recipe(name));
+            }
         }
     }
 
@@ -491,10 +514,10 @@ fn main() -> std::io::Result<()> {
         let mut registry: RecipeRegistry = RecipeRegistry::new();
         let mut won_before: bool = false;
         loop {
-            let Some(n) = prompt_disc_count(terminal)? else {
+            let Some(choice) = prompt_disc_count(terminal)? else {
                 return Ok(());
             };
-            match play_game(terminal, n, !won_before, &mut registry)? {
+            match play_game(terminal, choice, !won_before, &mut registry)? {
                 None => return Ok(()),
                 Some(play_again) => {
                     won_before = true;
@@ -565,7 +588,7 @@ mod tests {
             draw_play(f, &session, &["hello".to_string()], &DEFAULT_HINT, "1 -> 3");
         });
         assert!(
-            content.contains("Goal: move all 3 discs to peg 3"),
+            content.contains("Goal: move all 3 discs from peg 1 to peg 3"),
             "goal line missing"
         );
         assert!(content.contains("Moves: 0"), "move count missing");
@@ -577,8 +600,17 @@ mod tests {
 
     #[test]
     fn disc_prompt_renders() {
-        let content = screen(60, 12, |f| draw_disc_prompt(f, "3"));
+        let content = screen(80, 12, |f| draw_disc_prompt(f, "3", ""));
         assert!(content.contains("How many discs?"));
+        assert!(content.contains("like '3 2 1'"));
         assert!(content.contains("> 3"));
+        let refused = screen(80, 12, |f| {
+            draw_disc_prompt(
+                f,
+                "2 2 2",
+                "The start and goal pegs must be different pegs.",
+            )
+        });
+        assert!(refused.contains("must be different pegs"));
     }
 }
