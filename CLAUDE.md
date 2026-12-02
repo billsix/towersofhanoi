@@ -175,8 +175,8 @@ layer cache and prints a PASS/FAIL line per job (~50 min). Run it before asking 
   into the image; only the vendored `elpa/` is bind-mounted at `make shell`; refresh it with the
   subproject's `make update-emacs-packages`. Every `init.el` must (1) **pin the LSP root** to the
   subproject's `REPO_MOUNT` (`/hanoi-<lang>`), (2) **ignore the build/cache dirs** under the mount
-  in `lsp-file-watch-ignored-directories`, and (3) **enable yasnippet** (so the `${1:arg}$0`
-  completion snippets expand). hanoi is a **reusable basis for other multi-language projects** — a
+  in `lsp-file-watch-ignored-directories`, (3) **enable yasnippet** (so the `${1:arg}$0`
+  completion snippets expand), and (4) **turn on LSP inlay hints** (parameter names at call sites). hanoi is a **reusable basis for other multi-language projects** — a
   new language folder gets the same shape. Full recipe + the exact elisp:
   `tasks/reference/per-language-subproject-layout.md`.
 
