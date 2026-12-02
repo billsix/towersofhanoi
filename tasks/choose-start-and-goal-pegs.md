@@ -1,6 +1,6 @@
 # Choose the start and goal pegs on New Game
 
-**Status:** proposed — open questions below block implementation
+**Status:** ready — questions answered 2026-12-02
 **Priority:** 4
 **Difficulty:** 7
 **Created:** 2026-12-02 (William Emerison Six <billsix@gmail.com>)
@@ -32,17 +32,18 @@ non-default pair.
   engine via UniFFI and a Kotlin engine). `bash/` holds fixed scripts (`1to3.sh` and the like), not a
   game, and is out of scope.
 
-## Open questions
+## Decisions (William Emerison Six <billsix@gmail.com>, 2026-12-02)
 
-1. **Physical pegs or labels.** Does "start peg 2, goal peg 1" name **physical** positions (the disks
-   appear on the middle peg; relabelling still changes only the names), or **labels** under the
-   default labelling (the same thing at New Game time, but the spec must say which one the game keeps
-   after a relabel)? Recommendation: physical positions, chosen at New Game; relabelling stays a pure
-   renaming.
-2. **Recipes across start/goal pairs.** Should a saved recipe be stored relative to its game's start
-   and goal (so a 1→3 solve applies directly to a 2→1 game), or stay in physical pegs and rely on the
-   user relabelling to fit? Recommendation: store it relative to start/goal (normalised to the 1→3
-   frame), so the "solve small, relabel, replay" method works whatever pair the user picks.
+1. **Physical pegs.** "start peg 2, end peg 1, means that the tower would start on peg 2. The point is
+   to make it so the student can gain some flexibility in their thinking. The default should always be
+   start on peg 1, end on peg 3, but, when they start the game, they should be able to change it, in
+   all UIs." So the start and goal are physical positions chosen at New Game; relabelling stays a pure
+   renaming of the pegs.
+2. **Recipes.** "recipes should only be for from peg 1 to peg 3." Reading taken (by the agent, to be
+   confirmed in the report): **Save** is offered only in a game from peg 1 to peg 3 (dimmed otherwise,
+   like before the first win, with a reason); saved recipes keep their existing meaning (moves in the
+   recipe's labels, replayed through the current labelling), so a student can still apply a 1→3 recipe
+   in a 2→1 game by relabelling first, which is the flexibility the choice exists to teach.
 
 ## Plan
 
