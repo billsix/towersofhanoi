@@ -36,13 +36,9 @@
         android:focusable="true"
         android:minHeight="@dimen/board_min_height" />
 
-    <TextView
-        android:id="@+id/validMoves"
-        style="@style/Mono"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textColor="@color/text_secondary" />
-
+    <!-- The feedback line (ui-design-principles ruling 8): the last action's result,
+         bold, directly under the board; MainActivity colours a refusal. Two lines stay
+         reserved, so the board does not move. -->
     <TextView
         android:id="@+id/status"
         android:layout_width="match_parent"
@@ -50,5 +46,13 @@
         android:accessibilityLiveRegion="polite"
         android:minLines="2"
         android:textColor="@color/text_primary"
-        android:textSize="14sp" />
+        android:textSize="17sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/validMoves"
+        style="@style/Mono"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@color/text_secondary" />
 </LinearLayout>
