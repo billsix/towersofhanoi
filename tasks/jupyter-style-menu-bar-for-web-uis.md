@@ -1,6 +1,6 @@
 # A JupyterLab-style menu bar for the web UIs
 
-**Status:** in progress — the license question (below) is asked after the investigation
+**Status:** waiting on the maintainer — investigation done (step 2); open question 1 blocks the implementation
 **Priority:** 5
 **Difficulty:** 5
 **Created:** 2026-12-02 (William Emerison Six <billsix@gmail.com>)
@@ -36,12 +36,34 @@ labels on the right).
   `tasks/reference/reimplementing-third-party-libraries.md` (clean-room vs derivative, headers,
   upstream links). Fetched source is for reading, not a dependency.
 
+## Findings (2026-12-02)
+
+- How JupyterLab's menu bar looks and behaves, and the license: `tasks/reference/jupyterlab-menu-bar-look.md`.
+- Both Lumino and JupyterLab are **BSD 3-Clause**, which is GPL-2.0-compatible: hanoi may include such
+  code if the BSD notice stays with it.
+- The Tauri frontend already has its own HTML menu bar (`rust/tauri/frontend/index.html`, `#menubar`,
+  `.menu-btn` / `.menu-panel`, styled in `style.css`, driven by `main.js`), so the work is restyling it
+  and adding JupyterLab's behaviour (hover-to-switch once open, arrow keys, roles), not adding a menu
+  bar. The menus and their items stay as `tasks/reference/ui-design-principles.md` sets them.
+- egui (`rust/hanoi-egui`, native and web) draws its own widgets; CSS does not reach it. Its menu
+  style could be brought closer through `egui::Style` (spacing, colours), but that is a separate
+  change, not part of this task unless asked.
+
 ## Open questions
 
-Asked after the investigation (step 2), not before:
-
-1. What to do about the upstream license and its fit with GPL-2.0 (options and a recommendation
-   recorded at that point).
+1. **How to use JupyterLab's BSD-3-Clause code in GPL-2.0 hanoi?**
+   (a) **Clean room:** write our own CSS and JS from the description in the reference doc (sizes,
+   colours, behaviour), under hanoi's GPL-2.0, with comments linking the upstream files as where we
+   learned it. No BSD notice is owed, but values are re-derived rather than copied.
+   (b) **Derived files under their license:** put the menu bar in its own files
+   (`rust/tauri/frontend/menubar.css` and `menubar.js`), adapted directly from Lumino's and
+   JupyterLab's rules and behaviour, licensed **BSD-3-Clause** with Project Jupyter's copyright notice
+   kept and ours added, plus upstream links; the rest of hanoi stays GPL-2.0, which BSD-3-Clause allows.
+   (c) **Use Lumino itself** (its npm package, bundled): rejected by the frontend's
+   no-npm, no-bundler rule (`tasks/reference/tauri-frontend-native-look.md`).
+   Recommendation: (b). It is what was asked ("if the license is close enough, use their license"),
+   it lets the code follow upstream exactly, and keeping the notice in two small files is the whole
+   obligation.
 
 ## Plan
 
