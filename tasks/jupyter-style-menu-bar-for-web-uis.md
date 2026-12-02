@@ -1,6 +1,6 @@
 # A JupyterLab-style menu bar for the web UIs
 
-**Status:** waiting on the maintainer — investigation done (step 2); open question 1 blocks the implementation
+**Status:** in progress — license decided 2026-12-02; implementing
 **Priority:** 5
 **Difficulty:** 5
 **Created:** 2026-12-02 (William Emerison Six <billsix@gmail.com>)
@@ -49,22 +49,13 @@ labels on the right).
   style could be brought closer through `egui::Style` (spacing, colours), but that is a separate
   change, not part of this task unless asked.
 
-## Open questions
+## Decision (William Emerison Six <billsix@gmail.com>, 2026-12-02)
 
-1. **How to use JupyterLab's BSD-3-Clause code in GPL-2.0 hanoi?**
-   (a) **Clean room:** write our own CSS and JS from the description in the reference doc (sizes,
-   colours, behaviour), under hanoi's GPL-2.0, with comments linking the upstream files as where we
-   learned it. No BSD notice is owed, but values are re-derived rather than copied.
-   (b) **Derived files under their license:** put the menu bar in its own files
-   (`rust/tauri/frontend/menubar.css` and `menubar.js`), adapted directly from Lumino's and
-   JupyterLab's rules and behaviour, licensed **BSD-3-Clause** with Project Jupyter's copyright notice
-   kept and ours added, plus upstream links; the rest of hanoi stays GPL-2.0, which BSD-3-Clause allows.
-   (c) **Use Lumino itself** (its npm package, bundled): rejected by the frontend's
-   no-npm, no-bundler rule (`tasks/reference/tauri-frontend-native-look.md`).
-   Recommendation: (b). It is what was asked ("if the license is close enough, use their license"),
-   it lets the code follow upstream exactly, and keeping the notice in two small files is the whole
-   obligation.
-
+1. **(b), derived files under their own license.** Answer: "b, the one that keeps the original BSD
+   license". The menu bar goes in its own files, `rust/tauri/frontend/menubar.css` and
+   `menubar.js`, adapted from Lumino's and JupyterLab's rules and behaviour, licensed BSD-3-Clause
+   with Project Jupyter's copyright notice kept and ours added, plus links to the upstream files;
+   the rest of hanoi stays GPL-2.0.
 ## Plan
 
 1. Fetch JupyterLab and Lumino source to a scratch directory; read the menu bar's DOM structure,
