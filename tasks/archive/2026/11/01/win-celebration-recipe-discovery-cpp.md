@@ -10,11 +10,15 @@ Gate green on the **host native toolchain** (clang/SDL2/wx from the same Fedora 
 maintainer's `make test`/`make gui`/`make wx` + display run, and `make webassembly` (the wasm build was
 not compiled here — the popup path uses only core ImGui calls, so it should build, but confirm) — then
 this archives.
+
 **Priority:** 5 **Difficulty:** 5
+
 **Part of:** `tasks/archive/2026/11/01/win-celebration-recipe-discovery.md` (umbrella — the cross-cutting design + the four
 open questions that **block implementation**).
+
 **Depends on:** `tasks/archive/2026/11/01/win-celebration-recipe-discovery-python.md` (mirror the oracle's wording + the spec
 update; don't invent wording).
+
 **Created:** 2026-11-01 (William Emerison Six <billsix@gmail.com>).
 
 ## BLUF

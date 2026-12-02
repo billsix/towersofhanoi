@@ -1,6 +1,7 @@
 # Drag-only moves (no move buttons) and the macOS window jump (done 2026-11-21)
 
 **Priority:** 3 **Difficulty:** 5
+
 **Created / done:** 2026-11-21 (William Emerison Six <billsix@gmail.com>); branch `hanoi-gl-imgui-parity`.
 
 ## What was done

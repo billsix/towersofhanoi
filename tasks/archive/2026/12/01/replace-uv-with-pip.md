@@ -1,6 +1,7 @@
 # Install the Python images' packages with pip, not uv
 
 **Archived:** 2026-12-01
+
 **Part of:** github.com/billsix/runClaudeInContainer `tasks/archive/2026/12/01/replace-uv-with-pip-in-python-image-advice.md` (the decision and the new rule)
 
 The book image (root `Dockerfile`) and the Python subproject's image (`python/Dockerfile`) no longer

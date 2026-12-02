@@ -1,7 +1,9 @@
 # Tauri frontend JS: JSDoc-type every binding + a safe `make type-check` (apply the JS standard)
 
 **Status:** done — 2026-10-25 (William Emerison Six <billsix@gmail.com>).
+
 **Priority:** 5 **Difficulty:** 4
+
 **Created:** 2026-10-25 (William Emerison Six <billsix@gmail.com>). Requested once the JavaScript coding
 standard was written for the sandboxes: apply it to hanoi's Tauri frontend JS.
 

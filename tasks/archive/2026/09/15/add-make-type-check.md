@@ -3,7 +3,9 @@
 **Status:** complete (2026-09-15) — `make type-check` runs `ty` over `src` + `tests`
 in-container; exit 0 when clean, non-zero on any diagnostic. Implemented alongside the
 `type-dataclass-docstring-all-python` task so that task's gate now exists.
+
 **Priority:** 4
+
 **Difficulty:** 2
 
 ## What this was

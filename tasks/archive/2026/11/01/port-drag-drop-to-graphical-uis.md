@@ -7,7 +7,9 @@ pre-move snapshot during the `await do_move`; fixed by leaving the dragged-disc 
 `render()` paints the result (the other GUIs don't flicker — wx coalesces its `Refresh()` calls and the
 immediate-mode ones apply the move synchronously). Decisions harvested into
 `tasks/reference/ui-design-principles.md` (rulings 6–7). Maintainer merges `drag-drop-fanout`.
+
 **Priority:** 3
+
 **Difficulty:** 6
 
 ## BLUF

@@ -1,8 +1,11 @@
 # Fix container build: docs target + entrypoint output path
 
 **Status:** done — 2026-08-03
+
 **Priority:** 5
+
 **Difficulty:** 2
+
 **Created:** 2026-06-13
 
 ## Goal

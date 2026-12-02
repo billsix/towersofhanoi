@@ -1,6 +1,7 @@
 # Python OpenGL 3.3 3D board with colour-ID picking (done 2026-11-21)
 
 **Priority:** 5 **Difficulty:** 7
+
 **Created / done:** 2026-11-21 (William Emerison Six <billsix@gmail.com>); branch `gui-batch-2026-11-21`.
 
 ## What was done

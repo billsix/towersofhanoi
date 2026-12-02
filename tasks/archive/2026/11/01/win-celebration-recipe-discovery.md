@@ -5,7 +5,9 @@
 language's headless gate is green (see the child tasks). **Pending:** the maintainer's display-verify of
 the GUIs (and the C++ `make webassembly` build); each child archives on its own confirmation, the
 umbrella when the last one lands.
+
 **Priority:** 4 **Difficulty:** 6 (spans 3 languages × many UIs)
+
 **Created:** 2026-11-01 (William Emerison Six <billsix@gmail.com>). From the maintainer's observation that
 a player who wins **doesn't learn that recipes exist** — the UIs quietly enable the Tier-2 menus, but a
 novice never notices, so the program's whole point ("solve small, relabel, replay") goes undiscovered.

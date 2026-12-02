@@ -3,7 +3,9 @@
 **Status:** complete (2026-09-15) — menu bar and both dialogs extracted to XRC; all verified in the
 GUI by the maintainer (menus, the recipe-steps list via Show Selected, and the rebinding three-panel
 view via apply/move under a relabelling all render and behave correctly).
+
 **Priority:** 5
+
 **Difficulty:** 5
 
 ## BLUF

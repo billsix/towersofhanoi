@@ -1,7 +1,9 @@
 # Made the native egui front-end start under X11 (added `libxkbcommon-x11` to the Rust image)
 
 **Completed:** 2026-11-26
+
 **Created:** 2026-11-26 (William Emerison Six <billsix@gmail.com>: "make a task to fix that with xkbcommon x11, or see if it can run in wayland"). Go-ahead the same day.
+
 **Source:** `tasks/archive/2026/11/25/apply-naming-and-scope-rules-per-language.md` ("Second pass": the egui app was the one GUI not run).
 
 ## What was done

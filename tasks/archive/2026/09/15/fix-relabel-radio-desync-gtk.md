@@ -2,7 +2,9 @@
 
 **Status:** complete (2026-09-15) — fix verified by the maintainer; relabel to `2 1 3` now takes on
 the first click in the exact repro. Archived.
+
 **Priority:** 3
+
 **Difficulty:** 3
 
 ## BLUF

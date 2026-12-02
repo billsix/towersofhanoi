@@ -1,7 +1,9 @@
 # Fix uneven peg spacing in the C++ ImGui board
 
 **Status:** DONE 2026-10-31 (fix on branch `ui-learning-flow-and-fixes`).
+
 **Priority:** 3
+
 **Difficulty:** 3
 
 ## Work record / findings (DONE 2026-10-31)

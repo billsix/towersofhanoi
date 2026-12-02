@@ -1,6 +1,7 @@
 # hanoi-gl: full feature parity, with a Dear ImGui interface (done 2026-11-21)
 
 **Priority:** 3 **Difficulty:** 6
+
 **Created / done:** 2026-11-21 (William Emerison Six <billsix@gmail.com>): "for the opengl one, I like
 it, but i want it to have feature parity, and I want to use imgui in python like modelviewprojection
 does." Branch `hanoi-gl-imgui-parity`.

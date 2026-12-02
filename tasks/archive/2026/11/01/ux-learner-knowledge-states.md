@@ -3,7 +3,9 @@
 **Status:** DONE 2026-11-01 — delivered as the reference doc
 `tasks/reference/learner-knowledge-states.md` (a state machine over the learner's knowledge, with the
 branches), cross-linked from `ui-design-principles.md` and the win-celebration UX doc.
+
 **Priority:** 6 **Difficulty:** 4
+
 **Created:** 2026-11-01 (William Emerison Six <billsix@gmail.com>). Followed the win-celebration work
 (`tasks/archive/2026/11/01/win-celebration-recipe-discovery.md`).
 

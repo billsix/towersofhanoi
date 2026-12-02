@@ -1,6 +1,7 @@
 # Lean the C++ wasm build for production deployment (done 2026-11-21)
 
 **Priority:** 7 **Difficulty:** 2
+
 **Created:** 2026-11-02; **done:** 2026-11-21 (William Emerison Six <billsix@gmail.com>); branch
 `gui-batch-2026-11-21`.
 

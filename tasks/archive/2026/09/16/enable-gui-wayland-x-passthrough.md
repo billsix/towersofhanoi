@@ -1,10 +1,14 @@
 # Enable GUI display passthrough (Wayland/X) so `hanoi-gui` runs from the container
 
 **Status:** complete
+
 **Completed:** 2026-09-16 — implemented, committed ("enable gui in container"), verified headlessly via
 Xvfb (X11 path), and confirmed by the maintainer on a live **Wayland** session.
+
 **Priority:** 4
+
 **Difficulty:** 4
+
 **Started:** 2026-09-16
 
 ## What this was

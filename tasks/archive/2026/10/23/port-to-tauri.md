@@ -10,9 +10,12 @@ runs, and was play-verified on the host; **archived** on the maintainer's say-so
 item, a frontend lint/format (Biome/Prettier) for the three static web files, was deliberately left as
 an **optional** judgment call (documented under "Remaining", not filed as its own task). Work committed
 by the maintainer.
+
 **Reuses:** the `hanoigame` Rust library crate from the completed
 `tasks/archive/2026/10/23/port-to-rust-wxdragon.md` as its backend engine.
+
 **Priority:** 7 **Difficulty:** 7
+
 **Created:** 2026-10-23 (William Emerison Six <billsix@gmail.com>). Requested as the follow-up to the
 Rust/wxDragon port: port it to Tauri as well. The maintainer was new to both Rust and Tauri.
 

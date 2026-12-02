@@ -1,6 +1,7 @@
 # Cross-platform ports (Android / iPhone / iPad / Go web server) + extract the product-dev methodology
 
 **Status:** blocked
+
 **Blocked on:** (1) the desktop/web spec-parity foundation — **now COMPLETE (2026-10-25):** both the C++
 parity (`tasks/archive/2026/10/25/cpp-add-wx-frontend-and-recipe-view-parity.md`) and the Rust parity
 (`tasks/archive/2026/10/25/rust-feature-parity-tauri-tui-gaps.md`) tasks are done + archived, so there is
@@ -8,10 +9,13 @@ a proven, spec-conformant multi-language base to port *from*; and (2) — the re
 maintainer green-lighting this initiative and providing the mobile prerequisites outside the agent's
 control: an **Apple Developer account + a Mac with Xcode** (iOS/iPadOS) and the **Android SDK/NDK + a
 device or emulator** (none are in the sandbox today).
+
 **Recheck:** `ls tasks/ | grep -E 'cpp-add-wx|rust-feature-parity'` — now matches NEITHER (both archived),
 so the foundation half is clear; only the hardware/account half + the go-ahead remain, both the
 maintainer's to signal.
+
 **Priority:** 8 (blocked) **Difficulty:** 9
+
 **Created:** 2026-10-25 (William Emerison Six <billsix@gmail.com>). Requested: "when [the parity work is]
 done, I'm going to want to add an Android port, an iPhone port, an iPad port, a golang HTML server based
 implementation. And when those are all complete … extract what we've learned about product development

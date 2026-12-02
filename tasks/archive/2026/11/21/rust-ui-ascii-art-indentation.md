@@ -1,6 +1,7 @@
 # ASCII-art indentation in the Rust UIs (done 2026-11-21)
 
 **Priority:** 5 **Difficulty:** 3
+
 **Created:** 2026-11-05; **done:** 2026-11-21 (William Emerison Six <billsix@gmail.com>); branch
 `gui-batch-2026-11-21`.
 

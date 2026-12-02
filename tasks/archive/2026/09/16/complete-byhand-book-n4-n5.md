@@ -1,9 +1,13 @@
 # Complete the by-hand book: finish the byhand4 stub and add byhand5
 
 **Status:** complete
+
 **Completed:** 2026-09-16
+
 **Priority:** 5
+
 **Difficulty:** 3
+
 **Started:** 2026-09-16
 
 ## What this was

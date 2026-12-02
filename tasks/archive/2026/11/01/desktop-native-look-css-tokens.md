@@ -4,7 +4,9 @@
 branch `desktop-native-look`; the maintainer reviewed the Linux result ("looks good") and chose to
 **assume macOS/Windows are fine and reopen this if they aren't**. Durable design rationale harvested to
 `tasks/reference/tauri-frontend-native-look.md`.
+
 **Priority:** 5 **Difficulty:** 4
+
 **Created:** 2026-11-01 (William Emerison Six <billsix@gmail.com>). Out of the JS-options investigation
 (`tasks/archive/2026/11/01/tauri-frontend-js-options.md`), which concluded **stay vanilla, no framework**
 and named a **CSS design-system pass** as the real lever for "looks better / more desktop-y."

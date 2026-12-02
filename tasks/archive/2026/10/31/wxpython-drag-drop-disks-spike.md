@@ -3,7 +3,9 @@
 **Status:** DONE — maintainer APPROVED on-display 2026-10-31 ("drag and drop looks great"). Keep drag
 **and** buttons stands. The smoke harness was promoted to `python/tools/gui_smoke.py` (reusable GUI
 smoke). Port-to-other-UIs follow-ups filed (see below). Archived 2026-10-31.
+
 **Priority:** 3
+
 **Difficulty:** 6
 
 ## Work record (spike implemented 2026-10-31)

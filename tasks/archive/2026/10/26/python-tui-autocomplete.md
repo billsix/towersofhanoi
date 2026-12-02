@@ -1,7 +1,9 @@
 # Python ncurses TUI: add Tab-completion to the prompt (the CLI has it, the TUI doesn't)
 
 **Status:** DONE 2026-10-26 (William Emerison Six <billsix@gmail.com>). Gate green in-container.
+
 **Priority:** 5 **Difficulty:** 3
+
 **Created:** 2026-10-25. Filed from on-screen feedback that the Rust TUI lacked autocomplete; checking
 the oracle showed the Python ncurses TUI lacked it too (feature-spec §6.1 requires completion of TUIs,
 not just the readline CLI).

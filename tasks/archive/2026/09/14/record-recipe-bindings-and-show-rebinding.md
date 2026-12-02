@@ -4,8 +4,11 @@
 (2026-09-14). 124 tests pass; touched files ty/ruff-clean. Archived 2026-09-14 (maintainer declined a
 final GUI/curses human-verify; the wx dialog and curses pager remain agent-unverified — noted below).
 Durable design harvested to `tasks/reference/architecture-overview.md`.
+
 **Priority:** 5
+
 **Difficulty:** 4
+
 **Started:** 2026-08-27
 
 ## What shipped (2026-09-14)

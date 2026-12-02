@@ -3,7 +3,9 @@
 **Status:** shelved, not done. The maintainer put it on hold after the first discussion, and it was
 archived unstarted on 2026-11-05. To revive it, `git mv` it back to `tasks/` and answer the open
 questions.
+
 **Priority:** 9
+
 **Difficulty:** 4
 
 ## BLUF

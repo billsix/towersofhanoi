@@ -3,6 +3,7 @@
 **Status:** IMPLEMENTED 2026-10-26 (William Emerison Six <billsix@gmail.com>) — native **confirmed
 working on-display by the maintainer**; web build **compiles to wasm + produces a `dist/`** (browser
 render is the maintainer's check after `make image` rebuilds with the `USE_WASM` toolchain).
+
 **Priority:** 7 **Difficulty:** 5
 
 ## What was done (2026-10-26)

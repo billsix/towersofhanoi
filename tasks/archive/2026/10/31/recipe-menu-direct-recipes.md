@@ -4,7 +4,9 @@
 other front-ends is tracked by `tasks/fan-out-ui-learning-flow.md`. Archive after the work commit
 exists (owed, own commit). On-display `cd python && make wx` (win a game, Save, then open the Recipe
 menu) is the maintainer's last check.
+
 **Priority:** 4
+
 **Difficulty:** 3
 
 ## BLUF

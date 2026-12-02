@@ -2,6 +2,7 @@
 
 **Status:** DONE 2026-10-31 (autonomous batch, branch `ui-fanout-and-apply-output`, gpg off). Decision
 below taken at the maintainer's discretion. Archived same day.
+
 **Priority:** 5 **Difficulty:** 3
 
 ## Decision + work record (2026-10-31)

@@ -1,6 +1,7 @@
 # Linked rows in the GUIs' three-panel rebinding view (done 2026-11-21)
 
 **Priority:** 3 **Difficulty:** 4
+
 **Created / done:** 2026-11-21 (William Emerison Six <billsix@gmail.com>); branch `gui-batch-2026-11-21`.
 
 ## What was done

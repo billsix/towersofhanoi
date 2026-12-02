@@ -6,7 +6,9 @@
 Game**, plus **New Game (Same Size)** that restarts at the current count. wx is the reference
 (unchanged); egui, C++ ImGui, and Tauri are brought to match. All gates green: deno check+lint+fmt
 (Tauri), `make build` both C++ GUIs + clang-format, `make check-egui` + rustfmt.
+
 **Priority:** 4 **Difficulty:** 2 (three front-ends; egui is the only sizeable change)
+
 **Created:** 2026-11-01 (William Emerison Six <billsix@gmail.com>, from an on-display review; scope
 widened from egui-only to egui+ImGui+Tauri on the maintainer's 2026-11-01 go-ahead). Supersedes the
 earlier `egui-game-menu-for-new-game.md` (whose creation commit didn't land on master).

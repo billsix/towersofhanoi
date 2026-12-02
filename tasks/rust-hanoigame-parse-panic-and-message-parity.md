@@ -1,9 +1,13 @@
 # Rust `hanoigame`: a parse panic, and 18 messages that differ from the Python oracle
 
 **Status:** proposed — needs go-ahead
+
 **Priority:** 4
+
 **Difficulty:** 3
+
 **Created:** 2026-11-30 (William Emerison Six <billsix@gmail.com>)
+
 **Source:** found while wrapping the crate for Android,
 `tasks/archive/2026/11/30/android-rust-engine-through-uniffi-for-comparison.md`
 

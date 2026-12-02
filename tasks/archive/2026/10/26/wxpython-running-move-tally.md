@@ -3,7 +3,9 @@
 **Status:** DONE 2026-10-26 (William Emerison Six <billsix@gmail.com>) — Phase 1 (wx tally) + Phase 2
 (spec §4.11/§7 finalized) complete and confirmed on-display by the maintainer. Phase 3 (fan-out to the
 other UIs) split to `tasks/fan-out-move-tally.md`.
+
 **Priority:** 4 **Difficulty:** 4
+
 **Created:** 2026-10-25. Requested: "there should be a running tally that shows all moves done, relative
 to the original labelling 1 2 3 … inspectable. add a task for the wxpython one … then extract out what
 the markdown file that describes the product should say … then fan out to implement that across all UIs."

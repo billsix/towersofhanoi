@@ -1,9 +1,13 @@
 # GitHub Actions CI: format-check + test + type-check on push (Python, Rust, C++)
 
 **Status:** done (work committed on `cicd`; ready to archive after the maintainer's squash).
+
 **Priority:** 5
+
 **Difficulty:** 5
+
 **Created:** 2026-10-27 (William Emerison Six <billsix@gmail.com>)
+
 **Updated:** 2026-10-27 (William Emerison Six <billsix@gmail.com>)
 
 ## BLUF

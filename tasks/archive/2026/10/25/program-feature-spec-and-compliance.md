@@ -5,7 +5,9 @@ to it (the authority; no cruft found, nothing added beyond Python), and the Rust
 below (§ Audit results). Gap-fixing is spun into per-language parity tasks (C++:
 `tasks/archive/2026/10/25/cpp-add-wx-frontend-and-recipe-view-parity.md`; Rust: `tasks/archive/2026/10/25/rust-feature-parity-tauri-tui-gaps.md`).
 Ready to archive after the work commit.
+
 **Priority:** 4 **Difficulty:** 6
+
 **Created:** 2026-10-25 (William Emerison Six <billsix@gmail.com>). Requested: "let's make a reference
 document that defines what this program should allow, as far as features. these should be independent of
 the UI, and should explain the rules of hanoi, and what the UI can show a user, and what it can allow the

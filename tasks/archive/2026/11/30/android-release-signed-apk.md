@@ -1,6 +1,7 @@
 # Android: a release build signed with the maintainer's key
 
 **Done:** 2026-11-30, asked for the same day by William Emerison Six <billsix@gmail.com>
+
 **Docs:** `android/README.md` ("A release build"), `android/CLAUDE.md` ("The release build")
 
 ## What was asked

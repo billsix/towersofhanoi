@@ -1,9 +1,13 @@
 # Rust: push tests into doctests and wire `cargo test` into a make target
 
 **Status:** done — committed on branch `doctests`; pending the maintainer's squash, then archive.
+
 **Priority:** 5
+
 **Difficulty:** 4
+
 **Created:** 2026-10-27 (William Emerison Six <billsix@gmail.com>)
+
 **Updated:** 2026-10-27 (William Emerison Six <billsix@gmail.com>)
 
 ## BLUF

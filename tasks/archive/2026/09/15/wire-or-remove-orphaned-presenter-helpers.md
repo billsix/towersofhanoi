@@ -2,7 +2,9 @@
 
 **Status:** complete (2026-09-15). Created 2026-08-27 (William Emerison Six <billsix@gmail.com>).
 `ty`/ruff/format green in-container, 128 tests pass.
+
 **Priority:** 6
+
 **Difficulty:** 2
 
 ## What this was

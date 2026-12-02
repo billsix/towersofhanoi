@@ -1,6 +1,7 @@
 # Lean image for nested-podman builds — what "minimal" means for hanoi
 
 **Status:** complete
+
 **Completed:** 2026-09-16 — nested lean 1.15 GB vs full 1.94 GB, pytest gate green in the lean image;
 staged (maintainer commits). Research done 2026-09-10 (survey of the Dockerfile
 + Makefile from the runClaudeInContainer sandbox). One of the per-project children of
@@ -8,7 +9,9 @@ runClaudeInContainer `tasks/minimal-image-for-nested-podman-standard.md` (the co
 `NESTED_PODMAN=1`); the fleet-wide findings table is runClaudeInContainer `tasks/reference/minimal-nested-images.md`. Created 2026-09-10 at the maintainer's
 request (William Emerison Six <billsix@gmail.com>: "go through all of my projects with CLAUDE.md …
 research what a minimal nested podman container would be for them").
+
 **Priority:** 5
+
 **Difficulty:** 1
 
 ## BLUF

@@ -1,9 +1,13 @@
 # LaTeX workbook: solve Hanoi 1–5, referencing/copying/rebinding previous solutions
 
 **Status:** complete
+
 **Completed:** 2026-09-16
+
 **Priority:** 5
+
 **Difficulty:** 4
+
 **Started:** 2026-08-27
 
 ## What this was

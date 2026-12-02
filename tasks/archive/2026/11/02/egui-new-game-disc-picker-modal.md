@@ -1,7 +1,9 @@
 # egui — a "New Game" modal disc picker (mobile-friendly), replacing the inline DragValue
 
 **Status:** DONE 2026-11-02 (William Emerison Six <billsix@gmail.com>) — implemented, committed, archived.
+
 **Priority:** 5 **Difficulty:** 3
+
 **Created:** 2026-11-02, from a mobile-web usability report: selecting the disc count by dragging is
 awkward on touch.
 

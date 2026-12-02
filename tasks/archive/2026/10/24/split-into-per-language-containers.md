@@ -3,7 +3,9 @@
 **Status:** done — ready to archive (python + rust subprojects built, tested, and GUI-verified; root
 reduced to the book/umbrella; CLAUDE.md + a reference doc written). One optional follow-up remains (the
 full `make docs` book build, unchanged by the split).
+
 **Priority:** 5 **Difficulty:** 6
+
 **Created:** 2026-10-24 (William Emerison Six <billsix@gmail.com>). Requested: "move python one to own
 folder with own dockerfile makefile, same for rust one, same for any language. update CLAUDE.md to
 reflect that. For each of them, make their own set of emacs packages, inspired by [the maintainer's

@@ -1,8 +1,11 @@
 # Android: a second engine, the Rust crate through UniFFI, to compare with the Kotlin engine
 
 **Done:** 2026-11-30, asked for the same day by William Emerison Six <billsix@gmail.com>
+
 **The comparison:** `tasks/reference/android-kotlin-engine-vs-rust-uniffi.md`
+
 **Subproject docs:** `android/CLAUDE.md`, `android/README.md`
+
 **Follow-up:** `tasks/rust-hanoigame-parse-panic-and-message-parity.md`
 
 ## What was asked

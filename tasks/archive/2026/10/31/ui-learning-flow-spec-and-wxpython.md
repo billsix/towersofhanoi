@@ -1,7 +1,9 @@
 # Learning-flow UI redesign — spec + wxPython (the oracle)
 
 **Status:** DONE 2026-10-31 (spec + wxPython on branch `ui-learning-flow-and-fixes`).
+
 **Priority:** 2
+
 **Difficulty:** 5
 
 ## Work record (DONE 2026-10-31)

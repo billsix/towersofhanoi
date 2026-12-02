@@ -1,6 +1,7 @@
 # Click a move in the history to review the board as it was then (done 2026-11-21)
 
 **Priority:** 4 **Difficulty:** 6
+
 **Created / done:** 2026-11-21 (William Emerison Six <billsix@gmail.com>); branch `gui-batch-2026-11-21`.
 
 ## What was done

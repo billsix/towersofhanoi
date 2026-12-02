@@ -3,9 +3,12 @@
 **Status:** DONE 2026-11-02 (William Emerison Six <billsix@gmail.com>) — implemented, committed, merged
 (branch `checkNoNetwork`). This was the template; the two sibling gates (C++ wasm, egui-web) landed in
 the same change — see them for their per-target specifics.
+
 **Priority:** 6 **Difficulty:** 2
+
 **Parent:** `tasks/archive/2026/11/01/tauri-frontend-js-options.md` (investigation; this was the one
 concrete change it recommended — everything else was "already done, stay the course").
+
 **Created:** 2026-11-01.
 
 ## What this did

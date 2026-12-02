@@ -8,11 +8,15 @@ surface the win celebration: `hanoi-cli` + `hanoi` (ratatui) print it each win (
 `cargo check --workspace --all-targets`, `cargo test --workspace` (crate 28 doctests incl. parity + cli
 21), egui + tauri `cargo check`, `deno check/lint/fmt` on the Tauri frontend, `cargo fmt`. **Pending:**
 the maintainer's display-verify of the four GUIs (`make wx`/`tauri`/`egui`/`tui`) — then this archives.
+
 **Priority:** 5 **Difficulty:** 5 (five front-ends)
+
 **Part of:** `tasks/archive/2026/11/01/win-celebration-recipe-discovery.md` (umbrella — the cross-cutting design + the four
 open questions that **block implementation**).
+
 **Depends on:** `tasks/archive/2026/11/01/win-celebration-recipe-discovery-python.md` (the Python oracle fixes the wording
 and updates the spec; mirror that here — don't invent wording).
+
 **Created:** 2026-11-01 (William Emerison Six <billsix@gmail.com>).
 
 ## BLUF

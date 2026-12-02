@@ -6,7 +6,9 @@ oracle + C++ wx + Rust wxDragon) now shows How-to-Play as a centered modal dialo
 from Help; the inline panel + View toggle are gone), and the C++ ImGui popup is centered on the
 viewport with a ~520px width. egui/Tauri were already centered (unchanged). `ui-design-principles.md`
 ruling 4 records the centered-dialog decision.
+
 **Priority:** 4 **Difficulty:** 3 (small per UI; four files across two languages + one geometry fix)
+
 **Created:** 2026-11-01 (William Emerison Six <billsix@gmail.com>, from an on-display review of the
 graphical front-ends after the learning-flow + drag-drop fan-outs).
 

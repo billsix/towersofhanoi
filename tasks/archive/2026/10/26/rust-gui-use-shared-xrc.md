@@ -7,6 +7,7 @@ to the XRC** (Python layout unchanged); Rust's dropped extras tracked in
 (same session): the board rendering was brought in line with the Python wx (transparent + centred bold
 label badges, gradient background, bottom-centred text mode), and the rebinding / recipe-show views now
 use a monospace dialog so the columns align (they were in a proportional `MessageDialog`).
+
 **Priority:** 7 **Difficulty:** 6
 
 ## What was done (2026-10-26)

@@ -5,7 +5,9 @@ maintainer **confirmed them on-display** ("they look good"). Compile-verified ne
 (`cargo check --workspace` + the separate Tauri crate + `rustfmt`). One item was deferred as an
 oracle/spec decision, not a Rust fix: the redundant apply per-step `1 -> 3` log →
 `tasks/apply-output-trim-redundant-move-log.md`.
+
 **Priority:** 6 **Difficulty:** 3
+
 **Created:** 2026-10-25 (William Emerison Six <billsix@gmail.com>). Filed from the feature-spec compliance
 audit (`tasks/archive/2026/10/25/program-feature-spec-and-compliance.md`), after the maintainer set full
 spec parity as the standard for every implementation (Rust included).

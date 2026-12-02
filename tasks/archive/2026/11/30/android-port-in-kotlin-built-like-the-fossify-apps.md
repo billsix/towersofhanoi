@@ -1,7 +1,9 @@
 # Android port in Kotlin, built the way the Fossify apps are built in imps
 
 **Done:** 2026-11-30, asked for the same day by William Emerison Six <billsix@gmail.com>
+
 **Subproject docs:** `android/CLAUDE.md`, `android/README.md`
+
 **Follow-ups:** `tasks/archive/2026/11/30/android-rust-engine-through-uniffi-for-comparison.md`,
 `tasks/android-emulator-and-instrumented-tests.md`, `tasks/archive/2026/11/30/android-release-signed-apk.md`
 

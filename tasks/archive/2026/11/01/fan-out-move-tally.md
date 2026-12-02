@@ -9,7 +9,9 @@ GUIs ended up *always-visible* (exceeding this task's on-demand option; see
 `tasks/reference/ui-design-principles.md` ruling 1). The one note left: C++ formats the tally line
 inline (`"%zu. %d -> %d"`) rather than via a shared C++ helper — output-identical to §4.11, not worth
 refactoring. Verified on display. The live contract is `feature-spec.md` §4.11 / §7 row 15.
+
 **Priority:** 5 **Difficulty:** 5 (spread across UIs/languages; each UI is small, the breadth is the cost)
+
 **Created:** 2026-10-26 (William Emerison Six <billsix@gmail.com>). Phase 3 of
 `tasks/archive/2026/10/26/wxpython-running-move-tally.md` (Phase 1 wx oracle + Phase 2 spec done 2026-10-26); split out
 per that task's plan ("fan out … scope this as its own task/umbrella when Phase 2 lands").

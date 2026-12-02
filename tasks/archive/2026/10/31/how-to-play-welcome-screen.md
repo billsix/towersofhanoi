@@ -3,7 +3,9 @@
 **Status:** wxPython implementation DONE 2026-10-31 (staged, maintainer commits); the fan-out to the
 other front-ends is tracked by `tasks/fan-out-ui-learning-flow.md`. Archive after the work commit
 exists (owed, own commit). On-display `cd python && make wx` is the maintainer's last check.
+
 **Priority:** 4
+
 **Difficulty:** 3
 
 ## Work record (wxPython, 2026-10-31)

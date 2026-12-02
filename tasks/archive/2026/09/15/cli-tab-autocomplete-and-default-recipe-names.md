@@ -3,7 +3,9 @@
 **Status:** complete (2026-09-15) — implemented, `ty`/ruff/format green in-container, 128 tests
 pass, and the maintainer confirmed the interactive Tab-completion and `solve-<n>` save default at
 a real terminal.
+
 **Priority:** 4
+
 **Difficulty:** 3
 
 ## What this was

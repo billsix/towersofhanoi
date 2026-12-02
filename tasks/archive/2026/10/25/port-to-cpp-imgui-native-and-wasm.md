@@ -5,7 +5,9 @@ webassembly`/`make serve` (browser) verified, and the GUI + emacs C++ LSP (clang
 the maintainer's display. Durable build knowledge lives in `tasks/reference/imgui-cpp-native-and-wasm.md`
 and the subproject recipe in `tasks/reference/per-language-subproject-layout.md`; the optional full-core
 CLI/TUI port was not pursued (the GUI was at parity without it). Archived to `tasks/archive/2026/10/25/`.
+
 **Priority:** 6 **Difficulty:** 7
+
 **Created:** 2026-10-24 (William Emerison Six <billsix@gmail.com>). Requested: "just like you ported the
 python source (canonical source) to rust, do the same for C++, using IMGUI as the GUI, look online for
 how to use IMGUI using webassembly. But it should also be able to be run locally, so a `make gui` should

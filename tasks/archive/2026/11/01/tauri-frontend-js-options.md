@@ -5,10 +5,13 @@ recommendation below. **The headline: the maintainer's goal (type-safety) is alr
 setup, so no rewrite is warranted.** The one genuine change worth making is a static *no-network* gate;
 its follow-on is scaffolded (`tasks/archive/2026/11/02/tauri-frontend-no-network-static-gate.md`, proposed — needs
 go-ahead). This doc is otherwise read-only history now.
+
 **Priority:** 7 **Difficulty:** 4
+
 **Depends on:** the lint task — DONE 2026-10-26, `tasks/archive/2026/10/26/tauri-frontend-lint.md`
 (Deno fmt/lint/check wired into `make format` + `make type-check`; whatever this task recommends may
 reshape that setup).
+
 **Created:** 2026-10-23 (William Emerison Six <billsix@gmail.com>). Requested: "investigate what other
 options there are to do with the JavaScript code; my first inclination is to rewrite the JavaScript in
 TypeScript, but I want to hear if there are other options."

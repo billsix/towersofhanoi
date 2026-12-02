@@ -4,7 +4,9 @@
 ("the cpp wx looks right", "looks good on screen"). The `cpp/` subproject now has two spec-conformant
 GUIs (Dear ImGui native+wasm, and a wxWidgets `make wx`) plus the shared-XRC `ui/` hoist. Conforms to
 `tasks/reference/feature-spec.md`. Archive after the work commit.
+
 **Priority:** 5 **Difficulty:** 6
+
 **Created:** 2026-10-25 (William Emerison Six <billsix@gmail.com>). Requested: "the hanoi CPP one needs a
 few updates. It needs a make wx target, using wxwidgets, using a shared xrc file from the python code.
 also, for the IMGUI version, it doesn't have feature parity to the python one … being able to view

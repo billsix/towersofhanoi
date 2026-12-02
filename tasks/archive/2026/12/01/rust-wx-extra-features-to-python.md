@@ -1,6 +1,7 @@
 # Rust wx GUI had features the Python wx lacks — decide which (if any) to add to the Python oracle
 
 **Status:** done 2026-12-01 — already met; nothing was built (overnight batch, branch `overnight-2026-12-01`)
+
 **Created:** 2026-10-26 (William Emerison Six <billsix@gmail.com>). Spun off from
 `tasks/archive/2026/10/26/rust-gui-use-shared-xrc.md`, when moving the Rust wx GUI onto the shared `ui/hanoi.xrc` dropped
 its Help → "How to play" dialog.

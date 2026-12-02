@@ -1,9 +1,12 @@
 # Lint/format the Tauri frontend web files
 
 **Status:** DONE 2026-10-26 (William Emerison Six <billsix@gmail.com>). Gate green in-container.
+
 **Priority:** 5 **Difficulty:** 2
+
 **Created:** 2026-10-23. Requested as the deferred-optional item from the completed Tauri port
 (`tasks/archive/2026/10/23/port-to-tauri.md`): wire a lint/format for the web side.
+
 **Next:** `tasks/tauri-frontend-js-options.md` (investigate the JS code's future).
 
 ## BLUF

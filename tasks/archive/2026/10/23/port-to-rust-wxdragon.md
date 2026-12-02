@@ -3,7 +3,9 @@
 **Status:** DONE 2026-10-23 — the Python `hanoigame` package and all three front-ends were
 reimplemented in Rust; the wxDragon GUI was **play-tested by the maintainer on the host and works**.
 Archived.
+
 **Priority:** 5 **Difficulty:** 8
+
 **Created & completed:** 2026-10-23 (William Emerison Six <billsix@gmail.com>). The maintainer
 requested a full Rust port — the wxWidgets GUI, the engine, the command line, everything — using
 **wxDragon** for the GUI; they were new to Rust, so idiomatic, well-commented code mattered as much

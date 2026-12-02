@@ -8,7 +8,9 @@ history. The shared-XRC decision (wx front-ends carry the flow in code, XRC stay
 harvested into `tasks/reference/ui-design-principles.md` (ruling 6). The sibling drag-drop fan-out is
 its own task (`tasks/archive/2026/11/01/port-drag-drop-to-graphical-uis.md`, also done). History/count/timing detail is in
 the commits on the merged branches.
+
 **Priority:** 3
+
 **Difficulty:** 6
 
 ## Progress (2026-10-31 → 11-01)

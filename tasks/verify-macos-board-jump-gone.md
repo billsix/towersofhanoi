@@ -1,11 +1,16 @@
 # Verify on a Mac that the wx window no longer jumps when a disc moves
 
 **Status:** blocked
+
 **Priority:** 8 (blocked)
+
 **Difficulty:** 2
+
 **Created:** 2026-11-21 (William Emerison Six <billsix@gmail.com>), from
 `tasks/archive/2026/11/21/macos-board-jitter-and-drag-only-moves.md`.
+
 **Blocked on:** a macOS session with the wx GUIs (no Mac in the sandbox).
+
 **Recheck:** on the Mac, `cd python && make wx`, make several moves (drag and keyboard); "cleared" = the
 board stays put. Repeat for `cd cpp && make wx` and `cd rust && make wx`.
 

@@ -3,9 +3,13 @@
 **Status:** ready — unblocked 2026-12-02: a sandbox launched with `NESTED_PODMAN=1 KVM=1` has a writable
 `/dev/kvm`, and a nested container given `--device /dev/kvm` runs a KVM guest (github.com/billsix/runClaudeInContainer
 `tasks/archive/2026/12/02/sandbox-kvm-device-flag-for-android-work.md`). Run this task in such a sandbox.
+
 **Priority:** 5
+
 **Difficulty:** 6
+
 **Created:** 2026-11-30 (William Emerison Six <billsix@gmail.com>)
+
 **Depends on:** `tasks/archive/2026/11/30/android-port-in-kotlin-built-like-the-fossify-apps.md`
 
 ## BLUF

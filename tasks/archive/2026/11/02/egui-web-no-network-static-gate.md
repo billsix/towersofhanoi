@@ -2,9 +2,12 @@
 
 **Status:** DONE 2026-11-02 (William Emerison Six <billsix@gmail.com>) — implemented, committed, merged
 (branch `checkNoNetwork`). The egui-web member of the no-network gate change.
+
 **Priority:** 6 **Difficulty:** 2
+
 **Template / full record:** `tasks/archive/2026/11/02/tauri-frontend-no-network-static-gate.md` — the
 shared rationale, pattern, and decisions. This doc records only the egui-web-specific parts.
+
 **Created:** 2026-11-01.
 
 ## What this did (egui-web-specific)

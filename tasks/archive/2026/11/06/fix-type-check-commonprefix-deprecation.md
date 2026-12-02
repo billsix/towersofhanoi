@@ -1,6 +1,7 @@
 # Fix `make type-check`: `os.path.commonprefix` is deprecated on Python 3.15
 
 **Started:** 2026-11-06
+
 **Finished:** 2026-11-06
 
 ## Summary

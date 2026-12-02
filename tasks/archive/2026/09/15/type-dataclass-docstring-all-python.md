@@ -4,7 +4,9 @@
 baseline of 38), `ruff` clean at 80, `ruff format` idempotent, 124 tests pass — all verified
 **in-container** via `make shell-exec`/`make type-check`, where `wx`/`pysnooper` resolve (the
 agent sandbox lacks them, so a host `ty` run shows phantom import errors and only 18 of the 38).
+
 **Priority:** 4
+
 **Difficulty:** 7
 
 ## What this was

@@ -5,11 +5,15 @@
 celebration; feature-spec row 20 added. Gate green in-container (ty src+tests, 135 pytest incl. the new
 doctest + first-win test, ruff). **Pending:** the maintainer's display-verify of the wxPython win modal
 (agent can't drive the display) — then this archives.
+
 **Priority:** 4 **Difficulty:** 4
+
 **Part of:** `tasks/archive/2026/11/01/win-celebration-recipe-discovery.md` (umbrella — read it for the cross-cutting design,
 the HIG grounding, and the open questions, which **block implementation here**).
+
 **Next:** `tasks/archive/2026/11/01/win-celebration-recipe-discovery-rust.md`, `tasks/archive/2026/11/01/win-celebration-recipe-discovery-cpp.md`
 depend on the wording this task fixes.
+
 **Created:** 2026-11-01 (William Emerison Six <billsix@gmail.com>).
 
 ## BLUF

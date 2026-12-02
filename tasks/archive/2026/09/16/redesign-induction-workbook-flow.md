@@ -1,9 +1,12 @@
 # Redesign the induction workbook's flow (top-to-bottom) and relabeling representation
 
 **Status:** complete
+
 **Completed:** 2026-09-16 — approved by the maintainer through three render iterations and committed
 (final commit "made boxes bigger").
+
 **Priority:** 5
+
 **Difficulty:** 5
 
 ## The problem
