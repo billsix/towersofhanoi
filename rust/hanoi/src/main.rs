@@ -474,25 +474,21 @@ fn play_game(
         u64::from(session.current_moves()),
         session.min_moves(),
         first_win,
-        session.can_save_recipe(),
     );
 
-    // Only a game from peg 1 to peg 3 offers the save (feature-spec §4.1).
-    if session.can_save_recipe() {
-        let save_hint: [&str; 1] =
-            ["Save this solution? Edit the name and press Enter, or clear it to skip."];
-        let name: Option<String> = read_line_on(
-            terminal,
-            // Prefilled with the default recipe name for this disc count.
-            &hanoigame::presenter::default_recipe_name(session.num_disks() as usize),
-            |f, input| draw_play(f, &session, &banner, &save_hint, input),
-            |s| s.to_string(),
-        )?;
-        if let Some(name) = name {
-            let name: &str = name.trim();
-            if !name.is_empty() {
-                banner.push(session.save_recipe(name));
-            }
+    let save_hint: [&str; 1] =
+        ["Save this solution? Edit the name and press Enter, or clear it to skip."];
+    let name: Option<String> = read_line_on(
+        terminal,
+        // Prefilled with the default recipe name (disc count and pegs).
+        &session.default_recipe_name(),
+        |f, input| draw_play(f, &session, &banner, &save_hint, input),
+        |s| s.to_string(),
+    )?;
+    if let Some(name) = name {
+        let name: &str = name.trim();
+        if !name.is_empty() {
+            banner.push(session.save_recipe(name));
         }
     }
 

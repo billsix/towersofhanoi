@@ -1,6 +1,7 @@
 package com.github.billsix.hanoi.game
 
 import com.github.billsix.hanoi.engine.Binding
+import com.github.billsix.hanoi.engine.CompareResult
 import com.github.billsix.hanoi.engine.BoardState
 import com.github.billsix.hanoi.engine.HistoryEntry
 import com.github.billsix.hanoi.engine.Labelling
@@ -193,8 +194,26 @@ sealed interface DialogState {
         val pending: PendingAction,
     ) : DialogState
 
-    /** The first win of the session: the congratulation and what recipes are. */
-    data class FirstWin(val lines: List<String>) : DialogState
+    /**
+     * A win: the congratulation and the result, plus what recipes are on the first win
+     * of the session.
+     */
+    data class Win(val lines: List<String>) : DialogState
+
+    /**
+     * Two saved recipes side by side (feature-spec §4.12).
+     *
+     * @property names the saved recipe names to choose from, at least two.
+     * @property first the recipe on the left.
+     * @property second the recipe on the right.
+     * @property result the engine's comparison of the two, or why there is none.
+     */
+    data class CompareRecipes(
+        val names: List<String>,
+        val first: String,
+        val second: String,
+        val result: CompareResult,
+    ) : DialogState
 }
 
 /**
@@ -213,6 +232,7 @@ sealed interface DialogState {
  * @property labelling the current labelling.
  * @property tierTwoUnlocked whether relabelling and recipes are offered (a game was won).
  * @property canSave whether the current game can be saved as a recipe now.
+ * @property canCompare whether two recipes can be compared now (two are saved, after a win).
  * @property recipes the saved recipes.
  * @property status the feedback line.
  * @property detail the content of the rebinding pane.
@@ -233,6 +253,7 @@ data class UiState(
     val labelling: Labelling,
     val tierTwoUnlocked: Boolean,
     val canSave: Boolean,
+    val canCompare: Boolean,
     val recipes: List<Recipe>,
     val status: Status,
     val detail: Detail,

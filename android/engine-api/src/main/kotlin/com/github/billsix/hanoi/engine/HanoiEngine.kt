@@ -28,12 +28,6 @@ interface HanoiEngine {
     /** The goal line naming both pegs: `Goal: move all 3 discs from peg 1 to peg 3`. */
     val goalText: String
 
-    /**
-     * Whether the current game's solution may be saved as a recipe: only a game from peg 1 to
-     * peg 3 (the specification's section 4.1). A user interface offers no save otherwise.
-     */
-    val canSaveRecipe: Boolean
-
     /** The labelling the pegs currently wear; [Labelling.ONE_TWO_THREE] after [newGame]. */
     val labelling: Labelling
 
@@ -67,7 +61,7 @@ interface HanoiEngine {
     /** The saved recipes, sorted by name. */
     val recipes: List<Recipe>
 
-    /** The name a save prompt is prefilled with: `solve-<discCount>`. */
+    /** The name a save prompt is prefilled with: `solve-<discCount>-<startPeg>to<goalPeg>`. */
     val defaultRecipeName: String
 
     /** The "How to play" text: the goal, the two rules and the relabelling method. */
@@ -121,10 +115,7 @@ interface HanoiEngine {
     /**
      * Saves the current game's moves as a recipe named [name], replacing a recipe of the same
      * name. The engine does not check that the game is won; a user interface offers this only
-     * when [winState] is [WinState.Won] and [canSaveRecipe] is true.
-     *
-     * @throws IllegalStateException if [canSaveRecipe] is false; nothing is saved, and the
-     *   message is the line to show the player.
+     * when [winState] is [WinState.Won]. The recipe records the game's start and goal pegs.
      */
     fun saveRecipe(name: String): SaveResult
 
@@ -139,15 +130,26 @@ interface HanoiEngine {
     fun applyRecipe(name: String): ApplyResult
 
     /**
+     * Sets the recipes named [first] and [second] side by side (feature-spec §4.12): the first
+     * recipe's moves, the same moves with the pegs renamed so its start and goal pegs become the
+     * second recipe's, and the second recipe's moves, marking each step that differs.
+     *
+     * @return [CompareResult.Compared], or [CompareResult.NotFound] for a name that is not
+     *   saved, or [CompareResult.Refused] when the disc counts differ.
+     */
+    fun compareRecipes(first: String, second: String): CompareResult
+
+    /**
      * Parses one line of the text command grammar (`1 -> 3`, `relabel 1 3 2`, `apply <name>`,
-     * `show <name>`, `list`, `history`, `help`, `quit`, ...) and runs it. Never throws: input
-     * that does not parse comes back as a message line.
+     * `show <name>`, `compare <a> <b>`, `list`, `history`, `help`, `quit`, ...) and runs it.
+     * Never throws: input that does not parse comes back as a message line.
      */
     fun runCommand(line: String): CommandResult
 
     /**
      * Tab-completion candidates for the word [text] within the whole input line [buffer]:
-     * command verbs on the first word, saved recipe names after `apply ` or `show `.
+     * command verbs on the first word, saved recipe names after `apply `, `show ` or
+     * `compare `.
      */
     fun completions(buffer: String, text: String): List<String>
 }

@@ -88,11 +88,6 @@ public:
   // The 0-indexed peg the disks started on, and the one they must all reach.
   [[nodiscard]] int start_peg() const { return start_peg_; }
   [[nodiscard]] int goal_peg() const { return goal_peg_; }
-  // Whether this game's solution may be saved as a recipe: only a game from
-  // peg 1 to peg 3 (feature-spec §4.1).
-  [[nodiscard]] bool can_save_recipe() const {
-    return start_peg_ == 0 && goal_peg_ == 2;
-  }
 
 private:
   // Precondition: the pegs are a valid pair (checked by with_pegs).
@@ -147,8 +142,6 @@ TEST_CASE("with_pegs stacks on the start peg and wins on the goal peg") {
   REQUIRE(centre.has_value());
   CHECK(centre->towers()[1] == std::vector<int>{2, 1});
   CHECK(centre->towers()[0].empty());
-  CHECK_FALSE(centre->can_save_recipe());
-  CHECK(Game{2}.can_save_recipe());
   CHECK_FALSE(Game::with_pegs(2, 1, 1).has_value()); // start == goal
   CHECK_FALSE(Game::with_pegs(2, 3, 1).has_value()); // no peg 3 (0-indexed)
   Game one = *Game::with_pegs(1, 1, 0);

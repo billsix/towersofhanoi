@@ -21,8 +21,7 @@ use std::io::{BufRead, IsTerminal, Write};
 use hanoigame::commands::{completions, parse, Command};
 use hanoigame::engine::{DispatchResult, GameSession};
 use hanoigame::presenter::{
-    default_recipe_name, format_goal, format_win_celebration, parse_new_game, render_with_legend,
-    NEW_GAME_PEG_HINT,
+    format_goal, format_win_celebration, parse_new_game, render_with_legend, NEW_GAME_PEG_HINT,
 };
 use hanoigame::recipe::RecipeRegistry;
 
@@ -188,7 +187,7 @@ fn play_game<W: Write>(
         session: &mut GameSession,
         output: &mut W,
     ) {
-        let default: String = default_recipe_name(session.num_disks() as usize);
+        let default: String = session.default_recipe_name();
         let names: Vec<String> = session.registry.names();
         let prompt: String = format!(
             "\nSave this solution as a recipe? Enter to save as '{default}', a name \
@@ -241,14 +240,11 @@ fn play_game<W: Write>(
         u64::from(session.current_moves()),
         session.min_moves(),
         first_win,
-        session.can_save_recipe(),
     ) {
         let _ = writeln!(output, "{line}");
     }
 
-    if session.can_save_recipe() {
-        prompt_save(reader, &mut session, output);
-    }
+    prompt_save(reader, &mut session, output);
 
     let names: Vec<String> = session.registry.names();
     Some(match reader.read("\nPlay again? (y/n): ", output, &names) {
@@ -406,14 +402,46 @@ mod tests {
     }
 
     #[test]
+    fn compare_shows_the_renaming_and_matching_moves() {
+        // Two optimal 2-disc solves from different pegs match move for move
+        // under the renaming from their start and goal pegs (feature-spec §4.12).
+        let out: String = drive(&script(&[
+            "2",
+            "1 2",
+            "1 3",
+            "2 3",
+            "",
+            "y",
+            "2 2 1",
+            "2 3",
+            "2 1",
+            "3 1",
+            "",
+            "y",
+            "2",
+            "compare solve-2-1to3 solve-2-2to1",
+            "compare solve-2-1to3",
+            "compare solve-2-1to3 ghost",
+            "quit",
+        ]));
+        assert!(out.contains(
+            "Comparing 'solve-2-1to3' (peg 1 to peg 3) with 'solve-2-2to1' (peg 2 to peg 1), 2 discs:"
+        ));
+        assert!(out.contains("  Renaming: peg 1 -> peg 2, peg 2 -> peg 3, peg 3 -> peg 1"));
+        assert!(out.contains("  1: 1 -> 2      1: 2 -> 3   1: 2 -> 3"));
+        assert!(out.contains("  Every move matches under the renaming."));
+        assert!(out.contains("compare needs two recipe names"));
+        assert!(out.contains("No two saved recipes are named in 'solve-2-1to3 ghost'."));
+    }
+
+    #[test]
     fn disc_prompt_takes_a_start_and_goal_peg() {
         // One disc from peg 2 (the centre) to peg 1: the tower stands on peg 2,
-        // one move wins, and no recipe save is offered outside peg 1 -> peg 3.
-        let out = drive(&script(&["1 2 1", "2 1", "n"]));
+        // one move wins, and Enter saves it under a name that carries both pegs.
+        let out = drive(&script(&["1 2 1", "2 1", "", "n"]));
         assert!(out.contains("Goal: move the disc from peg 2 to peg 1"));
         assert!(out.contains("Congratulations — you solved it in 1 move!"));
-        assert!(out.contains(hanoigame::presenter::RECIPES_ONLY_ONE_TO_THREE));
-        assert!(!out.contains("Save this solution"));
+        assert!(out.contains("Saved recipe 'solve-1-2to1'."));
     }
 
     #[test]
@@ -445,7 +473,7 @@ mod tests {
         let mut empty = vec!["2"];
         empty.extend(WIN_2_OPTIMAL);
         empty.extend(["", "n"]);
-        assert!(drive(&script(&empty)).contains("Saved recipe 'solve-2'."));
+        assert!(drive(&script(&empty)).contains("Saved recipe 'solve-2-1to3'."));
     }
 
     #[test]
@@ -455,7 +483,7 @@ mod tests {
         chunks.extend(["win-2", "y", "2", "list", "quit"]);
         let out = drive(&script(&chunks));
         assert!(out.contains("win-2"));
-        assert!(out.contains("(2 discs, 3 moves)"));
+        assert!(out.contains("(2 discs, peg 1 to peg 3, 3 moves)"));
 
         assert!(drive(&script(&["3", "list", "quit"])).contains("No recipes saved yet."));
         assert!(drive(&script(&["3", "apply ghost", "quit"])).contains("No recipe named 'ghost'"));
@@ -485,7 +513,7 @@ mod tests {
         chunks.extend(WIN_2_OPTIMAL);
         chunks.extend(["two", "y", "2", "show two", "quit"]);
         let out = drive(&script(&chunks));
-        assert!(out.contains("Recipe 'two' (2 discs, 3 moves):"));
+        assert!(out.contains("Recipe 'two' (2 discs, peg 1 to peg 3, 3 moves):"));
         assert!(out.contains("  step 1: 1 -> 2"));
         assert!(out.contains("  step 3: 2 -> 3"));
     }

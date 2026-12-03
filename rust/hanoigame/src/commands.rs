@@ -24,6 +24,9 @@ pub enum Command {
     Apply(String),
     /// Print the contents of a named recipe.
     Show(String),
+    /// Set two saved recipes side by side under the peg renaming. The engine
+    /// splits the words into the two names, since a name may hold spaces.
+    Compare(String),
     /// List all saved recipes.
     List,
     /// Show the running move history (the numbered default-space tally).
@@ -43,19 +46,22 @@ pub enum Command {
 /// order they appear in [`HELP_TEXT`] — the single source of truth for
 /// tab-completion. Moves use the `<from> -> <to>` syntax, not a keyword, so
 /// there is no "move" verb here.
-pub const COMMAND_VERBS: [&str; 8] = [
-    "relabel", "save", "apply", "show", "list", "history", "help", "quit",
+pub const COMMAND_VERBS: [&str; 9] = [
+    "relabel", "save", "apply", "show", "compare", "list", "history", "help", "quit",
 ];
 
 /// Tab-completion candidates for `text` (the token under the cursor) given the whole input
 /// `buffer` and the saved-recipe `recipe_names`: command verbs while still on the first token,
-/// recipe names after `apply `/`show ` (never after `save `, so completion never invites
+/// recipe names after `apply `/`show `/`compare ` (never after `save `, so completion never invites
 /// overwriting a recipe). Pure and unit-testable; `recipe_names` is a slice (sorted by the
 /// caller) so this doesn't depend on the registry type. Shared by every front-end that offers
 /// completion (the CLI's readline helper and the TUI prompt).
 pub fn completions(buffer: &str, text: &str, recipe_names: &[String]) -> Vec<String> {
     let stripped: &str = buffer.trim_start();
-    if stripped.starts_with("apply ") || stripped.starts_with("show ") {
+    if stripped.starts_with("apply ")
+        || stripped.starts_with("show ")
+        || stripped.starts_with("compare ")
+    {
         return recipe_names
             .iter()
             .filter(|name| name.starts_with(text))
@@ -81,6 +87,7 @@ Commands:
   save <name>      save the just-won solution as a recipe
   apply <name>     replay a saved recipe under the current labelling
   show <name>      print the moves in a saved recipe
+  compare <a> <b>  set two saved recipes side by side, with the peg renaming
   list             list saved recipes
   history          show the running move list this game (also: 'moves')
   help             show this help
@@ -185,6 +192,16 @@ pub fn parse(line: &str) -> Command {
         "save" => name_cmd(&parts, "save", Command::Save),
         "apply" => name_cmd(&parts, "apply", Command::Apply),
         "show" => name_cmd(&parts, "show", Command::Show),
+        "compare" => {
+            if parts.len() < 3 {
+                return Command::Error(
+                    "compare needs two recipe names, e.g. \
+                     'compare solve-3-1to3 solve-3-2to1'"
+                        .to_string(),
+                );
+            }
+            Command::Compare(parts[1..].join(" "))
+        }
         _ => Command::Error(format!(
             "unrecognised command: {s:?}. Type 'help' for the command list."
         )),

@@ -119,12 +119,14 @@ Each feature lists *what it does*, what the UI must let the user **see**/**do**,
   prompt (`3` is the default game, `3 2 1` is three discs from peg 2 to peg 1;
   `presenter.parse_new_game`); GUIs show two peg pickers beside the disc count (a
   dialog, or New Game submenus).
-- **Recipes are only for peg 1 → peg 3.** A won game with another start or goal is
-  congratulated and counted, but offers **no save**: the save control is dimmed, the win
-  message says "Recipes are saved only from a game from peg 1 to peg 3 …"
-  (`presenter.RECIPES_ONLY_ONE_TO_THREE`), and `GameSession.save_recipe` refuses with
-  that line. Saved recipes still **apply** in any game: relabel first, which is the
-  flexibility the choice exists to teach.
+- **Recipes from any start and goal.** A won game from any start peg to any goal peg can
+  be saved as a recipe (§4.5); the recipe records its start and goal pegs, and its
+  default name carries them. Saved recipes **apply** in any game, unchanged: the moves
+  replay through the current labelling, and the recipe's start and goal are shown, never
+  used to remap. Two recipes saved from different pegs can be put side by side to see
+  that one is a renaming of the other. (William Emerison Six <billsix@gmail.com>,
+  2026-12-03, reversing the 2026-12-02 rule that only a peg 1 → peg 3 game could be
+  saved; record `tasks/archive/2026/12/03/save-recipes-from-any-start-and-goal.md`.)
 - **Why:** small N first is the whole method — you solve N, then relabel and reuse it
   for N+1. A different start and goal makes the student re-see a solved tower from
   another angle ("the point is to make it so the student can gain some flexibility in
@@ -166,37 +168,38 @@ Each feature lists *what it does*, what the UI must let the user **see**/**do**,
 ### 4.5 Record and save a recipe
 
 - **Does:** every legal move (typed or applied) is recorded; **after a win**, the move
-  sequence can be **saved** under a name as a recipe (with its disk count). Saving under
-  an existing name overwrites it (reported). Saving is only meaningful after winning.
-  (Source: `Recorder`, `engine.save_recipe`; `save` dispatched mid-game returns the
-  "only works after winning" guidance.)
+  sequence can be **saved** under a name as a recipe (with its disk count and its start
+  and goal pegs, 1-indexed, from any game, §4.1). Saving under an existing name
+  overwrites it (reported). Saving is only meaningful after winning. (Source:
+  `Recorder`, `engine.save_recipe`; `save` dispatched mid-game returns the "only works
+  after winning" guidance.)
 - **See:** a save confirmation (or overwrite notice); the prompt/affordance to name a
   recipe on winning (part of the win celebration, §4.9 — offered on **every** win,
-  prefilled `solve-<N>`).
+  prefilled `solve-<N>-<start>to<goal>`).
 - **Default name (required of every UI):** the save prompt MUST **prepopulate** the name
-  field with the default **`solve-<N>`**, where N is the current disk count (e.g. a
-  3-disc game defaults to `solve-3`), which the user accepts as-is or edits. This is the
-  Python wx GUI's behaviour — `hanoigui.py` `_save_recipe_with_prompt` opens its dialog
-  with `value=f"solve-{num_disks}"` — and it is the canonical default for all front-ends
-  (TUI and GUI): a save affordance that collects a name must offer `solve-<N>`
-  pre-filled, so the common case is one confirmation. (Source:
-  `python/src/hanoigame/hanoigui.py`.)
-- **Do:** name and save the just-won solution (accept or edit the prefilled
-  `solve-<N>`).
+  field with the default **`solve-<N>-<start>to<goal>`**, where N is the disk count and
+  start and goal are the game's 1-indexed physical pegs (a 3-disc game from peg 1 to peg
+  3 defaults to `solve-3-1to3`, from peg 2 to peg 3 to `solve-3-2to3`), which the user
+  accepts as-is or edits. One shared helper per implementation builds it (Python
+  `presenter.default_recipe_name(num_disks, start_peg, goal_peg)`, reached through
+  `GameSession.default_recipe_name()`); a save affordance that collects a name must
+  offer it pre-filled, so the common case is one confirmation.
+- **Do:** name and save the just-won solution (accept or edit the prefilled default).
 - **Why:** a saved small solve is the black box you replay (under a relabelling) to
   solve a bigger one.
 
 ### 4.6 List recipes
 
-- **Does:** lists every saved recipe with its disk count and move count. (Source:
+- **Does:** lists every saved recipe with its disk count, its start and goal pegs, and
+  its move count (`solve-3-2to3  (3 discs, peg 2 to peg 3, 7 moves)`). (Source:
   `engine._handle_list`.)
 - **See:** the saved recipes (or "none yet"). **Do:** request the list.
 
 ### 4.7 Show a recipe
 
 - **Does:** prints a named recipe's moves in order (in default-label space), with its
-  disk/ move counts. (Source: `engine._handle_show`.) **See:** each step `from -> to`.
-  **Do:** name the recipe.
+  disk count, start and goal pegs and move count. (Source: `engine._handle_show`.)
+  **See:** each step `from -> to`. **Do:** name the recipe.
 - **Why:** inspect the stored solution independent of replaying it.
 
 ### 4.8 Apply (replay/invoke) a recipe — the rebinding moment
@@ -247,16 +250,19 @@ Each feature lists *what it does*, what the UI must let the user **see**/**do**,
   congratulates and reports the result (optimal, or how many over the minimum); **on the
   player's first win of the session** it additionally **teaches what recipes are**
   ("solve small, relabel, replay"), so a novice discovers the method instead of missing
-  the quietly unlocked menu. The player is **offered the chance to save the solution as
-  a recipe** (prefilled `solve-<N>`, §4.5) — **where** that offer appears is per UI
-  category: a **text UI** shows it inline at the win; a **GUI** defers it to the
-  **new-game / discard boundary** ("save before starting over?") so it does not compete
-  with the rebinding view (§4.8) on a relabelled winning move/apply. The wording is a
-  **single shared core helper** per implementation (Python
-  `presenter.format_win_celebration`). Full UX rationale + the shared mechanism:
-  `tasks/reference/win-celebration-and-recipe-discovery-ux.md`.
-- **See:** that the game is won + the counts; the save affordance; on a first win, the
-  recipe teaching.
+  the quietly unlocked menu. A **GUI** shows this as a **pop-up on every win** (any
+  start and goal peg, after any New Game); when the winning action is a relabelled move
+  or a recipe apply that opens the rebinding view (§4.8), the rebinding view comes first
+  and the pop-up follows when it is closed, so the two never compete. The player is
+  **offered the chance to save the solution as a recipe** (prefilled with the default
+  name, §4.5) — **where** that offer appears is per UI category: a **text UI** shows it
+  inline at the win; a **GUI** defers it to the **new-game / discard boundary** ("save
+  before starting over?") so it does not compete with the rebinding view (§4.8) on a
+  relabelled winning move/apply. The wording is a **single shared core helper** per
+  implementation (Python `presenter.format_win_celebration`). Full UX rationale + the
+  shared mechanism: `tasks/reference/win-celebration-and-recipe-discovery-ux.md`.
+- **See:** that the game is won + the counts (a GUI: in a pop-up, every win); the save
+  affordance; on a first win, the recipe teaching.
 - **Why:** the **win is the teaching hinge** (§3.5) — where recipes/relabelling first
   become meaningful; surfacing it is how the learner discovers the program's core
   method, rather than a silent menu-enable.
@@ -307,14 +313,49 @@ Each feature lists *what it does*, what the UI must let the user **see**/**do**,
   (`tasks/archive/2026/10/26/wxpython-running-move-tally.md`). Fan-out to every other UI
   was done in `tasks/archive/2026/11/01/fan-out-move-tally.md`.
 
+### 4.12 Compare two recipes (added 2026-12-03)
+
+- **Does:** sets two saved recipes of the **same disc count** side by side and works out
+  the **peg renaming** that turns the first into the second: the first recipe's start
+  peg becomes the second's start peg, goal becomes goal, and the third peg the third peg
+  (`recipe.peg_renaming`). It follows from the start and goal pegs alone. Then each move
+  of the first recipe is renamed and set beside the second recipe's move of the same
+  step; a step whose moves differ is marked. Two optimal solves of one tower match on
+  every step; a longer solve shows where it departs. Recipes of different disc counts
+  are refused with a reason (comparing N against N+1 is
+  `tasks/compare-recipes-of-n-and-n-plus-1.md`). (Source: `recipe.compare`,
+  `recipe.comparison_segments`, `recipe.format_comparison`; the text command
+  `compare <name> <name>`, `engine.GameSession._handle_compare`, where a name may hold
+  spaces and every split is tried.)
+- **See:** a heading naming both recipes with their pegs; the renaming
+  (`Renaming: peg 1 -> peg 2, peg 2 -> peg 3, peg 3 -> peg 1`); three aligned columns,
+  first recipe | renamed | second recipe, one row per step, a differing row ending in
+  `*`; and a summary (`Every move matches under the renaming.` or
+  `1 of 7 steps differs (marked *).`). **Colour:** each peg number is drawn in the
+  colour of its label palette (§3, "Colour follows the label": labels 1, 2, 3 are blue,
+  yellow, red): in the first column by its own number, in the renamed and second columns
+  by the first-recipe peg that renames to it, so a peg and its image share a colour; the
+  renaming line uses the same colours. The colour of every piece comes with the text
+  from `comparison_segments`, so every UI colours the same pieces. A text UI without
+  colour shows the same text.
+- **Do:** choose the two recipes (a GUI: Recipe → Compare Recipes…, enabled once two
+  recipes are saved, with two recipe choosers; a text UI: `compare <a> <b>`, with tab
+  completion of both names).
+- **Why:** two solves of the same tower from different pegs are one recipe with the pegs
+  renamed. Seeing the renaming beside the matching moves is the "relabel" of solve
+  small, relabel, replay (§1), shown on the learner's own solutions (William Emerison
+  Six <billsix@gmail.com>, 2026-12-03; record
+  `tasks/archive/2026/12/03/compare-recipes-side-by-side.md`).
+
 ## 5. What a UI must SHOW (summary)
 
 A conformant UI must be able to present: the **board** (pegs + disks); the **current
 labelling** on the pegs, with the physical 1,2,3 reference visible when relabelled; the
 **move count** (and the optimal count); the **legal moves** in current labels; the
-**recipe list**; a recipe's **moves** (show); the **three-panel rebinding view** on
-apply (recipe moves | rebinding label→peg | rebound physical moves); the **win** state;
-and **rejection reasons** for illegal input. Colour, where used, follows the label.
+**recipe list**; a recipe's **moves** (show); the **comparison** of two recipes with
+their peg renaming (§4.12); the **three-panel rebinding view** on apply (recipe moves |
+rebinding label→peg | rebound physical moves); the **win** state; and **rejection
+reasons** for illegal input. Colour, where used, follows the label.
 
 ## 6. UI-category guidance (advice, not core)
 
@@ -383,8 +424,8 @@ Audit any implementation or new UI against these rows. Mark each: **✓** (prese
 script).
 
 01. Three pegs, N disks, correct start position; New Game offers the start and goal pegs
-    (1 and 3 preselected), refuses start == goal with a reason, and offers no recipe
-    save outside 1 → 3 (§4.1).
+    (1 and 3 preselected), refuses start == goal with a reason, and saves a recipe from
+    any start and goal (§4.1).
 02. Legal-move rule enforced (never larger-on-smaller; never from empty).
 03. Win detection (all on the goal peg) + move count + optimal `2^N−1` shown.
 04. Make a move in the current labels; distinct rejection reasons (range / same peg /
@@ -395,7 +436,7 @@ script).
 08. Valid-moves display in current labels.
 09. Record moves in default-label space; save a recipe (post-win) with a name + disk
     count; overwrite reported.
-10. List recipes (name, disk count, move count).
+10. List recipes (name, disk count, start and goal pegs, move count).
 11. Show a recipe's moves.
 12. **Apply a recipe under the current labelling** — applies to the board, records,
     stops-with-reason.
@@ -420,21 +461,26 @@ script).
 19. **Onboarding for the non-knower** (§3.5): an always-present goal line + a
     dismissible "How to play".
 20. **Win celebration + recipe discovery** (§4.9): every win surfaces an explicit
-    congratulation + result; the first win of the session additionally teaches what
-    recipes are; the player is offered the save-as-recipe (prefilled `solve-<N>`) — a
-    **text UI** inline at the win, a **GUI** at the new-game / discard boundary (so it
-    doesn't compete with the §4.8 rebinding view). Shared wording via a core helper. UX
-    rationale: `tasks/reference/win-celebration-and-recipe-discovery-ux.md`.
+    congratulation + result (a GUI: a pop-up on every win, after the §4.8 rebinding view
+    when the winning action opened it); the first win of the session additionally
+    teaches what recipes are; the player is offered the save-as-recipe (prefilled the
+    default name) — a **text UI** inline at the win, a **GUI** at the new-game / discard
+    boundary (so it doesn't compete with the §4.8 rebinding view). Shared wording via a
+    core helper. UX rationale:
+    `tasks/reference/win-celebration-and-recipe-discovery-ux.md`.
 21. **History review** (§4.11, GUIs): clicking a history move shows the board after it;
     a move while reviewing asks to continue from there, deleting the later moves.
-22. **Fixed-width text views** (§6.2, GUIs): the text board, move history, recipe view
-    and rebinding view use a monospace font.
+22. **Fixed-width text views** (§6.2, GUIs): the text board, move history, recipe view,
+    rebinding view and comparison use a monospace font.
+23. **Compare two recipes** (§4.12): the renaming from the start and goal pegs, the
+    three columns with differing steps marked, the summary, pegs coloured by the
+    first-recipe peg they come from (where the UI has colour); same disc count only.
 
 ## Python conformance (the authority) — reconciled 2026-10-25
 
 The Python package implements all of §§2–6 and nothing beyond it that this spec omits:
 the command set (`commands.parse`/`HELP_TEXT`) is exactly
-move/relabel/save/apply/show/list/help/quit (+ empty/error); dispatch
+move/relabel/save/apply/show/compare/list/history/help/quit (+ empty/error); dispatch
 (`engine.GameSession.dispatch`) has one handler each; the board, labelling reference
 row, valid moves, move count, optimal count, rebinding table, and colour-by-label are
 all present and are all captured above. No Python behavior was found that is not

@@ -10,7 +10,7 @@ FROM registry.fedoraproject.org/fedora:45
 # 3D front-end (hanoi-gl). Makefile defaults it to 1; a bare
 # `podman build` stays lean (0). A lean MINIMAL_IMAGE build drops it.
 ARG USE_X_WINDOWS=0
-# USE_EMACS installs emacs + the vendored Python dev set (lsp-pyright over pyright).
+# USE_EMACS installs emacs + the vendored Python dev set (lsp-pyright over basedpyright).
 # Makefile defaults it to 1; a bare `podman build` stays lean (0).
 ARG USE_EMACS=0
 
@@ -26,7 +26,7 @@ RUN --mount=type=bind,source=entrypoint/01-install-base.sh,target=/usr/local/bin
      /usr/local/bin/01-install-base.sh && \
      echo "hanoi" >> ~/.bash_history
 
-# emacs BINARY + the lsp-pyright backend (nodejs/npm/pyright) only. The emacs dev PACKAGES are
+# emacs BINARY + the lsp-pyright backend (basedpyright, pip, its own venv) only. The emacs dev PACKAGES are
 # NOT compiled into the image: like github.com/billsix/modelviewprojection and
 # github.com/billsix/geometricalgebra, they are vendored in the repo
 # (entrypoint/dotfiles/.emacs.d/elpa, source-only, refreshed by `make update-emacs-packages`)
@@ -35,9 +35,10 @@ RUN --mount=type=bind,source=entrypoint/01-install-base.sh,target=/usr/local/bin
 # rebuild. emacs only runs under `make shell` (which always supplies that mount). Deliberate
 # exception to "bake every dependency into the image": emacs is a dev convenience, not shipped.
 RUN --mount=type=bind,source=entrypoint/04-install-emacs.sh,target=/usr/local/bin/04-install-emacs.sh \
+    --mount=type=bind,source=entrypoint/install-basedpyright.sh,target=/usr/local/bin/install-basedpyright.sh \
+    --mount=type=bind,source=entrypoint/basedpyright-requirements.txt,target=/usr/local/bin/basedpyright-requirements.txt \
     --mount=type=cache,target=/var/cache/libdnf5 \
      --mount=type=cache,target=/var/lib/dnf \
-     --mount=type=cache,target=/root/.npm \
      if [ "$USE_EMACS" = "1" ]; then /usr/local/bin/04-install-emacs.sh; fi
 
 RUN --mount=type=bind,source=entrypoint/03-install-xwindows.sh,target=/usr/local/bin/03-install-xwindows.sh \

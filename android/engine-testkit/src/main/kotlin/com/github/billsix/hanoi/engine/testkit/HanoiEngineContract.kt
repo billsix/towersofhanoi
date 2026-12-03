@@ -3,6 +3,8 @@ package com.github.billsix.hanoi.engine.testkit
 import com.github.billsix.hanoi.engine.ApplyResult
 import com.github.billsix.hanoi.engine.Binding
 import com.github.billsix.hanoi.engine.CommandResult
+import com.github.billsix.hanoi.engine.CompareResult
+import com.github.billsix.hanoi.engine.ComparisonSegment
 import com.github.billsix.hanoi.engine.HanoiEngine
 import com.github.billsix.hanoi.engine.HistoryEntry
 import com.github.billsix.hanoi.engine.Labelling
@@ -51,26 +53,22 @@ abstract class HanoiEngineContract {
         val engine: HanoiEngine = createEngine(discCount = 3)
         assertEquals(Pair(1, 3), Pair(engine.startPeg, engine.goalPeg))
         assertEquals("Goal: move all 3 discs from peg 1 to peg 3", engine.goalText)
-        assertTrue(engine.canSaveRecipe)
         engine.newGame(2, startPeg = 2, goalPeg = 1)
         assertEquals(Pair(2, 1), Pair(engine.startPeg, engine.goalPeg))
         assertEquals("Goal: move all 2 discs from peg 2 to peg 1", engine.goalText)
-        assertFalse(engine.canSaveRecipe)
         // The pegs keep their places: the tower stands on the centre peg.
         assertEquals(listOf(2, 1), engine.board.pegs[1].discs)
         for (move: String in listOf("2 3", "2 1", "3 1")) {
             engine.runCommand(move)
         }
-        val won: WinState.Won = wonState(engine)
+        wonState(engine)
+        // A game from any pegs is saved; the recipe and its default name carry the pegs.
+        assertEquals("solve-2-2to1", engine.defaultRecipeName)
+        val saved: SaveResult = engine.saveRecipe(engine.defaultRecipeName)
         assertEquals(
-            "Recipes are saved only from a game from peg 1 to peg 3; start a new game with " +
-                "the default pegs to save a solution.",
-            won.celebrationLines.last(),
+            Recipe("solve-2-2to1", 2, listOf(Move(2, 3), Move(2, 1), Move(3, 1)), 2, 1),
+            saved.recipe,
         )
-        val refused: IllegalStateException =
-            assertFailsWith<IllegalStateException> { engine.saveRecipe("centre") }
-        assertEquals(won.celebrationLines.last(), refused.message)
-        assertEquals(emptyList(), engine.recipes)
         val same: IllegalArgumentException =
             assertFailsWith<IllegalArgumentException> { engine.newGame(1, startPeg = 1, goalPeg = 1) }
         assertEquals("The start and goal pegs must be different pegs.", same.message)
@@ -88,7 +86,7 @@ abstract class HanoiEngineContract {
         assertFalse(engine.hasWonThisSession)
         assertEquals(emptyList(), engine.history)
         assertEquals(emptyList(), engine.recipes)
-        assertEquals("solve-3", engine.defaultRecipeName)
+        assertEquals("solve-3-1to3", engine.defaultRecipeName)
         assertTrue("Never place a larger disc on a smaller one." in engine.howToPlayText)
         assertEquals(listOf(Move(1, 2), Move(1, 3)), engine.validMoves)
         assertEquals("Valid moves: 1 -> 2, 1 -> 3", engine.validMovesText)
@@ -265,7 +263,7 @@ abstract class HanoiEngineContract {
         val engine: HanoiEngine = createEngine(discCount = 3)
         val help: List<String> = drive(engine, listOf("help"))
         assertEquals("Commands:", help.first())
-        assertEquals(11, help.size)
+        assertEquals(12, help.size)
         assertTrue(help.any { line: String -> "relabel" in line })
         assertEquals(
             listOf("unrecognised command: 'wat'. Type 'help' for the command list."),
@@ -301,23 +299,23 @@ abstract class HanoiEngineContract {
             engine.saveRecipe("win-2"),
         )
         assertEquals(
-            "Saved recipe 'solve-2'.",
+            "Saved recipe 'solve-2-1to3'.",
             engine.saveRecipe(engine.defaultRecipeName).message,
         )
         assertEquals(expected, engine.recipe("win-2"))
         assertNull(engine.recipe("ghost"))
-        assertEquals(listOf("solve-2", "win-2"), engine.recipes.map { recipe: Recipe -> recipe.name })
+        assertEquals(listOf("solve-2-1to3", "win-2"), engine.recipes.map { recipe: Recipe -> recipe.name })
         assertEquals(
             listOf(
                 "Saved recipes:",
-                "  solve-2  (2 discs, 3 moves)",
-                "  win-2    (2 discs, 3 moves)",
+                "  solve-2-1to3  (2 discs, peg 1 to peg 3, 3 moves)",
+                "  win-2         (2 discs, peg 1 to peg 3, 3 moves)",
             ),
             drive(engine, listOf("list")),
         )
         assertEquals(
             listOf(
-                "Recipe 'win-2' (2 discs, 3 moves):",
+                "Recipe 'win-2' (2 discs, peg 1 to peg 3, 3 moves):",
                 "  step 1: 1 -> 2",
                 "  step 2: 1 -> 3",
                 "  step 3: 2 -> 3",
@@ -346,6 +344,53 @@ abstract class HanoiEngineContract {
         assertEquals(message, drive(engine, listOf("apply ghost")))
         assertEquals(message, drive(engine, listOf("show ghost")))
         assertEquals(ApplyResult.NotFound("ghost", message), engine.applyRecipe("ghost"))
+    }
+
+    @Test
+    fun compareSetsTwoRecipesSideBySideUnderTheRenaming() {
+        val engine: HanoiEngine = createEngine(discCount = 1)
+        drive(engine, listOf("1 3"))
+        engine.saveRecipe("a")
+        engine.newGame(1, startPeg = 2, goalPeg = 1)
+        drive(engine, listOf("2 1"))
+        engine.saveRecipe("b")
+        val expected: List<String> =
+            listOf(
+                "Comparing 'a' (peg 1 to peg 3) with 'b' (peg 2 to peg 1), 1 discs:",
+                "  Renaming: peg 1 -> peg 2, peg 2 -> peg 3, peg 3 -> peg 1",
+                "  a           Renamed     b",
+                "  ---------   ---------   ---------",
+                "  1: 1 -> 3   1: 2 -> 1   1: 2 -> 1",
+                "  Every move matches under the renaming.",
+            )
+        assertEquals(expected, drive(engine, listOf("compare a b")))
+        val compared: CompareResult.Compared = assertIs<CompareResult.Compared>(engine.compareRecipes("a", "b"))
+        assertEquals(listOf(2, 3, 1), compared.renaming)
+        assertEquals(0, compared.differing)
+        assertEquals(expected, compared.lines)
+        // The renamed peg 1 of row 1 takes the colour of peg 3, the first-recipe peg it came from.
+        assertEquals(ComparisonSegment("1", 3), compared.segments[4][10])
+        assertEquals(
+            listOf("No two saved recipes are named in 'a ghost'. Try 'list' to see saved recipes."),
+            drive(engine, listOf("compare a ghost")),
+        )
+        assertEquals(
+            CompareResult.NotFound("ghost", listOf("No recipe named 'ghost'. Try 'list' to see saved recipes.")),
+            engine.compareRecipes("a", "ghost"),
+        )
+    }
+
+    @Test
+    fun compareRefusesDifferentDiscCounts() {
+        val engine: HanoiEngine = createEngine(discCount = 1)
+        drive(engine, listOf("1 3"))
+        engine.saveRecipe("one")
+        engine.newGame(2)
+        drive(engine, WIN_2_OPTIMAL)
+        engine.saveRecipe("two")
+        val refusal: List<String> = listOf("Only recipes of the same disc count can be compared.")
+        assertEquals(refusal, drive(engine, listOf("compare one two")))
+        assertEquals(CompareResult.Refused(refusal), engine.compareRecipes("one", "two"))
     }
 
     @Test
@@ -453,6 +498,7 @@ abstract class HanoiEngineContract {
         assertEquals(listOf("other", "solve-2"), engine.completions("apply ", ""))
         assertEquals(listOf("solve-2"), engine.completions("apply so", "so"))
         assertEquals(listOf("other"), engine.completions("show ot", "ot"))
+        assertEquals(listOf("other", "solve-2"), engine.completions("compare solve-2 ", ""))
         assertEquals(emptyList(), engine.completions("save so", "so"))
         assertEquals(emptyList(), engine.completions("save ", ""))
     }
@@ -493,7 +539,7 @@ abstract class HanoiEngineContract {
     private companion object {
         /** The keyword commands of the text grammar, which complete on the first word. */
         val COMMAND_VERBS: Set<String> =
-            setOf("relabel", "save", "apply", "show", "list", "history", "help", "quit")
+            setOf("relabel", "save", "apply", "show", "compare", "list", "history", "help", "quit")
 
         /** The optimal 3-disc solve under the default labelling. */
         val WIN_3_OPTIMAL: List<String> = listOf("1 3", "1 2", "3 2", "1 3", "2 1", "2 3", "1 3")

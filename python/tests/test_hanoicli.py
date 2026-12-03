@@ -186,7 +186,7 @@ def test_post_win_dash_skips_save() -> None:
 def test_post_win_empty_saves_default_name() -> None:
     """Pressing Enter (empty) at the post-win prompt saves as 'solve-<n>'."""
     output: str = _drive(_script("2", *WIN_2_OPTIMAL, "", "n"))
-    assert "Saved recipe 'solve-2'." in output
+    assert "Saved recipe 'solve-2-1to3'." in output
 
 
 def test_list_shows_saved_recipe_with_disc_count_and_moves() -> None:
@@ -195,7 +195,7 @@ def test_list_shows_saved_recipe_with_disc_count_and_moves() -> None:
         _script("2", *WIN_2_OPTIMAL, "win-2", "y", "2", "list", "quit")
     )
     assert "win-2" in output
-    assert "(2 discs, 3 moves)" in output
+    assert "(2 discs, peg 1 to peg 3, 3 moves)" in output
 
 
 def test_list_when_empty_says_so() -> None:
@@ -288,7 +288,7 @@ def test_show_prints_recipe_steps() -> None:
             "quit",
         )
     )
-    assert "Recipe 'two' (2 discs, 3 moves):" in output
+    assert "Recipe 'two' (2 discs, peg 1 to peg 3, 3 moves):" in output
     assert "  step 1: 1 -> 2" in output
     assert "  step 2: 1 -> 3" in output
     assert "  step 3: 2 -> 3" in output
@@ -387,12 +387,12 @@ def test_overwriting_recipe_name_says_so() -> None:
 
 def test_disc_prompt_takes_a_start_and_goal_peg() -> None:
     """'1 2 1' is one disc from the centre peg to peg 1: the goal line names
-    both pegs, the win is on peg 1, and no recipe save is offered."""
-    output: str = _drive(_script("1 2 1", "2 1", "n"))
+    both pegs, the win is on peg 1, and the saved recipe's name carries both."""
+    output: str = _drive(_script("1 2 1", "2 1", "", "n"))
     assert "Goal: move the disc from peg 2 to peg 1" in output
     assert "Congratulations — you solved it in 1 move!" in output
-    assert "Recipes are saved only from a game from peg 1 to peg 3" in output
-    assert "Save this solution as a recipe?" not in output
+    # A game from any pegs can be saved; the default name carries them.
+    assert "Saved recipe 'solve-1-2to1'." in output
 
 
 def test_same_start_and_goal_peg_is_refused() -> None:
@@ -400,3 +400,69 @@ def test_same_start_and_goal_peg_is_refused() -> None:
     output: str = _drive(_script("2 2 2", "quit"))
     assert "The start and goal pegs must be different pegs." in output
     assert output.count("How many discs?") == 2
+
+
+# --- Compare two recipes (feature-spec §4.12) ------------------------------
+
+
+def test_compare_shows_the_renaming_and_matching_moves() -> None:
+    """Two optimal 2-disc solves from different pegs compare move for move
+    under the renaming worked out from their start and goal pegs."""
+    output: str = _drive(
+        _script(
+            "2",
+            *WIN_2_OPTIMAL,
+            "",
+            "y",
+            "2 2 1",
+            "2 3",
+            "2 1",
+            "3 1",
+            "",
+            "y",
+            "2",
+            "compare solve-2-1to3 solve-2-2to1",
+            "compare solve-2-1to3",
+            "compare solve-2-1to3 ghost",
+            "quit",
+        )
+    )
+    assert (
+        "Comparing 'solve-2-1to3' (peg 1 to peg 3) with 'solve-2-2to1' "
+        "(peg 2 to peg 1), 2 discs:"
+    ) in output
+    assert (
+        "  Renaming: peg 1 -> peg 2, peg 2 -> peg 3, peg 3 -> peg 1" in output
+    )
+    assert "  1: 1 -> 2      1: 2 -> 3   1: 2 -> 3" in output
+    assert "  Every move matches under the renaming." in output
+    assert "compare needs two recipe names" in output
+    assert "No two saved recipes are named in 'solve-2-1to3 ghost'." in output
+
+
+def test_compare_refuses_different_disc_counts() -> None:
+    """Recipes of different disc counts are not compared."""
+    output: str = _drive(
+        _script(
+            "1",
+            "1 3",
+            "",
+            "y",
+            "2",
+            *WIN_2_OPTIMAL,
+            "",
+            "y",
+            "1",
+            "compare solve-1-1to3 solve-2-1to3",
+            "quit",
+        )
+    )
+    assert "Only recipes of the same disc count can be compared." in output
+
+
+def test_completions_recipe_names_after_compare() -> None:
+    """After 'compare ', both names complete."""
+    registry: RecipeRegistry = RecipeRegistry()
+    registry.save(Recipe(name="solve-2", disk_count=2, default_moves=()))
+    assert _completions("compare so", "so", registry) == ["solve-2"]
+    assert _completions("compare solve-2 so", "so", registry) == ["solve-2"]

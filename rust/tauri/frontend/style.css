@@ -317,3 +317,15 @@ dialog.howto form {
 dialog.howto::backdrop {
   background: var(--backdrop);
 }
+
+/* --- Compare recipes dialog (feature-spec §4.12): the how-to-play dialog,
+   wider, with the comparison in a fixed-width scrolling block. ------------- */
+dialog.compare {
+  max-width: 48rem;
+}
+dialog.compare pre {
+  font-family: var(--font-mono);
+  max-height: 22rem;
+  overflow: auto;
+  margin: 0.4rem 0;
+}

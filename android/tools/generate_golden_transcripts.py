@@ -110,7 +110,6 @@ class Driver:
                 session.current_moves,
                 session.min_moves(),
                 first_win=self.win_is_first,
-                recipe_allowed=session.can_save_recipe(),
             ),
         ]
 
@@ -173,7 +172,7 @@ def recipe_line(recipe: Recipe | None) -> str:
         recipe: The recipe; never None for a name the registry listed.
 
     Returns:
-        ``<name> discs=<n> moves=<from>><to>,...``.
+        ``<name> discs=<n> pegs=<start>><goal> moves=<from>><to>,...``.
 
     Raises:
         ValueError: If `recipe` is None.
@@ -181,7 +180,10 @@ def recipe_line(recipe: Recipe | None) -> str:
     if recipe is None:
         raise ValueError("the registry listed a name it does not hold")
     moves: str = ",".join(f"{a}>{b}" for a, b in recipe.default_moves)
-    return f"{recipe.name} discs={recipe.disk_count} moves={moves}"
+    return (
+        f"{recipe.name} discs={recipe.disk_count} "
+        f"pegs={recipe.start_peg}>{recipe.goal_peg} moves={moves}"
+    )
 
 
 def transcript(name: str, description: str, steps: list[str]) -> str:
@@ -215,7 +217,7 @@ SOLVE_3: list[str] = ["1 3", "1 2", "3 2", "1 3", "2 1", "2 3", "1 3"]
 SCENARIOS: dict[str, tuple[str, list[str]]] = {
     "start-and-goal-pegs": (
         "a game from peg 2 to peg 1: the tower starts in the centre, the win is"
-        " on peg 1, and no recipe is saved outside peg 1 to peg 3",
+        " on peg 1, and its recipe records both pegs",
         [
             "!new 2 2 1",
             "2 3",
@@ -401,6 +403,27 @@ SCENARIOS: dict[str, tuple[str, list[str]]] = {
             "!truncate 0",
             "relabel 1 2 3",
             *SOLVE_2,
+        ],
+    ),
+    "compare-recipes": (
+        "two recipes of one disc count side by side under the peg renaming,"
+        " a refusal for different disc counts, and names that are not saved",
+        [
+            "!new 2",
+            *SOLVE_2,
+            "!save from-1",
+            "!new 2 2 1",
+            "2 3",
+            "2 1",
+            "3 1",
+            "!save from-2",
+            "compare from-1 from-2",
+            "!new 1",
+            "1 3",
+            "!save one",
+            "compare from-1 one",
+            "compare from-1",
+            "compare from-1 ghost",
         ],
     ),
     "captured-under-a-relabelling": (

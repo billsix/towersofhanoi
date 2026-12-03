@@ -33,6 +33,7 @@ from .commands import (
     HELP_TEXT,
     ApplyCmd,
     Command,
+    CompareCmd,
     EmptyCmd,
     HelpCmd,
     HistoryCmd,
@@ -46,9 +47,9 @@ from .commands import (
 )
 from .hanoimodel import HanoiGame, ValidMove
 from .presenter import (
-    RECIPES_ONLY_ONE_TO_THREE,
     Labelling,
     change_labels_on_pegs,
+    default_recipe_name,
     format_move_tally,
     labelling_for,
     labels_to_towers,
@@ -59,6 +60,8 @@ from .recipe import (
     Recorder,
     StepResult,
     apply_iter,
+    compare,
+    format_comparison,
     format_rebinding_table,
     replay_default_moves,
 )
@@ -125,20 +128,21 @@ class GameSession:
         """The 0-indexed physical peg this game is won on."""
         return self.game.goal_peg
 
-    def can_save_recipe(self) -> bool:
-        """Return whether this game's solution may be saved as a recipe.
-
-        Recipes are only for the default game, from peg 1 to peg 3 (decided
-        2026-12-02); a game with another start or goal is still won and
-        counted, but offers no save.
+    def default_recipe_name(self) -> str:
+        """The default name for saving this game's solution (feature-spec
+        §4.5): its disk count and its 1-indexed start and goal pegs.
 
         Examples:
-            >>> GameSession(2, RecipeRegistry()).can_save_recipe()
-            True
-            >>> GameSession(2, RecipeRegistry(), start_peg=1).can_save_recipe()
-            False
+            >>> GameSession(2, RecipeRegistry()).default_recipe_name()
+            'solve-2-1to3'
+            >>> GameSession(
+            ...     3, RecipeRegistry(), start_peg=1, goal_peg=2
+            ... ).default_recipe_name()
+            'solve-3-2to3'
         """
-        return (self.start_peg, self.goal_peg) == (0, 2)
+        return default_recipe_name(
+            self.num_disks, self.start_peg + 1, self.goal_peg + 1
+        )
 
     @property
     def current_moves(self) -> int:
@@ -241,13 +245,15 @@ class GameSession:
     def save_recipe(self, name: str) -> str:
         """Save the current move sequence under `name`. Returns a one-line
         confirmation. Caller is responsible for not calling this mid-game.
-        In a game that is not from peg 1 to peg 3 nothing is saved and the
-        line says why (`presenter.RECIPES_ONLY_ONE_TO_THREE`)."""
-        if not self.can_save_recipe():
-            return RECIPES_ONLY_ONE_TO_THREE
+        The recipe records the game's start and goal pegs (1-indexed)."""
         overwrote = name in self.registry
         self.registry.save(
-            self.recorder.to_recipe(name, disk_count=self.num_disks)
+            self.recorder.to_recipe(
+                name,
+                disk_count=self.num_disks,
+                start_peg=self.start_peg + 1,
+                goal_peg=self.goal_peg + 1,
+            )
         )
         if overwrote:
             return f"Overwrote recipe {name!r}."
@@ -274,6 +280,8 @@ class GameSession:
             return DispatchResult(lines=self._handle_apply(cmd))
         if isinstance(cmd, ShowCmd):
             return DispatchResult(lines=self._handle_show(cmd))
+        if isinstance(cmd, CompareCmd):
+            return DispatchResult(lines=self._handle_compare(cmd))
         if isinstance(cmd, ListCmd):
             return DispatchResult(lines=self._handle_list())
         if isinstance(cmd, HistoryCmd):
@@ -424,8 +432,9 @@ class GameSession:
         n_moves: int = len(recipe.default_moves)
         plural: str = "" if n_moves == 1 else "s"
         lines: list[str] = [
-            f"Recipe {recipe.name!r} "
-            f"({recipe.disk_count} discs, {n_moves} move{plural}):"
+            f"Recipe {recipe.name!r} ({recipe.disk_count} discs, "
+            f"peg {recipe.start_peg} to peg {recipe.goal_peg}, "
+            f"{n_moves} move{plural}):"
         ]
         i: int
         a: int
@@ -433,6 +442,44 @@ class GameSession:
         for i, (a, b) in enumerate(recipe.default_moves, 1):
             lines.append(f"  step {i}: {a} -> {b}")
         return lines
+
+    def split_compare_names(self, names: str) -> tuple[str, str] | None:
+        """Split the words after ``compare`` into two saved recipe names.
+
+        A name may hold spaces, so every split at a space is tried; the first
+        whose halves both name saved recipes wins.
+
+        Args:
+            names: The words after ``compare``.
+
+        Returns:
+            The two names, or None when no split names two saved recipes.
+        """
+        words: list[str] = names.split()
+        i: int
+        for i in range(1, len(words)):
+            first: str = " ".join(words[:i])
+            second: str = " ".join(words[i:])
+            if first in self.registry and second in self.registry:
+                return (first, second)
+        return None
+
+    def _handle_compare(self, cmd: CompareCmd) -> list[str]:
+        """Return two recipes side by side (or why they cannot be)."""
+        pair: tuple[str, str] | None = self.split_compare_names(cmd.names)
+        if pair is None:
+            return [
+                f"No two saved recipes are named in {cmd.names!r}. "
+                "Try 'list' to see saved recipes."
+            ]
+        first: Recipe | None = self.registry.get(pair[0])
+        second: Recipe | None = self.registry.get(pair[1])
+        # split_compare_names checked that both names are saved.
+        assert first is not None and second is not None
+        try:
+            return format_comparison(compare(first, second))
+        except ValueError as error:
+            return [str(error)]
 
     def _handle_list(self) -> list[str]:
         """Return one summary line per saved recipe (or a 'none yet' line)."""
@@ -448,6 +495,7 @@ class GameSession:
             lines.append(
                 f"  {name:<{width}}  "
                 f"({recipe.disk_count} discs, "
+                f"peg {recipe.start_peg} to peg {recipe.goal_peg}, "
                 f"{len(recipe.default_moves)} moves)"
             )
         return lines

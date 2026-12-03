@@ -31,12 +31,16 @@ use std::rc::Rc;
 
 use wxdragon::dc::{GradientDirection, Rect as DcRect};
 use wxdragon::prelude::*;
+use wxdragon::widgets::textctrl::TextAttr;
 
 use hanoigame::commands::Command;
 use hanoigame::engine::{DispatchResult, GameSession};
 use hanoigame::model::HanoiGame;
 use hanoigame::presenter::{self, change_labels_on_pegs, format_move_tally, Labelling};
-use hanoigame::recipe::{rebinding, rebound_moves, replay_default_moves, RecipeRegistry, Recorder};
+use hanoigame::recipe::{
+    compare, comparison_segments, rebinding, rebound_moves, replay_default_moves, RecipeRegistry,
+    Recorder,
+};
 
 /// The shared wx UI definition (repo-root `ui/hanoi.xrc`, reached via the
 /// git-tracked `hanoi.xrc` symlink in this crate). `include_str!` bakes the
@@ -69,8 +73,8 @@ const HOWTO_TEXT: &str = "Move the whole stack of discs from peg 1 to peg 3.\n\
      Relabelling and saved recipes unlock after your first win.\n\
      \n\
      New Game also lets you start the stack on any peg and choose any other\n\
-     peg as the goal; peg 1 to peg 3 is the default, and the only game whose\n\
-     solution can be saved as a recipe.";
+     peg as the goal; peg 1 to peg 3 is the default. A solution from any\n\
+     pegs can be saved as a recipe.";
 
 /// `Config` key: show the How-to-Play panel on launch. Cleared by the panel's
 /// "Don't show this again" checkbox; re-shown any time from Help / View.
@@ -88,6 +92,7 @@ const ID_STYLE_GRAPHICS: i32 = 6004;
 const ID_HISTORY_TOGGLE: i32 = 6005;
 const ID_HELP_HOWTO: i32 = 6007;
 const ID_SAVE: i32 = 6008;
+const ID_COMPARE: i32 = 6009;
 /// First of the six Relabel items (one per permutation): `ID_RELABEL_BASE + i`.
 const ID_RELABEL_BASE: i32 = 6010;
 /// Per-recipe submenu items: `ID_RECIPE_BASE + 2*i` = View, `+ 2*i + 1` = Apply,
@@ -238,6 +243,7 @@ struct GuiState {
     relabel_items: Vec<MenuItem>,
     recipe_menu: Menu,
     recipe_save_item: MenuItem,
+    recipe_compare_item: MenuItem,
     // Tier-1 onboarding + always-visible history, built in code.
     config: Config,
     history_panel: Panel,
@@ -305,10 +311,14 @@ impl GuiState {
         self.saved_current = false;
     }
 
-    /// Whether this game's solution may be saved: only a game from peg 1 to
-    /// peg 3 (feature-spec §4.1).
-    fn can_save_recipe(&self) -> bool {
-        (self.game.start_peg, self.game.goal_peg) == (0, 2)
+    /// The default name for saving this game's solution (feature-spec §4.5):
+    /// `solve-<N>-<start>to<goal>`, the pegs 1-indexed.
+    fn default_recipe_name(&self) -> String {
+        hanoigame::presenter::default_recipe_name(
+            self.game.num_disks as usize,
+            self.game.start_peg as u32 + 1,
+            self.game.goal_peg as u32 + 1,
+        )
     }
 
     /// The game the board shows: the reviewed state, or the live game.
@@ -379,8 +389,7 @@ impl GuiState {
             mb.enable_top(1, self.won_once); // Relabel pegs
             mb.enable_top(2, self.won_once); // Recipe
         }
-        self.recipe_save_item
-            .enable(self.is_won() && self.can_save_recipe());
+        self.recipe_save_item.enable(self.is_won());
 
         self.update_history();
         self.update_goal();
@@ -447,14 +456,14 @@ impl GuiState {
     }
 }
 
-/// On a win (the teaching hinge, feature-spec §4.9): unlock Tier 2 and note the
-/// result in the status bar; on the FIRST win of the session show a teaching
-/// modal explaining recipes. Later wins are a status line only (no modal: a
-/// second window would collide with the §4.8 rebinding view on a relabelled
-/// winning move/apply). The save is offered at the new-game boundary (see
-/// `maybe_offer_save_before_discard`). No-op when the game is not won.
+/// On a win (the teaching hinge, feature-spec §4.9): unlock Tier 2, note the
+/// result in the status bar, and show the win pop-up on EVERY win (the recipe
+/// teaching in it on the first win only). Callers show the modal §4.8 rebinding
+/// view first, so the pop-up follows it. The save is offered at the new-game
+/// boundary (see `maybe_offer_save_before_discard`). No-op when the game is not
+/// won.
 fn celebrate_win(state: &Rc<RefCell<GuiState>>) {
-    let (frame, lines, first_win): (Frame, Vec<String>, bool) = {
+    let (frame, lines): (Frame, Vec<String>) = {
         let mut st: std::cell::RefMut<'_, GuiState> = state.borrow_mut();
         if !st.is_won() {
             return;
@@ -467,16 +476,12 @@ fn celebrate_win(state: &Rc<RefCell<GuiState>>) {
             u64::from(st.game.current_moves),
             st.min_moves(),
             first_win,
-            st.can_save_recipe(),
         );
         if let Some(first) = lines.first() {
             st.set_feedback(first, false);
         }
-        (st.frame.clone(), lines, first_win)
+        (st.frame.clone(), lines)
     };
-    if !first_win {
-        return; // later wins: status line only, no competing window
-    }
 
     let dlg: Dialog = Dialog::builder(&frame, "You solved it!").build();
     let heading: StaticText = StaticText::builder(&dlg).with_label(&lines[0]).build();
@@ -528,7 +533,7 @@ fn celebrate_win(state: &Rc<RefCell<GuiState>>) {
 fn maybe_offer_save_before_discard(state: &Rc<RefCell<GuiState>>) {
     let frame: Frame = {
         let st: std::cell::Ref<'_, GuiState> = state.borrow();
-        if !st.is_won() || !st.can_save_recipe() || st.won_via_apply || st.saved_current {
+        if !st.is_won() || st.won_via_apply || st.saved_current {
             return;
         }
         st.frame.clone()
@@ -716,7 +721,6 @@ fn on_move(state: &Rc<RefCell<GuiState>>, from_label: u32, to_label: u32) {
         st.refresh();
         moves
     };
-    celebrate_win(state);
     if let Some(moves) = moves_for_dialog {
         let (frame, labelling): (Frame, Labelling) = {
             let st: std::cell::Ref<'_, GuiState> = state.borrow();
@@ -724,6 +728,7 @@ fn on_move(state: &Rc<RefCell<GuiState>>, from_label: u32, to_label: u32) {
         };
         show_rebinding(&frame, "Rebinding for your move", &moves, labelling);
     }
+    celebrate_win(state);
 }
 
 /// The fixed-width font every text view that shows aligned columns uses (the
@@ -951,11 +956,7 @@ fn on_new_game_same(state: &Rc<RefCell<GuiState>>) {
 fn on_save(state: &Rc<RefCell<GuiState>>) {
     let (frame, default, won): (Frame, String, bool) = {
         let st: std::cell::Ref<'_, GuiState> = state.borrow();
-        (
-            st.frame.clone(),
-            hanoigame::presenter::default_recipe_name(st.game.num_disks as usize),
-            st.is_won(),
-        )
+        (st.frame.clone(), st.default_recipe_name(), st.is_won())
     };
     if !won {
         return;
@@ -1036,18 +1037,124 @@ fn view_recipe(state: &Rc<RefCell<GuiState>>, name: &str) {
     show_monospace_dialog(&frame, &format!("Recipe '{name}'"), &lines);
 }
 
+/// Recipe → Compare Recipes (feature-spec §4.12): two recipe choosers over the
+/// comparison, each peg number in its label colour so a peg of the first recipe
+/// and its image in the second share a colour. Modal, like View.
+fn show_compare_dialog(state: &Rc<RefCell<GuiState>>) {
+    /// Redraw the comparison of the recipes chosen in `first` and `second`.
+    fn draw(state: &Rc<RefCell<GuiState>>, text: &TextCtrl, first: &Choice, second: &Choice) {
+        let st: std::cell::Ref<'_, GuiState> = state.borrow();
+        let mono: Option<Font> = monospace_font();
+        let bold: Option<Font> = Font::builder()
+            .with_point_size(11)
+            .with_family(FontFamily::Teletype)
+            .with_weight(FontWeight::Bold)
+            .build();
+        // SetDefaultStyle merges, so a plain piece names the plain colour, or it
+        // would keep the last peg's colour.
+        let style = |colour_label: u32| -> TextAttr {
+            let mut attr: TextAttr = TextAttr::new();
+            if colour_label == 0 {
+                attr.set_text_colour(SystemSettings::get_colour(SystemColour::WindowText));
+                if let Some(font) = &mono {
+                    attr.set_font(font);
+                }
+            } else {
+                attr.set_text_colour(colour(label_rgb(colour_label as usize - 1)));
+                if let Some(font) = &bold {
+                    attr.set_font(font);
+                }
+            }
+            attr
+        };
+        text.clear();
+        let names: (Option<String>, Option<String>) =
+            (first.get_string_selection(), second.get_string_selection());
+        let (Some(a), Some(b)) = (
+            names.0.and_then(|name| st.registry.get(&name)),
+            names.1.and_then(|name| st.registry.get(&name)),
+        ) else {
+            return;
+        };
+        match compare(a, b) {
+            Ok(comparison) => {
+                for line in comparison_segments(&comparison) {
+                    for (piece, colour_label) in &line {
+                        text.set_default_style(&style(*colour_label));
+                        text.append_text(piece);
+                    }
+                    text.append_text("\n");
+                }
+            }
+            Err(refusal) => {
+                text.set_default_style(&style(0));
+                text.append_text(refusal);
+            }
+        }
+        text.set_insertion_point(0);
+    }
+
+    let (frame, names): (Frame, Vec<String>) = {
+        let st: std::cell::Ref<'_, GuiState> = state.borrow();
+        (st.frame.clone(), st.registry.names())
+    };
+    if names.len() < 2 {
+        return;
+    }
+    let dlg: Dialog = Dialog::builder(&frame, "Compare recipes")
+        .with_size(720, 520)
+        .build();
+    let first: Choice = Choice::builder(&dlg)
+        .with_choices(names.clone())
+        .with_selection(Some(0))
+        .build();
+    let second: Choice = Choice::builder(&dlg)
+        .with_choices(names)
+        .with_selection(Some(1))
+        .build();
+    let with: StaticText = StaticText::builder(&dlg).with_label("with").build();
+    let text: TextCtrl = TextCtrl::builder(&dlg)
+        .with_style(TextCtrlStyle::MultiLine | TextCtrlStyle::ReadOnly | TextCtrlStyle::Rich2)
+        .build();
+    let close: Button = Button::builder(&dlg).with_label("Close").build();
+    let choosers: BoxSizer = BoxSizer::builder(Orientation::Horizontal).build();
+    choosers.add(&first, 1, SizerFlag::Right, 8);
+    choosers.add(&with, 0, SizerFlag::AlignCenterVertical, 0);
+    choosers.add(&second, 1, SizerFlag::Left, 8);
+    let sizer: BoxSizer = BoxSizer::builder(Orientation::Vertical).build();
+    sizer.add_sizer(&choosers, 0, SizerFlag::Expand | SizerFlag::All, 8);
+    sizer.add(
+        &text,
+        1,
+        SizerFlag::Expand | SizerFlag::Left | SizerFlag::Right,
+        8,
+    );
+    sizer.add(&close, 0, SizerFlag::All, 8);
+    dlg.set_sizer(sizer, true);
+    for choice in [first, second] {
+        let state: Rc<RefCell<GuiState>> = Rc::clone(state);
+        choice.on_selection_changed(move |_| draw(&state, &text, &first, &second));
+    }
+    draw(state, &text, &first, &second);
+    let dlg_for_close: Dialog = dlg.clone();
+    close.on_click(move |_| dlg_for_close.end_modal(ID_OK));
+    dlg.show_modal();
+}
+
 /// Rebuild the Recipe menu's tail: one submenu per saved recipe (View / Apply),
-/// or a disabled placeholder when none are saved. The head (Save + separator,
-/// items 0-1) is kept; everything after is deleted and re-appended. Mirrors
+/// or a disabled placeholder when none are saved. The head (Save, Compare +
+/// separator, items 0-2) is kept; everything after is deleted and re-appended. Mirrors
 /// `hanoigui.py` _rebuild_recipe_menu — point at the recipe, not a chooser verb.
 fn rebuild_recipe_menu(state: &Rc<RefCell<GuiState>>) {
     let st: std::cell::Ref<'_, GuiState> = state.borrow();
-    // Delete the stale tail (everything after Save + separator).
+    // Delete the stale tail (everything after Save, Compare + separator).
     let items: Vec<MenuItem> = st.recipe_menu.get_menu_items();
-    for item in items.iter().skip(2) {
+    for item in items.iter().skip(3) {
         st.recipe_menu.delete_item(item);
     }
     let names: Vec<String> = st.registry.names();
+    // Comparing needs two recipes (feature-spec §4.12).
+    st.recipe_compare_item.enable(names.len() >= 2);
     if names.is_empty() {
         if let Some(empty) = st.recipe_menu.append(
             ID_ANY as i32,
@@ -1069,8 +1176,10 @@ fn rebuild_recipe_menu(state: &Rc<RefCell<GuiState>>) {
             continue;
         };
         let label: String = format!(
-            "{name}  ({} discs, {} moves)",
+            "{name}  ({} discs, peg {} to peg {}, {} moves)",
             recipe.disk_count,
+            recipe.start_peg,
+            recipe.goal_peg,
             recipe.default_moves.len()
         );
         let base: i32 = ID_RECIPE_BASE + 2 * i as i32;
@@ -1223,7 +1332,6 @@ fn main() {
             }
             st.labelling
         };
-        celebrate_win(state);
         if relabelled {
             if let Some(moves) = moves {
                 show_rebinding(
@@ -1234,6 +1342,7 @@ fn main() {
                 );
             }
         }
+        celebrate_win(state);
     }
 
     /// Draw the board. `drag_src`/`drag_size`/`drag_x`/`drag_y` describe the disc
@@ -1450,6 +1559,14 @@ fn main() {
                 ItemKind::Normal,
             )
             .expect("Save");
+        let recipe_compare_item: MenuItem = recipe_menu_build
+            .append(
+                ID_COMPARE,
+                "&Compare Recipes…",
+                "Set two saved recipes side by side, with the peg renaming",
+                ItemKind::Normal,
+            )
+            .expect("Compare");
         recipe_menu_build.append_separator();
         // The per-recipe submenus are filled by rebuild_recipe_menu once the
         // state exists.
@@ -1656,6 +1773,7 @@ fn main() {
             relabel_items: relabel_items.clone(),
             recipe_menu,
             recipe_save_item,
+            recipe_compare_item,
             config,
             history_panel: history_panel.clone(),
             history_header: history_header.clone(),
@@ -1804,6 +1922,7 @@ fn main() {
                     ID_HISTORY_TOGGLE => toggle_history(&st),
                     ID_HELP_HOWTO => show_howto_dialog(&st),
                     ID_SAVE => on_save(&st),
+                    ID_COMPARE => show_compare_dialog(&st),
                     _ if (ID_RELABEL_BASE..ID_RELABEL_BASE + RELABEL_PERMS.len() as i32)
                         .contains(&id) =>
                     {

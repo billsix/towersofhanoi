@@ -77,8 +77,8 @@ const char *kHowtoText =
     "Relabelling and saved recipes unlock after your first win.\n"
     "\n"
     "New Game also lets you start the stack on any peg and choose any other\n"
-    "peg as the goal; peg 1 to peg 3 is the default, and the only game whose\n"
-    "solution can be saved as a recipe.";
+    "peg as the goal; peg 1 to peg 3 is the default. A solution from any\n"
+    "pegs can be saved as a recipe.";
 
 // wx.Config key: show the How-to-Play panel on launch. Cleared by the panel's
 // "Don't show this again" checkbox; re-shown any time from Help / View.
@@ -543,12 +543,18 @@ private:
     recipe_save_item_ =
         recipe_menu_->Append(wxID_ANY, "&Save Current Solution\tCtrl+S",
                              "Save the just-won solution as a reusable recipe");
+    recipe_compare_item_ = recipe_menu_->Append(
+        wxID_ANY, "&Compare Recipes...",
+        "Set two saved recipes side by side, with the peg renaming");
     recipe_menu_->AppendSeparator();
     relabel_menu_pos_ = mb->FindMenu("Relabel pegs");
     recipe_menu_pos_ = relabel_menu_pos_ + 1;
     mb->Insert(static_cast<std::size_t>(recipe_menu_pos_), recipe_menu_,
                "&Recipe");
     Bind(wxEVT_MENU, &HanoiFrame::on_save, this, recipe_save_item_->GetId());
+    Bind(
+        wxEVT_MENU, [this](wxCommandEvent &) { show_compare_dialog(); },
+        recipe_compare_item_->GetId());
     rebuild_recipe_menu();
 
     // View menu: the always-visible move-history toggle, appended to the
@@ -892,6 +898,7 @@ private:
     labelling_ = hanoi::Labelling::OneTwoThree;
     won_via_apply_ = false;
     saved_current_ = false;
+    pending_win_lines_.clear(); // a held pop-up belongs to the old game
     refresh();
   }
 
@@ -971,8 +978,7 @@ private:
   // yet saved, offer to save its solution as a recipe first (save-before-you-
   // close; the win-celebration UX doc). No-op otherwise.
   void maybe_offer_save_before_discard() {
-    if (!won() || !game_.can_save_recipe() || won_via_apply_ ||
-        saved_current_) {
+    if (!won() || won_via_apply_ || saved_current_) {
       return;
     }
     wxMessageDialog dlg(this,
@@ -1057,7 +1063,7 @@ private:
     }
     refresh();
     if (won()) {
-      on_win();
+      on_win(relabelled);
     }
   }
 
@@ -1114,13 +1120,86 @@ private:
     refresh();
     if (won()) {
       won_via_apply_ = true;
-      on_win();
+      on_win(relabelled);
     }
   }
 
   // Recipe menu -> <name> -> View: show a saved recipe's steps; under a
   // relabelling, the three-panel rebinding view instead (hanoigui.py
   // _view_recipe).
+  // Recipe > Compare Recipes (feature-spec §4.12): two recipe choosers over
+  // the comparison, each peg number in its label colour so a peg of the first
+  // recipe and its image in the second share a colour.
+  void show_compare_dialog() {
+    const std::vector<std::string> names = registry_.names();
+    if (names.size() < 2) {
+      return;
+    }
+    wxArrayString choices;
+    for (const std::string &name : names) {
+      choices.Add(wxString::FromUTF8(name));
+    }
+    wxDialog dlg(this, wxID_ANY, "Compare recipes", wxDefaultPosition,
+                 wxSize(720, 520), wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER);
+    auto *first =
+        new wxChoice(&dlg, wxID_ANY, wxDefaultPosition, wxDefaultSize, choices);
+    auto *second =
+        new wxChoice(&dlg, wxID_ANY, wxDefaultPosition, wxDefaultSize, choices);
+    first->SetSelection(0);
+    second->SetSelection(1);
+    auto *text =
+        new wxTextCtrl(&dlg, wxID_ANY, "", wxDefaultPosition, wxDefaultSize,
+                       wxTE_MULTILINE | wxTE_READONLY | wxTE_RICH2);
+    const wxFont mono(wxFontInfo(12).Family(wxFONTFAMILY_TELETYPE));
+    const wxFont bold(wxFontInfo(12).Family(wxFONTFAMILY_TELETYPE).Bold());
+    text->SetFont(mono);
+    const wxColour plain = text->GetForegroundColour();
+    const auto draw = [&, this]() {
+      text->Clear();
+      const hanoi::Recipe *a =
+          registry_.get(names[static_cast<std::size_t>(first->GetSelection())]);
+      const hanoi::Recipe *b = registry_.get(
+          names[static_cast<std::size_t>(second->GetSelection())]);
+      const std::optional<hanoi::Comparison> comparison =
+          a != nullptr && b != nullptr ? hanoi::compare(*a, *b) : std::nullopt;
+      if (!comparison) {
+        text->SetDefaultStyle(wxTextAttr(plain, wxNullColour, mono));
+        text->AppendText(hanoi::COMPARE_SAME_DISC_COUNT);
+        return;
+      }
+      for (const std::vector<hanoi::Segment> &line :
+           hanoi::comparison_segments(*comparison)) {
+        for (const hanoi::Segment &segment : line) {
+          // SetDefaultStyle merges, so a plain piece names the plain colour,
+          // or it would keep the last peg's colour.
+          text->SetDefaultStyle(
+              segment.colour_label == 0
+                  ? wxTextAttr(plain, wxNullColour, mono)
+                  : wxTextAttr(kLabelColours[static_cast<std::size_t>(
+                                   segment.colour_label - 1)],
+                               wxNullColour, bold));
+          text->AppendText(wxString::FromUTF8(segment.text));
+        }
+        text->AppendText("\n");
+      }
+      text->SetInsertionPoint(0);
+    };
+    first->Bind(wxEVT_CHOICE, [&](wxCommandEvent &) { draw(); });
+    second->Bind(wxEVT_CHOICE, [&](wxCommandEvent &) { draw(); });
+    auto *choosers = new wxBoxSizer(wxHORIZONTAL);
+    choosers->Add(first, 1, wxRIGHT, 8);
+    choosers->Add(new wxStaticText(&dlg, wxID_ANY, "with"), 0,
+                  wxALIGN_CENTER_VERTICAL);
+    choosers->Add(second, 1, wxLEFT, 8);
+    auto *sizer = new wxBoxSizer(wxVERTICAL);
+    sizer->Add(choosers, 0, wxEXPAND | wxALL, 8);
+    sizer->Add(text, 1, wxEXPAND | wxLEFT | wxRIGHT, 8);
+    sizer->Add(new wxButton(&dlg, wxID_OK, "Close"), 0, wxALL, 8);
+    dlg.SetSizer(sizer);
+    draw();
+    dlg.ShowModal();
+  }
+
   void view_recipe(const std::string &name) {
     const hanoi::Recipe *r = registry_.get(name);
     if (r == nullptr) {
@@ -1141,7 +1220,8 @@ private:
     steps->SetFont(wxFont(wxFontInfo(12).Family(wxFONTFAMILY_TELETYPE)));
     const std::size_t n = r->default_moves.size();
     steps->Append(wxString::Format(
-        "Recipe '%s' (%d discs, %zu moves):", name.c_str(), r->disk_count, n));
+        "Recipe '%s' (%d discs, peg %d to peg %d, %zu moves):", name.c_str(),
+        r->disk_count, r->start_peg, r->goal_peg, n));
     for (std::size_t i = 0; i < n; ++i) {
       steps->Append(wxString::Format("  step %zu: %d -> %d", i + 1,
                                      r->default_moves[i][0],
@@ -1156,12 +1236,13 @@ private:
 
   void on_save(wxCommandEvent &) { save_recipe_prompt(); }
 
-  // The prefilled solve-<N> name prompt (feature-spec §4.5), shared by the
+  // The prefilled solve-<N>-<start>to<goal> name prompt (feature-spec §4.5),
+  // shared by the
   // Recipe-menu Save and the win celebration's "Save as recipe".
   void save_recipe_prompt() {
     wxTextEntryDialog dlg(
         this, "Recipe name:", "Save Recipe",
-        wxString::FromUTF8(hanoi::default_recipe_name(game_.num_disks())));
+        wxString::FromUTF8(hanoi::default_recipe_name(game_)));
     if (dlg.ShowModal() != wxID_OK) {
       return;
     }
@@ -1171,7 +1252,7 @@ private:
     }
     const std::string key = name.ToStdString();
     const bool overwrote = registry_.get(key) != nullptr;
-    registry_.save(recorder_.to_recipe(key, game_.num_disks()));
+    registry_.save(recorder_.to_recipe(key, game_));
     saved_current_ = true;
     set_status((overwrote ? "Overwrote recipe '" : "Saved recipe '") + name +
                "'.");
@@ -1179,25 +1260,31 @@ private:
     refresh();
   }
 
-  void on_win() {
-    // The teaching hinge (feature-spec §4.9): unlock Tier 2 and note the result
-    // in the status bar; on the FIRST win of the session show a teaching modal
-    // explaining recipes. Later wins are a status line only. The save is
-    // offered at the new-game boundary (maybe_offer_save_before_discard).
+  void on_win(bool opened_view) {
+    // The teaching hinge (feature-spec §4.9): unlock Tier 2, note the result in
+    // the status bar, and show the win pop-up on EVERY win (the recipe teaching
+    // in it on the first win only). When the winning move or apply opened the
+    // rebinding dialog (`opened_view`), the pop-up waits until that dialog
+    // closes, so the two never compete. The save is offered at the new-game
+    // boundary (maybe_offer_save_before_discard).
     const bool first_win = !won_once_;
     won_once_ = true;
     refresh();
     const std::vector<std::string> lines = hanoi::format_win_celebration(
         game_.num_disks(), game_.current_moves(),
-        optimal_moves(game_.num_disks()), first_win, game_.can_save_recipe());
+        optimal_moves(game_.num_disks()), first_win);
     if (!lines.empty()) {
       set_status(wxString::FromUTF8(lines.front()));
     }
-    // Later wins: status line only -- a second window would collide with the
-    // §4.8 rebinding dialog. The teaching modal shows on the first win only.
-    if (!first_win) {
+    if (opened_view) {
+      pending_win_lines_ = lines; // shown when the rebinding dialog closes
       return;
     }
+    show_win_popup(lines);
+  }
+
+  // The win pop-up: the shared celebration lines (format_win_celebration).
+  void show_win_popup(const std::vector<std::string> &lines) {
     std::string body;
     for (std::size_t i = 0; i < lines.size(); ++i) {
       body += lines[i];
@@ -1208,6 +1295,17 @@ private:
     wxMessageDialog dlg(this, wxString::FromUTF8(body), "You solved it!",
                         wxOK | wxICON_INFORMATION);
     dlg.ShowModal();
+  }
+
+  // Close the rebinding dialog, then show a win pop-up that waited for it.
+  void close_rebinding(wxDialog *dlg) {
+    rebinding_dlg_ = nullptr;
+    dlg->Destroy();
+    if (!pending_win_lines_.empty()) {
+      const std::vector<std::string> lines = pending_win_lines_;
+      pending_win_lines_.clear();
+      show_win_popup(lines);
+    }
   }
 
   // --- Three-panel rebinding dialog (RebindingDialog in the XRC) -------
@@ -1306,16 +1404,10 @@ private:
     });
 
     dlg->Bind(
-        wxEVT_BUTTON,
-        [this, dlg](wxCommandEvent &) {
-          rebinding_dlg_ = nullptr;
-          dlg->Destroy();
-        },
+        wxEVT_BUTTON, [this, dlg](wxCommandEvent &) { close_rebinding(dlg); },
         wxID_CLOSE);
-    dlg->Bind(wxEVT_CLOSE_WINDOW, [this, dlg](wxCloseEvent &) {
-      rebinding_dlg_ = nullptr;
-      dlg->Destroy();
-    });
+    dlg->Bind(wxEVT_CLOSE_WINDOW,
+              [this, dlg](wxCloseEvent &) { close_rebinding(dlg); });
     dlg->Fit();
     dlg->Show();
     rebinding_dlg_ = dlg;
@@ -1329,8 +1421,9 @@ private:
   }
 
   // Rebuild the Recipe menu's tail: one submenu per saved recipe (View /
-  // Apply), or a disabled placeholder when none are saved. The head (Save +
-  // separator, items 0-1) is kept; everything after is deleted and re-appended.
+  // Apply), or a disabled placeholder when none are saved. The head (Save,
+  // Compare + separator, items 0-2) is kept; everything after is deleted and
+  // re-appended.
   // Mirrors hanoigui.py _rebuild_recipe_menu -- point at the recipe, not a
   // chooser verb.
   void rebuild_recipe_menu() {
@@ -1339,7 +1432,7 @@ private:
     std::size_t idx = 0;
     for (wxMenuItemList::const_iterator it = items.begin(); it != items.end();
          ++it, ++idx) {
-      if (idx >= 2) {
+      if (idx >= 3) {
         stale.push_back(*it);
       }
     }
@@ -1347,6 +1440,8 @@ private:
       recipe_menu_->Delete(item);
     }
     const std::vector<std::string> names = registry_.names();
+    // Comparing needs two recipes (feature-spec §4.12).
+    recipe_compare_item_->Enable(names.size() >= 2);
     if (names.empty()) {
       wxMenuItem *empty =
           recipe_menu_->Append(wxID_ANY, "(no saved recipes yet)");
@@ -1365,8 +1460,10 @@ private:
       wxMenuItem *apply_item = submenu->Append(
           wxID_ANY, "&Apply", "Replay under the current labelling");
       recipe_menu_->AppendSubMenu(
-          submenu, wxString::Format("%s  (%d discs, %zu moves)", name.c_str(),
-                                    r->disk_count, r->default_moves.size()));
+          submenu,
+          wxString::Format("%s  (%d discs, peg %d to peg %d, %zu moves)",
+                           name.c_str(), r->disk_count, r->start_peg,
+                           r->goal_peg, r->default_moves.size()));
       Bind(
           wxEVT_MENU, [this, name](wxCommandEvent &) { view_recipe(name); },
           view_item->GetId());
@@ -1408,8 +1505,8 @@ private:
     if (recipe_menu_pos_ >= 0) {
       mb->EnableTop(static_cast<std::size_t>(recipe_menu_pos_), won_once_);
     }
-    // Only a won game from peg 1 to peg 3 can be saved (feature-spec §4.1).
-    recipe_save_item_->Enable(won() && game_.can_save_recipe());
+    // A won game from any pegs can be saved (feature-spec §4.1).
+    recipe_save_item_->Enable(won());
     // Keep the Recipe menu's submenus in sync with the registry; recipes
     // change only on save, so rebuild only when the set differs.
     if (registry_.names() != recipe_menu_names_) {
@@ -1518,10 +1615,13 @@ private:
   int pending_from_ = 0;             // the typed from-peg label, 0 when none
   std::vector<RelabelItem> relabel_items_;
   wxDialog *rebinding_dlg_ = nullptr;
+  // Win pop-up lines held while the rebinding dialog is open (empty: none).
+  std::vector<std::string> pending_win_lines_;
 
   // Recipe menu (Tier 3) built in code; the shared XRC has no Recipe menu.
   wxMenu *recipe_menu_ = nullptr;
   wxMenuItem *recipe_save_item_ = nullptr;
+  wxMenuItem *recipe_compare_item_ = nullptr;
   int relabel_menu_pos_ = -1;
   int recipe_menu_pos_ = -1;
   std::vector<std::string> recipe_menu_names_; // names reflected in the menu

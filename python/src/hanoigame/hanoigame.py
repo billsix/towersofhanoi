@@ -584,15 +584,8 @@ def _play_game(
         session.current_moves,
         session.min_moves(),
         first_win=first_win,
-        recipe_allowed=session.can_save_recipe(),
     )
-    if not session.can_save_recipe():
-        _redraw(stdscr, session, banner, hint=["Play again? (y/n)"])
-        again_text: str | None = _read_line(stdscr)
-        return again_text is not None and again_text.strip().lower().startswith(
-            "y"
-        )
-    default_name: str = presenter.default_recipe_name(session.num_disks)
+    default_name: str = session.default_recipe_name()
     _redraw(
         stdscr,
         session,

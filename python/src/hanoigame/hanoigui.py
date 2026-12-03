@@ -51,6 +51,7 @@ import wx
 import wx.xrc
 
 from .board_renderers import (
+    LABEL_COLOURS,
     BoardRenderer,
     GraphicsBoardRenderer,
     TextBoardRenderer,
@@ -62,13 +63,20 @@ from .presenter import (
     HOWTO_TEXT,
     Labelling,
     change_labels_on_pegs,
-    default_recipe_name,
     format_goal,
     format_move_tally,
     format_win_celebration,
     start_goal_error,
 )
-from .recipe import Recipe, RecipeRegistry, rebinding, rebound_moves
+from .recipe import (
+    Comparison,
+    Recipe,
+    RecipeRegistry,
+    compare,
+    comparison_segments,
+    rebinding,
+    rebound_moves,
+)
 
 MAX_DISKS: int = 10
 DEFAULT_DISKS: int = 3
@@ -179,6 +187,9 @@ class HanoiFrame(wx.Frame):
         # Tier-2 gating (feature-spec §3.5): relabel + recipes unlock at the
         # first win and stay unlocked for the rest of the session.
         self._won_once: bool = False
+        # Win pop-up lines held while a rebinding dialog opened by the winning
+        # move/apply is still up; shown when it closes (None: nothing held).
+        self._pending_win_lines: list[str] | None = None
         # Save-on-discard (feature-spec §4.9; the win-celebration UX doc):
         # whether the current won solution was already saved, and whether it was
         # reached by replaying a recipe (then there is nothing new to save).
@@ -206,6 +217,9 @@ class HanoiFrame(wx.Frame):
         # Saved-recipe names currently reflected in the Recipe menu, so
         # `_refresh` rebuilds its submenus only when the set actually changed.
         self._recipe_menu_names: list[str] = []
+        # The open Compare Recipes dialog, kept for the headless smoke test.
+        self._compare_dlg: wx.Dialog | None = None
+        self._compare_text: wx.TextCtrl | None = None
         self._build_menu_bar()
         self.CreateStatusBar(2)
         # Field 0 = the persistent goal line; field 1 is fixed-width for the
@@ -295,12 +309,22 @@ class HanoiFrame(wx.Frame):
             "&Save Current Solution\tCtrl+S",
             "Save the just-won solution as a reusable recipe",
         )
+        self._recipe_compare_item: wx.MenuItem = self._recipe_menu.Append(
+            wx.ID_ANY,
+            "&Compare Recipes…",
+            "Set two saved recipes side by side, with the peg renaming",
+        )
         self._recipe_menu.AppendSeparator()
         # Insert Recipe after Relabel: Game, Relabel, Recipe, View, Help.
         self._relabel_menu_pos = menubar.FindMenu("Relabel pegs")
         self._recipe_menu_pos = self._relabel_menu_pos + 1
         menubar.Insert(self._recipe_menu_pos, self._recipe_menu, "&Recipe")
         self.Bind(wx.EVT_MENU, self._on_save, id=self._recipe_save_item.GetId())
+        self.Bind(
+            wx.EVT_MENU,
+            lambda _e: self._show_compare_dialog(),
+            id=self._recipe_compare_item.GetId(),
+        )
         self._rebuild_recipe_menu()
 
         # View menu: add the always-visible move-history toggle to the existing
@@ -767,7 +791,9 @@ class HanoiFrame(wx.Frame):
                 )
         self._refresh()
         if self.session.is_won():
-            self._on_win()
+            # A winning move is legal, so under a relabelling it opened the
+            # rebinding dialog.
+            self._on_win(opened_view=relabelled)
 
     def _on_relabel_menu(self, labels: tuple[int, int, int]) -> None:
         """Apply a relabel chosen from the menu and refresh the board."""
@@ -815,7 +841,7 @@ class HanoiFrame(wx.Frame):
         self._refresh()
         if self.session.is_won():
             self._won_via_apply = True
-            self._on_win()
+            self._on_win(opened_view=relabelled and recipe is not None)
 
     def _show_rebinding_dialog(
         self,
@@ -950,9 +976,14 @@ class HanoiFrame(wx.Frame):
         dlg.Bind(wx.EVT_WINDOW_DESTROY, _stop_timer)
 
         def _close(_evt: wx.Event) -> None:
-            """Forget and destroy the reusable rebinding dialog."""
+            """Forget and destroy the reusable rebinding dialog, then show a
+            win pop-up that waited for it."""
             self._rebinding_dlg = None
             dlg.Destroy()
+            if self._pending_win_lines is not None:
+                lines: list[str] = self._pending_win_lines
+                self._pending_win_lines = None
+                self._show_win_dialog(lines)
 
         dlg.Bind(wx.EVT_BUTTON, _close, id=wx.ID_CLOSE)
         dlg.Bind(wx.EVT_CLOSE, _close)
@@ -985,14 +1016,17 @@ class HanoiFrame(wx.Frame):
     def _rebuild_recipe_menu(self) -> None:
         """Rebuild the Recipe menu's tail: one submenu per saved recipe (each
         'View' / 'Apply'), or a disabled placeholder when none are saved. The
-        head (Save + separator, indices 0-1) is kept; everything after it is
-        deleted and re-appended. Called whenever the saved set changes, so the
-        menu mirrors the registry — point-at-the-object instead of a chooser."""
+        head (Save, Compare + separator, indices 0-2) is kept; everything after
+        it is deleted and re-appended. Called whenever the saved set changes,
+        so the menu mirrors the registry — point-at-the-object instead of a
+        chooser."""
         items: list[wx.MenuItem] = list(self._recipe_menu.GetMenuItems())
         stale: wx.MenuItem
-        for stale in items[2:]:
+        for stale in items[3:]:
             self._recipe_menu.Delete(stale)
         names: list[str] = self.registry.names()
+        # Comparing needs two recipes (feature-spec §4.12).
+        self._recipe_compare_item.Enable(len(names) >= 2)
         if not names:
             empty: wx.MenuItem = self._recipe_menu.Append(
                 wx.ID_ANY, "(no saved recipes yet)"
@@ -1014,6 +1048,7 @@ class HanoiFrame(wx.Frame):
             self._recipe_menu.AppendSubMenu(
                 submenu,
                 f"{name}  ({recipe.disk_count} discs, "
+                f"peg {recipe.start_peg} to peg {recipe.goal_peg}, "
                 f"{len(recipe.default_moves)} moves)",
             )
             self.Bind(
@@ -1055,6 +1090,97 @@ class HanoiFrame(wx.Frame):
         dlg.Bind(wx.EVT_CLOSE, lambda _e: dlg.Destroy())
         dlg.Fit()
         dlg.Show()
+
+    def _show_compare_dialog(
+        self, first_name: str | None = None, second_name: str | None = None
+    ) -> None:
+        """Recipe → Compare Recipes: two recipe choosers over the comparison
+        (feature-spec §4.12). The renaming line and the three columns are drawn
+        with each peg number in its colour, so a peg of the first recipe and
+        its image in the second share a colour. Non-modal, like View.
+
+        Args:
+            first_name: The recipe chosen first; the first saved one if None.
+            second_name: The recipe chosen second; the second saved one if
+                None.
+        """
+        names: list[str] = self.registry.names()
+        if len(names) < 2:
+            return
+        dlg: wx.Dialog = wx.Dialog(
+            self,
+            title="Compare recipes",
+            style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER,
+        )
+        first: wx.Choice = wx.Choice(dlg, choices=names)
+        second: wx.Choice = wx.Choice(dlg, choices=names)
+        first.SetStringSelection(first_name or names[0])
+        second.SetStringSelection(second_name or names[1])
+        text: wx.TextCtrl = wx.TextCtrl(
+            dlg,
+            style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_RICH2 | wx.HSCROLL,
+        )
+        font: wx.Font = wx.Font(
+            12,
+            wx.FONTFAMILY_TELETYPE,
+            wx.FONTSTYLE_NORMAL,
+            wx.FONTWEIGHT_NORMAL,
+        )
+        bold: wx.Font = font.Bold()
+        text.SetFont(font)
+        plain_colour: wx.Colour = text.GetForegroundColour()
+
+        def show() -> None:
+            """Redraw the comparison of the two chosen recipes."""
+            a: Recipe | None = self.registry.get(first.GetStringSelection())
+            b: Recipe | None = self.registry.get(second.GetStringSelection())
+            text.Clear()
+            if a is None or b is None:
+                return
+            try:
+                comparison: Comparison = compare(a, b)
+            except ValueError as error:
+                text.SetDefaultStyle(wx.TextAttr(plain_colour, font=font))
+                text.AppendText(str(error))
+                return
+            line: list[tuple[str, int]]
+            for line in comparison_segments(comparison):
+                piece: str
+                colour_label: int
+                for piece, colour_label in line:
+                    # SetDefaultStyle merges, so a plain piece names the
+                    # plain colour, or it would keep the last peg's colour.
+                    text.SetDefaultStyle(
+                        wx.TextAttr(plain_colour, font=font)
+                        if colour_label == 0
+                        else wx.TextAttr(
+                            LABEL_COLOURS[colour_label - 1], font=bold
+                        )
+                    )
+                    text.AppendText(piece)
+                text.AppendText("\n")
+            text.SetInsertionPoint(0)
+
+        first.Bind(wx.EVT_CHOICE, lambda _e: show())
+        second.Bind(wx.EVT_CHOICE, lambda _e: show())
+        choosers: wx.BoxSizer = wx.BoxSizer(wx.HORIZONTAL)
+        choosers.Add(first, 1, wx.RIGHT, 8)
+        choosers.Add(
+            wx.StaticText(dlg, label="with"), 0, wx.ALIGN_CENTER_VERTICAL
+        )
+        choosers.Add(second, 1, wx.LEFT, 8)
+        sizer: wx.BoxSizer = wx.BoxSizer(wx.VERTICAL)
+        sizer.Add(choosers, 0, wx.EXPAND | wx.ALL, 8)
+        sizer.Add(text, 1, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
+        sizer.Add(wx.Button(dlg, wx.ID_CLOSE), 0, wx.ALIGN_CENTER | wx.ALL, 8)
+        dlg.SetSizer(sizer)
+        dlg.Bind(wx.EVT_BUTTON, lambda _e: dlg.Destroy(), id=wx.ID_CLOSE)
+        dlg.Bind(wx.EVT_CLOSE, lambda _e: dlg.Destroy())
+        dlg.SetSize(text.GetCharWidth() * 72, text.GetCharHeight() * 26)
+        show()
+        dlg.Show()
+        self._compare_dlg = dlg
+        self._compare_text = text
 
     def _on_toggle_history(self, _evt: wx.CommandEvent) -> None:
         """Show or hide the always-visible move-history panel (View menu)."""
@@ -1118,18 +1244,24 @@ class HanoiFrame(wx.Frame):
         self._review_count = None
         self._solution_saved = False
         self._won_via_apply = False
+        self._pending_win_lines = None  # a held pop-up belongs to the old game
         self._refresh()
 
-    def _on_win(self) -> None:
+    def _on_win(self, opened_view: bool) -> None:
         """Handle a win (the teaching hinge, feature-spec §3.5/§4.9): unlock
-        Tier 2, note the result in the status bar, and — on the FIRST win of the
-        session — show a teaching modal explaining recipes. Later wins are a
-        status line only (no modal: a second window would collide with the
-        §4.8 rebinding view on a relabelled winning move/apply). The save is
-        offered later, at the new-game boundary
+        Tier 2, note the result in the status bar, and show the win pop-up on
+        EVERY win (the recipe teaching in it on the first win only). When a
+        relabelled winning move/apply opens the §4.8 rebinding dialog, the
+        pop-up waits until that dialog closes, so the two never compete. The
+        save is offered later, at the new-game boundary
         (`_maybe_offer_save_before_discard`); the rationale is in the UX doc
         `win-celebration-and-recipe-discovery-ux.md`. `_refresh` sets the
-        drag and menu state (dragging off, Tier-2 on)."""
+        drag and menu state (dragging off, Tier-2 on).
+
+        Args:
+            opened_view: The winning move/apply just opened the rebinding
+                dialog; the pop-up then waits for it to close.
+        """
         first_win: bool = not self._won_once
         self._won_once = True
         self._refresh()  # unlock the Tier-2 menus
@@ -1138,19 +1270,19 @@ class HanoiFrame(wx.Frame):
             self.session.current_moves,
             self.session.min_moves(),
             first_win=first_win,
-            recipe_allowed=self.session.can_save_recipe(),
         )
         if lines:
             self._set_status(lines[0])
-        if first_win:
-            self._show_win_teaching_dialog(lines)
+        if opened_view:
+            self._pending_win_lines = lines
+        else:
+            self._show_win_dialog(lines)
 
-    def _show_win_teaching_dialog(self, lines: list[str]) -> None:
-        """Show the first-win teaching as a centered modal: the first line as a
-        bold heading, the recipe-teaching lines as body, and a single 'Got it'
-        button. No Save here — the save is offered at the new-game boundary,
-        and this is shown only on the first win (always a clean default-label
-        solve), so it never collides with the §4.8 rebinding view."""
+    def _show_win_dialog(self, lines: list[str]) -> None:
+        """Show the win pop-up as a centered modal: the first line as a bold
+        heading, the rest (the result, plus the recipe teaching on the first
+        win) as body, and a single 'Got it' button. No Save here — the save is
+        offered at the new-game boundary."""
         dlg: wx.Dialog = wx.Dialog(
             self, title="You solved it!", style=wx.DEFAULT_DIALOG_STYLE
         )
@@ -1190,7 +1322,6 @@ class HanoiFrame(wx.Frame):
         replaying a recipe, or already saved)."""
         if (
             not self.session.is_won()
-            or not self.session.can_save_recipe()
             or self._won_via_apply
             or self._solution_saved
         ):
@@ -1210,13 +1341,14 @@ class HanoiFrame(wx.Frame):
         self._save_recipe_with_prompt()
 
     def _save_recipe_with_prompt(self) -> None:
-        """Show the name dialog (default `solve-<n>`) and save on OK."""
+        """Show the name dialog (default `solve-<n>-<start>to<goal>`) and save
+        on OK."""
         dlg: wx.TextEntryDialog
         with wx.TextEntryDialog(
             self,
             "Recipe name:",
             "Save Recipe",
-            value=default_recipe_name(self.session.num_disks),
+            value=self.session.default_recipe_name(),
         ) as dlg:
             if dlg.ShowModal() != wx.ID_OK:
                 return
@@ -1285,8 +1417,8 @@ class HanoiFrame(wx.Frame):
             menubar.EnableTop(self._relabel_menu_pos, self._won_once)
         if self._recipe_menu_pos >= 0:
             menubar.EnableTop(self._recipe_menu_pos, self._won_once)
-        # Only a won game from peg 1 to peg 3 can be saved (feature-spec §4.5).
-        self._recipe_save_item.Enable(won and self.session.can_save_recipe())
+        # A won game from any pegs can be saved (feature-spec §4.5).
+        self._recipe_save_item.Enable(won)
         # Keep the Recipe menu's per-recipe submenus in sync with the registry;
         # recipes change only on save, so rebuild only when the set differs.
         if self.registry.names() != self._recipe_menu_names:

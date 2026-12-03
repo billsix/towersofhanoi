@@ -18,12 +18,12 @@
 use crate::commands::{Command, HELP_TEXT};
 use crate::model::{HanoiGame, Move, PegChoiceError};
 use crate::presenter::{
-    change_labels_on_pegs, format_move_tally, labelling_for, labels_to_towers, Labelling,
-    RECIPES_ONLY_ONE_TO_THREE,
+    change_labels_on_pegs, default_recipe_name, format_move_tally, labelling_for, labels_to_towers,
+    Labelling,
 };
 use crate::recipe::{
-    apply, format_rebinding_table, replay_default_moves, Recipe, RecipeRegistry, Recorder,
-    StepResult,
+    apply, compare, format_comparison, format_rebinding_table, replay_default_moves, Recipe,
+    RecipeRegistry, Recorder, StepResult,
 };
 
 /// The fallout from [`GameSession::dispatch`]: the front-end renders `lines` and
@@ -92,20 +92,23 @@ impl<'r> GameSession<'r> {
         self.game.goal_peg
     }
 
-    /// Whether this game's solution may be saved as a recipe: only a game
-    /// from peg 1 to peg 3 (feature-spec §4.1). Another start or goal is
-    /// still won and counted, but offers no save.
+    /// The default name for saving this game's solution (feature-spec §4.5):
+    /// its disk count and its 1-indexed start and goal pegs.
     ///
     /// # Examples
     /// ```
     /// use hanoigame::{GameSession, RecipeRegistry};
     /// let mut registry: RecipeRegistry = RecipeRegistry::new();
-    /// assert!(GameSession::new(2, &mut registry).can_save_recipe());
-    /// let centre: GameSession = GameSession::with_pegs(2, &mut registry, 1, 2).unwrap();
-    /// assert!(!centre.can_save_recipe());
+    /// assert_eq!(GameSession::new(2, &mut registry).default_recipe_name(), "solve-2-1to3");
+    /// let centre: GameSession = GameSession::with_pegs(3, &mut registry, 1, 2).unwrap();
+    /// assert_eq!(centre.default_recipe_name(), "solve-3-2to3");
     /// ```
-    pub fn can_save_recipe(&self) -> bool {
-        (self.start_peg(), self.goal_peg()) == (0, 2)
+    pub fn default_recipe_name(&self) -> String {
+        default_recipe_name(
+            self.num_disks() as usize,
+            self.start_peg() as u32 + 1,
+            self.goal_peg() as u32 + 1,
+        )
     }
 
     // --- Read-only helpers --------------------------------------------------
@@ -215,16 +218,15 @@ impl<'r> GameSession<'r> {
     }
 
     /// Save the current move sequence under `name`; returns a one-line
-    /// confirmation. The caller must not call this mid-game. In a game that is
-    /// not from peg 1 to peg 3 nothing is saved and the line says why
-    /// ([`RECIPES_ONLY_ONE_TO_THREE`]).
+    /// confirmation. The caller must not call this mid-game. The recipe
+    /// records the game's start and goal pegs (1-indexed).
     pub fn save_recipe(&mut self, name: &str) -> String {
-        if !self.can_save_recipe() {
-            return RECIPES_ONLY_ONE_TO_THREE.to_string();
-        }
         let overwrote: bool = self.registry.contains(name);
-        self.registry
-            .save(self.recorder.to_recipe(name, self.num_disks()));
+        let recipe: Recipe = self
+            .recorder
+            .to_recipe(name, self.num_disks())
+            .with_pegs(self.start_peg() as u32 + 1, self.goal_peg() as u32 + 1);
+        self.registry.save(recipe);
         if overwrote {
             format!("Overwrote recipe '{name}'.")
         } else {
@@ -244,6 +246,7 @@ impl<'r> GameSession<'r> {
             Command::Relabel(labels) => DispatchResult::from_lines(self.handle_relabel(*labels)),
             Command::Apply(name) => DispatchResult::from_lines(self.handle_apply(name)),
             Command::Show(name) => DispatchResult::from_lines(self.handle_show(name)),
+            Command::Compare(names) => DispatchResult::from_lines(self.handle_compare(names)),
             Command::List => DispatchResult::from_lines(self.handle_list()),
             Command::History => DispatchResult::from_lines(self.handle_history()),
             Command::Save(_) => DispatchResult::from_lines(vec![
@@ -361,15 +364,46 @@ impl<'r> GameSession<'r> {
         };
         let n: usize = recipe.default_moves.len();
         let mut lines: Vec<String> = vec![format!(
-            "Recipe '{}' ({} discs, {n} move{plural}):",
+            "Recipe '{}' ({} discs, peg {} to peg {}, {n} move{plural}):",
             recipe.name,
             recipe.disk_count,
+            recipe.start_peg,
+            recipe.goal_peg,
             plural = if n == 1 { "" } else { "s" }
         )];
         for (i, &(a, b)) in recipe.default_moves.iter().enumerate() {
             lines.push(format!("  step {}: {a} -> {b}", i + 1));
         }
         lines
+    }
+
+    /// Split the words after `compare` into two saved recipe names: every split
+    /// at a space is tried (a name may hold spaces), and the first whose halves
+    /// both name saved recipes wins. `None` when no split does.
+    pub fn split_compare_names(&self, names: &str) -> Option<(String, String)> {
+        let words: Vec<&str> = names.split_whitespace().collect();
+        (1..words.len()).find_map(|i| {
+            let first: String = words[..i].join(" ");
+            let second: String = words[i..].join(" ");
+            (self.registry.contains(&first) && self.registry.contains(&second))
+                .then_some((first, second))
+        })
+    }
+
+    fn handle_compare(&self, names: &str) -> Vec<String> {
+        let Some((first, second)) = self.split_compare_names(names) else {
+            return vec![format!(
+                "No two saved recipes are named in '{names}'. Try 'list' to see saved recipes."
+            )];
+        };
+        match (self.registry.get(&first), self.registry.get(&second)) {
+            (Some(a), Some(b)) => match compare(a, b) {
+                Ok(comparison) => format_comparison(&comparison),
+                Err(refusal) => vec![refusal.to_string()],
+            },
+            // split_compare_names checked that both names are saved.
+            _ => Vec::new(),
+        }
     }
 
     fn handle_list(&self) -> Vec<String> {
@@ -382,8 +416,10 @@ impl<'r> GameSession<'r> {
         for name in &names {
             let recipe: &Recipe = self.registry.get(name).expect("name came from names()");
             lines.push(format!(
-                "  {name:<width$}  ({} discs, {} moves)",
+                "  {name:<width$}  ({} discs, peg {} to peg {}, {} moves)",
                 recipe.disk_count,
+                recipe.start_peg,
+                recipe.goal_peg,
                 recipe.default_moves.len()
             ));
         }

@@ -345,7 +345,8 @@ pub fn format_move_tally(moves: &[(u32, u32)]) -> Vec<String> {
 
 // --- Win celebration / recipe discovery -------------------------------------
 
-/// The default name offered when saving a just-won solution (`solve-<N>`).
+/// The default name offered when saving a just-won solution
+/// (`solve-<N>-<start>to<goal>`, the pegs 1-indexed).
 ///
 /// Every front-end prefills its save affordance with this (feature-spec §4.5),
 /// mirroring the Python oracle's `presenter.default_recipe_name`.
@@ -353,10 +354,11 @@ pub fn format_move_tally(moves: &[(u32, u32)]) -> Vec<String> {
 /// # Examples
 /// ```
 /// use hanoigame::presenter::default_recipe_name;
-/// assert_eq!(default_recipe_name(3), "solve-3");
+/// assert_eq!(default_recipe_name(3, 1, 3), "solve-3-1to3");
+/// assert_eq!(default_recipe_name(2, 2, 1), "solve-2-2to1");
 /// ```
-pub fn default_recipe_name(num_disks: usize) -> String {
-    format!("solve-{num_disks}")
+pub fn default_recipe_name(num_disks: usize, start_peg: u32, goal_peg: u32) -> String {
+    format!("solve-{num_disks}-{start_peg}to{goal_peg}")
 }
 
 /// The win celebration + recipe-discovery message shown on winning.
@@ -369,30 +371,22 @@ pub fn default_recipe_name(num_disks: usize) -> String {
 /// the shared wording, mirroring the Python oracle's `format_win_celebration`
 /// string-for-string (the per-UI tests assert the exact lines).
 ///
-/// `recipe_allowed` is false for a game that is not from peg 1 to peg 3: the
-/// recipe teaching is replaced by [`RECIPES_ONLY_ONE_TO_THREE`], and the UI
-/// offers no save.
-///
 /// # Examples
 /// ```
 /// use hanoigame::presenter::format_win_celebration;
-/// let first: Vec<String> = format_win_celebration(3, 7, 7, true, true);
+/// let first: Vec<String> = format_win_celebration(3, 7, 7, true);
 /// assert_eq!(first[0], "Congratulations — you solved it in 7 moves!");
 /// assert_eq!(first[1], "Optimal — the fewest possible for 3 discs.");
 /// assert_eq!(first.len(), 5); // 2 result lines + 3 first-win teaching lines
-/// let later: Vec<String> = format_win_celebration(3, 9, 7, false, true);
+/// let later: Vec<String> = format_win_celebration(3, 9, 7, false);
 /// assert_eq!(later.len(), 2);
 /// assert_eq!(later[1], "That is 2 more than the optimal 7 for 3 discs.");
-/// let elsewhere: Vec<String> = format_win_celebration(3, 7, 7, true, false);
-/// assert_eq!(elsewhere.len(), 3);
-/// assert_eq!(elsewhere[2], hanoigame::presenter::RECIPES_ONLY_ONE_TO_THREE);
 /// ```
 pub fn format_win_celebration(
     num_disks: usize,
     moves: u64,
     min_moves: u64,
     first_win: bool,
-    recipe_allowed: bool,
 ) -> Vec<String> {
     let mut lines: Vec<String> = vec![format!(
         "Congratulations — you solved it in {moves} {noun}!",
@@ -408,9 +402,7 @@ pub fn format_win_celebration(
             extra = moves - min_moves
         ));
     }
-    if !recipe_allowed {
-        lines.push(RECIPES_ONLY_ONE_TO_THREE.to_string());
-    } else if first_win {
+    if first_win {
         lines.push(
             "You can save this solution as a recipe and replay it on a new game —".to_string(),
         );
@@ -421,11 +413,6 @@ pub fn format_win_celebration(
 }
 
 // --- Start and goal pegs (feature-spec §4.1) ---------------------------------
-
-/// Shown instead of a save offer when a game is not from peg 1 to peg 3, and
-/// returned by [`crate::GameSession::save_recipe`] in such a game.
-pub const RECIPES_ONLY_ONE_TO_THREE: &str = "Recipes are saved only from a game from peg 1 to \
-     peg 3; start a new game with the default pegs to save a solution.";
 
 /// The New Game prompt's hint for the text UIs.
 pub const NEW_GAME_PEG_HINT: &str =

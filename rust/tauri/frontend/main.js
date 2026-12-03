@@ -22,6 +22,8 @@
  * @typedef {object} RecipeInfo
  * @property {string} name
  * @property {number} disks
+ * @property {number} start_peg
+ * @property {number} goal_peg
  * @property {number} moves
  */
 
@@ -47,7 +49,7 @@
  * @property {number} start_peg
  * @property {number} goal_peg
  * @property {string} goal
- * @property {boolean} can_save
+ * @property {string} default_name
  * @property {number} moves
  * @property {number} min_moves
  * @property {[number, number, number]} labels
@@ -344,11 +346,11 @@ function drawBoard(s) {
  */
 async function maybeOfferSaveBeforeDiscard() {
   if (
-    !latest || !latest.won || !latest.can_save || wonViaApply || savedCurrent
+    !latest || !latest.won || wonViaApply || savedCurrent
   ) {
     return;
   }
-  const num = latest.num_disks;
+  const name = latest.default_name;
   const choice = /** @type {string} */ (
     await new Promise((resolve) => {
       const dialog = document.createElement("dialog");
@@ -377,7 +379,7 @@ async function maybeOfferSaveBeforeDiscard() {
     })
   );
   if (choice === "save") {
-    await invoke("save_recipe", { name: `solve-${num}` });
+    await invoke("save_recipe", { name });
     savedCurrent = true;
   }
 }
@@ -461,14 +463,18 @@ function render(s) {
    * @returns {void}
    */
   function renderRecipeMenu(s) {
-    // Only a won game from peg 1 to peg 3 can be saved (feature-spec §4.1).
-    const save = `<button class="menu-item" data-act="save"${
-      s.won && s.can_save ? "" : " disabled"
-    }>Save current solution</button><hr />`;
+    // A won game from any pegs can be saved (feature-spec §4.1).
+    const save =
+      `<button class="menu-item" data-act="save"${
+        s.won ? "" : " disabled"
+      }>Save current solution</button>` +
+      `<button class="menu-item" data-act="compare"${
+        s.recipes.length >= 2 ? "" : " disabled"
+      }>Compare recipes…</button><hr />`;
     const body = s.recipes.length === 0
       ? `<span class="menu-empty">(no saved recipes yet)</span>`
       : s.recipes.map((r) =>
-        `<div class="recipe-row"><span>${r.name} (${r.disks} discs, ${r.moves} moves)</span>` +
+        `<div class="recipe-row"><span>${r.name} (${r.disks} discs, peg ${r.start_peg} to peg ${r.goal_peg}, ${r.moves} moves)</span>` +
         `<button class="menu-item" data-act="view" data-name="${r.name}">View</button>` +
         `<button class="menu-item" data-act="apply" data-name="${r.name}"${
           s.won ? " disabled" : ""
@@ -478,17 +484,18 @@ function render(s) {
   }
 
   /**
-   * Show the first-win teaching as a modal <dialog> (the teaching hinge): the
-   * shared wording from the backend `win_celebration` command (so the webview
-   * reads identically to the other front-ends), with a single "Got it" dismiss
-   * and NO Save button. Shown only on the first win (always a clean default-label
-   * solve), so it never collides with the inline rebinding view; the save is
-   * offered at the New Game boundary instead (`maybeOfferSaveBeforeDiscard`).
+   * Show the win pop-up as a modal <dialog> (the teaching hinge), on every win:
+   * the shared wording from the backend `win_celebration` command (so the webview
+   * reads identically to the other front-ends; the recipe teaching on the first
+   * win only), with a single "Got it" dismiss and NO Save button. The inline
+   * rebinding view of a relabelled winning apply stays on the page behind it;
+   * the save is offered at the New Game boundary (`maybeOfferSaveBeforeDiscard`).
+   * @param {boolean} firstWin
    * @returns {Promise<void>}
    */
-  async function showWinTeaching() {
+  async function showWinPopup(firstWin) {
     const lines = /** @type {string[]} */ (
-      await invoke("win_celebration", { firstWin: true })
+      await invoke("win_celebration", { firstWin })
     );
     const dialog = document.createElement("dialog");
     dialog.className = "howto";
@@ -536,14 +543,13 @@ function render(s) {
   const firstWin = s.won && !wonOnce;
   wonOnce = wonOnce || s.won;
 
-  // Win celebration (the teaching hinge): the teaching modal shows on the FIRST
-  // win only (never collides with the rebinding view); later wins are the status
-  // line below, and the save is offered at New Game.
+  // Win celebration (the teaching hinge): the pop-up shows once per win, on
+  // every win; the save is offered at New Game.
   if (!s.won) {
     winCelebrated = false;
   } else if (!winCelebrated) {
     winCelebrated = true;
-    if (firstWin) void showWinTeaching();
+    void showWinPopup(firstWin);
   }
 
   drawBoard(s);
@@ -557,9 +563,7 @@ function render(s) {
 
   let message = s.message || "";
   if (s.won && !message) {
-    message = s.can_save
-      ? `Solved in ${s.moves} moves — save it as a recipe to replay it.`
-      : `Solved in ${s.moves} moves.`;
+    message = `Solved in ${s.moves} moves — save it as a recipe to replay it.`;
   }
   // The feedback line under the board (ui-design-principles ruling 8): a refusal
   // in the error colour; the element keeps its height while empty.
@@ -666,6 +670,83 @@ async function leaveReview() {
 async function moveFromHere(from, to) {
   if (!(await leaveReview())) return;
   render(/** @type {Snapshot} */ (await invoke("do_move", { from, to })));
+}
+
+/**
+ * The two recipes' comparison (feature-spec §4.12), as returned by
+ * `compare_recipes`: lines of [text, colour label] segments, or the refusal.
+ * @typedef {{ lines: [string, number][][], refusal: string | null }} ComparisonView
+ */
+
+/**
+ * Recipe → Compare recipes: a modal <dialog> with two recipe choosers over the
+ * comparison. Each peg number is drawn in its label colour, so a peg of the
+ * first recipe and its image in the second share a colour.
+ * @param {string[]} names the saved recipe names (at least two)
+ * @returns {Promise<void>}
+ */
+async function showCompareDialog(names) {
+  const dialog = document.createElement("dialog");
+  dialog.className = "howto compare";
+  const heading = document.createElement("h2");
+  heading.textContent = "Compare recipes";
+  dialog.appendChild(heading);
+  const choosers = document.createElement("p");
+  /** @type {HTMLSelectElement[]} */
+  const selects = [0, 1].map((side) => {
+    const select = document.createElement("select");
+    for (const name of names) {
+      const option = document.createElement("option");
+      option.value = name;
+      option.textContent = name;
+      select.appendChild(option);
+    }
+    select.selectedIndex = side;
+    return select;
+  });
+  choosers.append(selects[0], " with ", selects[1]);
+  dialog.appendChild(choosers);
+  const pre = document.createElement("pre");
+  pre.className = "mono";
+  dialog.appendChild(pre);
+  const form = document.createElement("form");
+  form.method = "dialog";
+  const close = document.createElement("button");
+  close.textContent = "Close";
+  form.appendChild(close);
+  dialog.appendChild(form);
+  document.body.appendChild(dialog);
+  dialog.addEventListener("close", () => dialog.remove());
+
+  /** Redraw the comparison of the two chosen recipes. */
+  async function draw() {
+    const view = /** @type {ComparisonView} */ (await invoke(
+      "compare_recipes",
+      { first: selects[0].value, second: selects[1].value },
+    ));
+    pre.replaceChildren();
+    if (view.refusal) {
+      pre.textContent = view.refusal;
+      return;
+    }
+    for (const line of view.lines) {
+      for (const [text, label] of line) {
+        if (label === 0) {
+          pre.append(text);
+        } else {
+          const span = document.createElement("strong");
+          span.textContent = text;
+          span.style.color = rgb(LABEL_RGB[(label - 1) % LABEL_RGB.length]);
+          pre.append(span);
+        }
+      }
+      pre.append("\n");
+    }
+  }
+
+  for (const select of selects) select.addEventListener("change", draw);
+  await draw();
+  dialog.showModal();
 }
 
 async function init() {
@@ -807,13 +888,15 @@ async function init() {
     const name = target.dataset.name;
     closeMenus();
     if (act === "save") {
-      const discs = latest ? latest.num_disks : 3;
+      if (!latest) return;
       render(
         /** @type {Snapshot} */ (await invoke("save_recipe", {
-          name: `solve-${discs}`,
+          name: latest.default_name,
         })),
       );
       savedCurrent = true;
+    } else if (act === "compare" && latest) {
+      await showCompareDialog(latest.recipes.map((r) => r.name));
     } else if (act === "view" && name) {
       // The recipe's steps, one per line.
       alert(

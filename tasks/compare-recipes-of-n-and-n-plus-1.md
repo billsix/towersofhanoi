@@ -7,9 +7,9 @@
 **Difficulty:** 6
 
 **Created:** 2026-12-03 (William Emerison Six <billsix@gmail.com>), split out of
-`tasks/compare-recipes-side-by-side.md` (Decisions 1).
+`tasks/archive/2026/12/03/compare-recipes-side-by-side.md` (Decisions 1).
 
-**Depends on:** `tasks/compare-recipes-side-by-side.md`.
+**Depends on:** `tasks/archive/2026/12/03/compare-recipes-side-by-side.md`.
 
 ## BLUF
 

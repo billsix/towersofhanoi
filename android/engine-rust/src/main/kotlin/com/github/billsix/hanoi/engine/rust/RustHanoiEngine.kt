@@ -4,6 +4,8 @@ import com.github.billsix.hanoi.engine.ApplyResult
 import com.github.billsix.hanoi.engine.Binding
 import com.github.billsix.hanoi.engine.BoardState
 import com.github.billsix.hanoi.engine.CommandResult
+import com.github.billsix.hanoi.engine.CompareResult
+import com.github.billsix.hanoi.engine.ComparisonSegment
 import com.github.billsix.hanoi.engine.HanoiEngine
 import com.github.billsix.hanoi.engine.HistoryEntry
 import com.github.billsix.hanoi.engine.Labelling
@@ -19,6 +21,8 @@ import com.github.billsix.hanoi.engine.rust.ffi.ApplyResult as FfiApplyResult
 import com.github.billsix.hanoi.engine.rust.ffi.Binding as FfiBinding
 import com.github.billsix.hanoi.engine.rust.ffi.BoardState as FfiBoardState
 import com.github.billsix.hanoi.engine.rust.ffi.CommandResult as FfiCommandResult
+import com.github.billsix.hanoi.engine.rust.ffi.CompareResult as FfiCompareResult
+import com.github.billsix.hanoi.engine.rust.ffi.ComparisonSegment as FfiComparisonSegment
 import com.github.billsix.hanoi.engine.rust.ffi.Engine as FfiEngine
 import com.github.billsix.hanoi.engine.rust.ffi.EngineException as FfiEngineException
 import com.github.billsix.hanoi.engine.rust.ffi.HistoryEntry as FfiHistoryEntry
@@ -61,9 +65,6 @@ class RustHanoiEngine(discCount: Int) : HanoiEngine {
 
     override val goalText: String
         get() = native.goalText()
-
-    override val canSaveRecipe: Boolean
-        get() = native.canSaveRecipe()
 
     override val labelling: Labelling
         get() = native.labelling().toApi()
@@ -115,16 +116,14 @@ class RustHanoiEngine(discCount: Int) : HanoiEngine {
         native.truncateTo(moveCount)
     }
 
-    override fun saveRecipe(name: String): SaveResult =
-        try {
-            native.saveRecipe(name).toApi()
-        } catch (refusal: FfiEngineException.RecipeNotAllowed) {
-            throw IllegalStateException(refusal.reason, refusal)
-        }
+    override fun saveRecipe(name: String): SaveResult = native.saveRecipe(name).toApi()
 
     override fun recipe(name: String): Recipe? = native.recipe(name)?.toApi()
 
     override fun applyRecipe(name: String): ApplyResult = native.applyRecipe(name).toApi()
+
+    override fun compareRecipes(first: String, second: String): CompareResult =
+        native.compareRecipes(first, second).toApi()
 
     override fun runCommand(line: String): CommandResult = native.runCommand(line).toApi()
 
@@ -142,6 +141,21 @@ private fun <T> rejectingBadDiscCounts(call: () -> T): T =
         throw IllegalArgumentException("discCount must be from 1 to 30, got ${refusal.discCount}", refusal)
     } catch (refusal: FfiEngineException.PegsRefused) {
         throw IllegalArgumentException(refusal.reason, refusal)
+    }
+
+private fun FfiComparisonSegment.toApi(): ComparisonSegment = ComparisonSegment(text, colourLabel)
+
+private fun FfiCompareResult.toApi(): CompareResult =
+    when (this) {
+        is FfiCompareResult.NotFound -> CompareResult.NotFound(name, lines)
+        is FfiCompareResult.Refused -> CompareResult.Refused(lines)
+        is FfiCompareResult.Compared ->
+            CompareResult.Compared(
+                renaming,
+                segments.map { line: List<FfiComparisonSegment> -> line.map { it.toApi() } },
+                differing,
+                lines,
+            )
     }
 
 private fun FfiLabelling.toApi(): Labelling =
@@ -181,7 +195,7 @@ private fun FfiBoardState.toApi(): BoardState =
 
 private fun FfiHistoryEntry.toApi(): HistoryEntry = HistoryEntry(number, physicalMove.toApi(), text)
 
-private fun FfiRecipe.toApi(): Recipe = Recipe(name, discCount, moves.toApiMoves())
+private fun FfiRecipe.toApi(): Recipe = Recipe(name, discCount, moves.toApiMoves(), startPeg, goalPeg)
 
 private fun FfiSaveResult.toApi(): SaveResult = SaveResult(recipe.toApi(), overwrote, message)
 

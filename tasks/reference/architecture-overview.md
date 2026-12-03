@@ -20,7 +20,8 @@ and returns a `DispatchResult` (`lines` to show + a `quit` flag) → the fronten
   injected `io.StringIO` stream — what the tests use — takes the plain `readline()` path
   and its output stays byte-identical. The completion logic is a pure
   `_completions(buffer, text, registry)` (unit-tested without a PTY). The post-win save
-  prompt defaults to `solve-<n>` (Enter accepts, `-` skips), mirroring the GUI.
+  prompt defaults to `solve-<n>-<start>to<goal>` (Enter accepts, `-` skips), mirroring
+  the GUI.
 - **curses** — `hanoigame.py` (its column size check routes through
   `presenter.min_cols`; the row check stays local because it depends on this frontend's
   msg/hint layout — see "Orphan cleanup").
@@ -169,12 +170,12 @@ medium:
     key at the back lists every row of every sheet under the same names, with the copied
     move as well as the swapped one. Its rows are data (`\keycopy`/`\keyone`) checked by
     replaying each sheet on a simulated board. The grown-ups page maps a sheet to the
-    game's `relabel 1 3 2` / `apply solve-<n−1>` / `1 -> 3` / `relabel 2 1 3` / `apply`
-    sequence. Uses only packages the book image ships (tikz, lmodern; no `enumitem` or
-    `needspace`). Gotcha: never draw a peg picture inside a positioned TikZ node
-    (`right=`, `below=`); the inner picture inherits the positioning and every disc
-    number shifts off its disc. Note this differs from the RST book's `byhand*` pages,
-    which teach the same idea with I/T/G role labels. Design rationale: archived
+    game's `relabel 1 3 2` / `apply solve-<n−1>-1to3` / `1 -> 3` / `relabel 2 1 3` /
+    `apply` sequence. Uses only packages the book image ships (tikz, lmodern; no
+    `enumitem` or `needspace`). Gotcha: never draw a peg picture inside a positioned
+    TikZ node (`right=`, `below=`); the inner picture inherits the positioning and every
+    disc number shifts off its disc. Note this differs from the RST book's `byhand*`
+    pages, which teach the same idea with I/T/G role labels. Design rationale: archived
     `tasks/archive/2026/09/16/redesign-induction-workbook-flow.md` (why numbered pegs
     beat I/T/G and shapes; box size; flow) and
     `tasks/archive/2026/11/06/workbook-kid-readable-rewrite.md` (reading level, move

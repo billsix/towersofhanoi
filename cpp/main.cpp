@@ -26,6 +26,7 @@
 #include "presenter.hpp"
 #include "recipe.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cfloat>
 #include <cmath>
@@ -74,12 +75,18 @@ struct App {
   RecipeView view;           // the three-panel rebinding snapshot
   bool open_save = false;    // request to open the save-recipe modal
   bool open_help = false;    // request to open the help popup
-  std::string illegal_msg;   // pending illegal-move reason (-> popup)
-  bool open_illegal = false; // request to open the illegal-move popup
-  bool want_quit = false;    // native: exit the loop
-  bool won_once = false;     // Tier-2 unlock: latched at the first win, kept
-  bool help_shown = false;   // first-run "How to Play" shown once
-  bool open_win = false;     // request to open the first-win teaching modal
+  bool open_compare = false; // request to open the Compare window
+  // The two recipes the Compare window sets side by side (feature-spec §4.12),
+  // as indices into registry.names().
+  int compare_first = 0;
+  int compare_second = 1;
+  std::string illegal_msg;     // pending illegal-move reason (-> popup)
+  bool open_illegal = false;   // request to open the illegal-move popup
+  bool want_quit = false;      // native: exit the loop
+  bool won_once = false;       // Tier-2 unlock: latched at the first win, kept
+  bool help_shown = false;     // first-run "How to Play" shown once
+  bool open_win = false;       // request to open the win modal (every win)
+  bool win_after_view = false; // open the win modal when the view is dismissed
   std::vector<std::string> win_lines; // shared celebration lines (per win)
   // Save-on-discard (feature-spec §4.9; the win-celebration UX doc): whether
   // the current won solution was reached by replaying a recipe and whether it
@@ -121,6 +128,7 @@ struct App {
     status.clear();
     view.active = false;
     open_win = false;
+    win_after_view = false;
     win_lines.clear();
     won_via_apply = false;
     saved_current = false;
@@ -188,25 +196,27 @@ struct App {
   }
 };
 
-// On a win, capture the shared celebration lines and request the modal (shown
-// once per win by draw_win_modal). The recipe teaching (first_win) keys off the
-// won_once latch, read before the frame's draw latches it. No-op when not won.
-void trigger_win(App &app) {
+// On a win, capture the shared celebration lines and request the win modal
+// (shown once per win by draw_win_modal) -- on EVERY win. When the winning move
+// or apply opened the rebinding view (`opened_view`), the modal waits until
+// that view is dismissed, so the two never compete. The recipe teaching
+// (first_win) keys off the won_once latch, read before the frame's draw latches
+// it. No-op when not won.
+void trigger_win(App &app, bool opened_view) {
   if (!app.won()) {
     return;
   }
   const bool first_win = !app.won_once;
   app.win_lines = hanoi::format_win_celebration(
       app.game.num_disks(), app.game.current_moves(),
-      optimal_moves(app.game.num_disks()), first_win,
-      app.game.can_save_recipe());
+      optimal_moves(app.game.num_disks()), first_win);
   if (!app.win_lines.empty()) {
     app.status = app.win_lines.front();
   }
-  // First win: a teaching modal (never collides with the §4.8 rebinding view,
-  // as the first win is always a clean default-label solve). Later wins: the
-  // status line above only; the save is offered at the New Game boundary.
-  if (first_win) {
+  // The save is offered at the New Game boundary, not here.
+  if (opened_view) {
+    app.win_after_view = true;
+  } else {
     app.open_win = true;
   }
 }
@@ -214,8 +224,7 @@ void trigger_win(App &app) {
 // New Game / New Game (Same Size): if the finished game was won by hand and not
 // yet saved, defer to the save-before-discard modal; else start immediately.
 void request_new_game(App &app, int n) {
-  if (app.won() && app.game.can_save_recipe() && !app.won_via_apply &&
-      !app.saved_current) {
+  if (app.won() && !app.won_via_apply && !app.saved_current) {
     app.pending_new_game = n;
     app.open_discard_save = true;
   } else {
@@ -438,6 +447,10 @@ void draw_recipe_view(App &app) {
   }
   if (ImGui::SmallButton("Dismiss##view")) {
     app.view.active = false;
+    if (app.win_after_view) { // a win modal that waited for the view
+      app.win_after_view = false;
+      app.open_win = true;
+    }
   }
 }
 
@@ -494,7 +507,7 @@ void do_board_move(App &app, int fp, int tp) {
     open_view(app, "Rebinding for your move", "Your move",
               {{{from_label, to_label}}});
   }
-  trigger_win(app);
+  trigger_win(app, relabelled);
 }
 
 // View a saved recipe (Recipe menu -> <name> -> View): under a relabelling the
@@ -541,7 +554,7 @@ void apply_recipe(App &app, const std::string &name) {
     open_view(app, "Rebinding for '" + name + "'", "Recipe moves",
               r->default_moves);
   }
-  trigger_win(app);
+  trigger_win(app, relabelled);
   if (app.won()) {
     app.won_via_apply = true;
   }
@@ -609,10 +622,9 @@ void draw_menubar(App &app) {
   // solution" first; then each saved recipe is a submenu -> View / Apply
   // (point at the recipe, not an abstract verb). Matches the wxPython oracle.
   if (ImGui::BeginMenu("Recipe")) {
-    // Only a won game from peg 1 to peg 3 can be saved (feature-spec §4.1).
+    // A won game from any pegs can be saved (feature-spec §4.1).
     if (ImGui::MenuItem("Save current solution", nullptr, false,
-                        app.won() && app.game.can_save_recipe() &&
-                            !app.recorder.moves().empty())) {
+                        app.won() && !app.recorder.moves().empty())) {
       app.open_save = true;
     }
     if (ImGui::MenuItem("Reset recording", nullptr, false,
@@ -620,17 +632,25 @@ void draw_menubar(App &app) {
       app.recorder.reset();
       app.status = "Recording reset.";
     }
-    ImGui::Separator();
     const std::vector<std::string> recipe_names = app.registry.names();
+    if (ImGui::MenuItem("Compare recipes...", nullptr, false,
+                        recipe_names.size() >= 2)) {
+      app.compare_first = 0;
+      app.compare_second = 1;
+      app.open_compare = true;
+    }
+    ImGui::Separator();
     if (recipe_names.empty()) {
       ImGui::MenuItem("(no saved recipes yet)", nullptr, false, false);
     } else {
       for (const std::string &name : recipe_names) {
         const hanoi::Recipe *r = app.registry.get(name);
         char label[128];
-        std::snprintf(label, sizeof(label), "%s  (%d discs, %zu moves)",
-                      name.c_str(), r != nullptr ? r->disk_count : 0,
-                      r != nullptr ? r->default_moves.size() : 0);
+        std::snprintf(
+            label, sizeof(label), "%s  (%d discs, peg %d to peg %d, %zu moves)",
+            name.c_str(), r != nullptr ? r->disk_count : 0,
+            r != nullptr ? r->start_peg : 0, r != nullptr ? r->goal_peg : 0,
+            r != nullptr ? r->default_moves.size() : 0);
         if (ImGui::BeginMenu(label)) {
           if (ImGui::MenuItem("View")) {
             view_recipe(app, name);
@@ -657,10 +677,10 @@ void draw_menubar(App &app) {
 // The save-recipe modal (name input). Reached only when the game is won.
 void draw_save_modal(App &app) {
   if (app.open_save) {
-    // Prefill the default name solve-<N> (N = disk count), matching the Python
+    // Prefill the default name solve-<N>-<start>to<goal>, matching the Python
     // wx GUI and feature-spec.md §4.5 -- the user accepts or edits it.
-    std::snprintf(app.name_buf, sizeof(app.name_buf), "solve-%d",
-                  app.game.num_disks());
+    std::snprintf(app.name_buf, sizeof(app.name_buf), "%s",
+                  hanoi::default_recipe_name(app.game).c_str());
     ImGui::OpenPopup("Save recipe");
     app.open_save = false;
   }
@@ -672,7 +692,7 @@ void draw_save_modal(App &app) {
     if (ImGui::Button("Save") && app.name_buf[0] != '\0') {
       const std::string name = app.name_buf;
       const bool overwrote = app.registry.get(name) != nullptr;
-      app.registry.save(app.recorder.to_recipe(name, app.game.num_disks()));
+      app.registry.save(app.recorder.to_recipe(name, app.game));
       app.saved_current = true;
       app.status =
           (overwrote ? "Overwrote recipe '" : "Saved recipe '") + name + "'.";
@@ -687,11 +707,11 @@ void draw_save_modal(App &app) {
   }
 }
 
-// The first-win teaching modal (the teaching hinge, feature-spec §4.9): the
-// shared lines (congrats + result + the recipe teaching), dismissed with "Got
-// it". No Save here -- the save is offered at the New Game boundary. Shown only
-// on the first win, which is always a clean default-label solve, so it never
-// collides with the §4.8 rebinding view. Requested by trigger_win().
+// The win modal (the teaching hinge, feature-spec §4.9), shown on every win:
+// the shared lines (congrats + result, plus the recipe teaching on the first
+// win), dismissed with "Got it". No Save here -- the save is offered at the New
+// Game boundary. Requested by trigger_win(), after the rebinding view is
+// dismissed when the winning action opened it.
 void draw_win_modal(App &app) {
   if (app.open_win) {
     ImGui::OpenPopup("You solved it!");
@@ -731,8 +751,7 @@ void draw_discard_save_modal(App &app) {
     bool decided = false;
     if (ImGui::Button("Save")) {
       app.registry.save(app.recorder.to_recipe(
-          hanoi::default_recipe_name(app.game.num_disks()),
-          app.game.num_disks()));
+          hanoi::default_recipe_name(app.game), app.game));
       decided = true;
     }
     ImGui::SameLine();
@@ -746,6 +765,83 @@ void draw_discard_save_modal(App &app) {
     }
     ImGui::EndPopup();
   }
+}
+
+// Recipe > Compare recipes (feature-spec §4.12): two recipe choosers over the
+// comparison, each peg number in its label colour so a peg of the first recipe
+// and its image in the second share a colour.
+void draw_compare_modal(App &app) {
+  if (app.open_compare) {
+    ImGui::OpenPopup("Compare recipes");
+    app.open_compare = false;
+  }
+  ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(),
+                          ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+  ImGui::SetNextWindowSize(ImVec2(640.0f, 420.0f), ImGuiCond_Appearing);
+  if (!ImGui::BeginPopupModal("Compare recipes", nullptr,
+                              ImGuiWindowFlags_None)) {
+    return;
+  }
+  const std::vector<std::string> names = app.registry.names();
+  const auto chooser = [&](const char *id, int &chosen) {
+    chosen = std::clamp(chosen, 0, static_cast<int>(names.size()) - 1);
+    ImGui::SetNextItemWidth(220.0f);
+    if (ImGui::BeginCombo(id,
+                          names[static_cast<std::size_t>(chosen)].c_str())) {
+      for (std::size_t i = 0; i < names.size(); ++i) {
+        if (ImGui::Selectable(names[i].c_str(),
+                              static_cast<int>(i) == chosen)) {
+          chosen = static_cast<int>(i);
+        }
+      }
+      ImGui::EndCombo();
+    }
+  };
+  if (names.size() >= 2) {
+    chooser("##compare-first", app.compare_first);
+    ImGui::SameLine();
+    ImGui::TextUnformatted("with");
+    ImGui::SameLine();
+    chooser("##compare-second", app.compare_second);
+    ImGui::Separator();
+    const hanoi::Recipe *first =
+        app.registry.get(names[static_cast<std::size_t>(app.compare_first)]);
+    const hanoi::Recipe *second =
+        app.registry.get(names[static_cast<std::size_t>(app.compare_second)]);
+    const std::optional<hanoi::Comparison> comparison =
+        first != nullptr && second != nullptr ? hanoi::compare(*first, *second)
+                                              : std::nullopt;
+    ImGui::BeginChild(
+        "comparison", ImVec2(0.0f, -ImGui::GetFrameHeightWithSpacing()),
+        ImGuiChildFlags_None, ImGuiWindowFlags_HorizontalScrollbar);
+    if (!comparison) {
+      ImGui::TextUnformatted(hanoi::COMPARE_SAME_DISC_COUNT);
+    } else {
+      for (const std::vector<hanoi::Segment> &line :
+           hanoi::comparison_segments(*comparison)) {
+        for (std::size_t i = 0; i < line.size(); ++i) {
+          if (i > 0) {
+            ImGui::SameLine(0.0f, 0.0f);
+          }
+          const hanoi::Segment &segment = line[i];
+          if (segment.colour_label == 0) {
+            ImGui::TextUnformatted(segment.text.c_str());
+          } else {
+            ImGui::PushStyleColor(ImGuiCol_Text,
+                                  kLabelColors[static_cast<std::size_t>(
+                                      segment.colour_label - 1)]);
+            ImGui::TextUnformatted(segment.text.c_str());
+            ImGui::PopStyleColor();
+          }
+        }
+      }
+    }
+    ImGui::EndChild();
+  }
+  if (ImGui::Button("Close")) {
+    ImGui::CloseCurrentPopup();
+  }
+  ImGui::EndPopup();
 }
 
 void draw_help_modal(App &app) {
@@ -950,6 +1046,7 @@ void draw_frame(App &app) {
   draw_win_modal(app);
   draw_discard_save_modal(app);
   draw_help_modal(app);
+  draw_compare_modal(app);
   draw_illegal_modal(app);
   draw_continue_modal(app);
 

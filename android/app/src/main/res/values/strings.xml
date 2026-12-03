@@ -54,6 +54,12 @@
     <!-- The recipes pane. -->
     <string name="recipes_title">Recipes</string>
     <string name="recipes_save">Save current solution…</string>
+    <string name="recipes_compare">Compare recipes…</string>
+    <string name="dialog_compare_title">Compare recipes</string>
+    <string name="compare_first">First recipe</string>
+    <string name="compare_second">Second recipe</string>
+    <string name="compare_with">with</string>
+    <string name="dialog_close">Close</string>
     <string name="recipes_hint_locked">Available after your first win. A recipe is a solved game, saved to replay later.</string>
     <string name="recipes_hint_empty">No saved recipes yet. Solve a game, then save it here.</string>
     <string name="recipes_hint_some">Apply replays a recipe under the current peg labels.</string>
@@ -65,7 +71,7 @@
         <item quantity="one">%d move</item>
         <item quantity="other">%d moves</item>
     </plurals>
-    <string name="recipe_summary">%1$s, %2$s</string>
+    <string name="recipe_summary">%1$s, peg %3$d to peg %4$d, %2$s</string>
     <string name="recipe_view">View</string>
     <string name="recipe_apply">Apply</string>
     <string name="recipe_view_description">View recipe %s</string>
@@ -102,7 +108,7 @@
     <string name="dialog_new_game_message">How many discs?</string>
     <string name="dialog_new_game_start">Start</string>
     <string name="dialog_new_game_start_peg">Start peg</string>
-    <string name="dialog_new_game_goal_peg">Goal peg (only a peg 1 to peg 3 game can be saved as a recipe)</string>
+    <string name="dialog_new_game_goal_peg">Goal peg</string>
     <string name="peg_1">Peg 1</string>
     <string name="peg_2">Peg 2</string>
     <string name="peg_3">Peg 3</string>
@@ -119,5 +125,5 @@
     <string name="dialog_truncate_many">Continue from move %1$d? This deletes moves %2$d–%3$d.</string>
     <string name="dialog_yes">Yes</string>
     <string name="dialog_no">No</string>
-    <string name="dialog_first_win_title">You solved it!</string>
+    <string name="dialog_win_title">You solved it!</string>
 </resources>

@@ -24,7 +24,7 @@ class RustHanoiEngineTest : HanoiEngineContract() {
         val engine: HanoiEngine = createEngine(discCount = 3)
         val help: List<String> = drive(engine, listOf("help"))
         assertEquals("Commands:", help.first())
-        assertEquals(11, help.size)
+        assertEquals(12, help.size)
         assertTrue(help.any { line: String -> "relabel" in line })
         assertEquals(
             listOf("unrecognised command: \"wat\". Type 'help' for the command list."),

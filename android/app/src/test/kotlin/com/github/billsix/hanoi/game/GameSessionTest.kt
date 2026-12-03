@@ -2,9 +2,11 @@ package com.github.billsix.hanoi.game
 
 import com.github.billsix.hanoi.engine.ApplyResult
 import com.github.billsix.hanoi.engine.Binding
+import com.github.billsix.hanoi.engine.CompareResult
 import com.github.billsix.hanoi.engine.HanoiEngine
 import com.github.billsix.hanoi.engine.Labelling
 import com.github.billsix.hanoi.engine.Move
+import com.github.billsix.hanoi.engine.Recipe
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -173,7 +175,7 @@ class DisclosureTest {
         session.play(solution(2))
         val state: UiState = session.state
         val dialog: DialogState? = state.dialog
-        assertTrue(dialog is DialogState.FirstWin && dialog.lines.size == 5)
+        assertTrue(dialog is DialogState.Win && dialog.lines.size == 5)
         assertTrue(state.tierTwoUnlocked)
         assertTrue(state.canSave)
         assertTrue(state.boardSolved)
@@ -187,12 +189,13 @@ class DisclosureTest {
     }
 
     @Test
-    fun laterWinsAreAStatusLineOnlyAndTierTwoStaysUnlocked() {
+    fun laterWinsShowTheWinDialogWithoutTheTeachingAndTierTwoStaysUnlocked() {
         val session: GameSession = sessionWithRecipe(2)
         assertTrue(session.state.tierTwoUnlocked)
         assertFalse(session.state.canSave)
         session.play(solution(2))
-        assertNull(session.state.dialog)
+        val dialog: DialogState? = session.state.dialog
+        assertTrue(dialog is DialogState.Win && dialog.lines.size == 2)
         assertTrue(session.state.status is Status.EngineMessage)
         assertTrue(session.state.canSave)
     }
@@ -219,7 +222,7 @@ class RecipeFlowTest {
         session.play(solution(2))
         session.dismissDialog()
         session.requestSave()
-        assertEquals(DialogState.NameRecipe("solve-2", pending = null), session.state.dialog)
+        assertEquals(DialogState.NameRecipe("solve-2-1to3", pending = null), session.state.dialog)
         session.confirmRecipeName("  mine  ")
         val state: UiState = session.state
         assertNull(state.dialog)
@@ -250,7 +253,7 @@ class RecipeFlowTest {
         session.chooseDiscCount(3)
         assertEquals(DialogState.OfferSave(NewGame(3)), session.state.dialog)
         session.answerOfferSave(save = true)
-        assertEquals(DialogState.NameRecipe("solve-2", pending = NewGame(3)), session.state.dialog)
+        assertEquals(DialogState.NameRecipe("solve-2-1to3", pending = NewGame(3)), session.state.dialog)
         session.confirmRecipeName("solve-2")
         val state: UiState = session.state
         assertNull(state.dialog)
@@ -261,7 +264,7 @@ class RecipeFlowTest {
     }
 
     @Test
-    fun aNewGameCanStartOnAnotherPegAndOffersNoSave() {
+    fun aNewGameCanStartOnAnotherPegAndItsSolutionIsSavedWithItsPegs() {
         val session: GameSession = newSession(2)
         session.requestNewGame()
         session.chooseDiscCount(1, startPeg = 2, goalPeg = 2)
@@ -275,10 +278,15 @@ class RecipeFlowTest {
         assertEquals(listOf(1), session.state.board.pegs[1].discs) // the centre peg
         session.play(listOf(Move(2, 1)))
         assertTrue(session.state.boardSolved)
-        assertFalse(session.state.canSave)
+        assertTrue(session.state.canSave)
+        assertTrue(session.state.dialog is DialogState.Win) // every win, any pegs
         session.dismissDialog()
-        session.restartSameSize() // no save offer outside peg 1 to peg 3
-        assertNull(session.state.dialog)
+        session.restartSameSize() // the save is offered at the new-game boundary
+        assertEquals(DialogState.OfferSave(NewGame(1, 2, 1)), session.state.dialog)
+        session.answerOfferSave(save = true)
+        assertEquals(DialogState.NameRecipe("solve-1-2to1", NewGame(1, 2, 1)), session.state.dialog)
+        session.confirmRecipeName("solve-1-2to1")
+        assertEquals(listOf(Recipe("solve-1-2to1", 1, listOf(Move(2, 1)), 2, 1)), session.state.recipes)
         assertEquals("Goal: move the disc from peg 2 to peg 1", session.state.goalText)
     }
 
@@ -347,13 +355,14 @@ class RecipeFlowTest {
         assertEquals(Pane.REBINDING, state.pane)
         assertEquals(listOf(Move(1, 3)), state.history.map { it.move })
         assertTrue(state.boardSolved)
-        assertNull(state.dialog)
+        assertTrue(state.dialog is DialogState.Win) // every win, a replayed one too
     }
 
     @Test
     fun aGameWonByReplayingARecipeIsNotOfferedForSaving() {
         val session: GameSession = sessionWithRecipe(1)
         session.applyRecipe("solve-1")
+        session.dismissDialog()
         session.restartSameSize()
         assertNull(session.state.dialog)
         assertTrue(session.state.history.isEmpty())
@@ -566,5 +575,42 @@ class HistoryReviewTest {
         session.restartSameSize()
         assertNull(session.state.reviewCount)
         assertTrue(session.state.history.isEmpty())
+    }
+}
+
+class CompareTest {
+    @Test
+    fun compareOpensOnTheFirstTwoRecipesAndFollowsTheChoosers() {
+        val session: GameSession = sessionWithRecipe(1)
+        assertFalse(session.state.canCompare)
+        session.openCompare()
+        assertNull(session.state.dialog)
+
+        session.requestNewGame()
+        session.chooseDiscCount(1, startPeg = 2, goalPeg = 1)
+        session.play(solution(1, from = 2, to = 1))
+        session.dismissDialog()
+        session.requestSave()
+        session.confirmRecipeName("solve-1-2to1")
+        assertTrue(session.state.canCompare)
+
+        session.openCompare()
+        val open: DialogState? = session.state.dialog
+        assertTrue(open is DialogState.CompareRecipes)
+        open as DialogState.CompareRecipes
+        assertEquals(listOf("solve-1", "solve-1-2to1"), open.names)
+        assertEquals("solve-1" to "solve-1-2to1", open.first to open.second)
+        val compared: CompareResult = open.result
+        assertTrue(compared is CompareResult.Compared && compared.differing == 0)
+
+        session.chooseCompared("solve-1-2to1", "solve-1")
+        val swapped: DialogState.CompareRecipes = session.state.dialog as DialogState.CompareRecipes
+        assertEquals("solve-1-2to1" to "solve-1", swapped.first to swapped.second)
+        assertEquals(
+            "Comparing 'solve-1-2to1' (peg 2 to peg 1) with 'solve-1' (peg 1 to peg 3), 1 discs:",
+            swapped.result.lines.first(),
+        )
+        session.dismissDialog()
+        assertNull(session.state.dialog)
     }
 }

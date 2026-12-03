@@ -31,8 +31,8 @@ user has not been given. Tracking the *screens* doesn't catch that; tracking the
   first-win teaching — that **recipes** exist (a solved game can be saved and replayed).
   Tier 2 is now unlocked. Does not yet have a saved recipe, nor understand relabelling
   concretely.
-- **S3 — Has a recipe.** Knows a solution can be **saved** (named `solve-N`) and later
-  listed / viewed / applied.
+- **S3 — Has a recipe.** Knows a solution can be **saved** (named
+  `solve-N-<start>to<goal>`, e.g. `solve-3-1to3`) and later listed / viewed / applied.
 - **S4 — Relabelled.** Knows the **label vs. physical-peg** distinction: relabelling
   renames the pegs (a permutation of 1,2,3), colour follows the label, disks don't move.
 - **S5 — Method understood (graduated).** Has **applied a recipe under a relabelling**
@@ -94,7 +94,7 @@ win-celebration UX doc); the **knowledge transitions above are shared by every U
 | S0 → S1 (How to Play) | nothing | goal, legal rule, method named | ✓ |
 | within S1 (move feedback) | goal + rule (from How to Play) | the rule, concretely | ✓ |
 | S1 → S2 (first win teaching) | just solved it by hand | recipes exist; Tier 2 | ✓ |
-| S2 → S3 (save at discard / menu) | recipes introduced (S2) | a recipe persists as `solve-N` | ✓ |
+| S2 → S3 (save at discard / menu) | recipes introduced (S2) | a recipe persists as `solve-N-<start>to<goal>` | ✓ |
 | S2 → S4 (relabel) | *why* reuse (named at S2) | label vs. peg; colour-by-label | ✓ (watch: relabelling before understanding *why* can confuse; the physical 1-2-3 reference row mitigates) |
 | S3 ∧ S4 → S5 (apply + rebinding view) | a recipe (S3) **and** a relabelling (S4) | the method, made concrete | ✓ prerequisites gated by the UI; **the rebinding view is the highest-risk surface** — it must be legible given only S1–S4 knowledge, and is the one most worth user-testing |
 

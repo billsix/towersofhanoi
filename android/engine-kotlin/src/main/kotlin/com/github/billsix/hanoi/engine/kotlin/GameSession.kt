@@ -1,5 +1,6 @@
 package com.github.billsix.hanoi.engine.kotlin
 
+import com.github.billsix.hanoi.engine.CompareResult
 import com.github.billsix.hanoi.engine.Labelling
 import com.github.billsix.hanoi.engine.Move
 import com.github.billsix.hanoi.engine.Recipe
@@ -61,9 +62,6 @@ internal class GameSession(
     /** The board. Replaced, not edited, by [truncateTo]. */
     var game: HanoiGame = HanoiGame(discCount, startPeg, goalPeg)
         private set
-
-    /** Whether this game's solution may be saved: only a game from tower 0 to tower 2. */
-    fun canSaveRecipe(): Boolean = game.startPeg == 0 && game.goalPeg == 2
 
     /** The labelling the pegs currently wear. */
     var labelling: Labelling = Labelling.ONE_TWO_THREE
@@ -142,7 +140,7 @@ internal class GameSession(
      */
     fun saveRecipe(name: String): Pair<Recipe, Boolean> {
         val overwrote: Boolean = name in registry
-        val recipe: Recipe = recorder.toRecipe(name, discCount)
+        val recipe: Recipe = recorder.toRecipe(name, discCount, game.startPeg + 1, game.goalPeg + 1)
         registry.save(recipe)
         return Pair(recipe, overwrote)
     }
@@ -163,6 +161,7 @@ internal class GameSession(
             is RelabelCmd -> DispatchResult(handleRelabel(command))
             is ApplyCmd -> DispatchResult(applyRecipe(command.name).lines)
             is ShowCmd -> DispatchResult(handleShow(command))
+            is CompareCmd -> DispatchResult(handleCompare(command))
             ListCmd -> DispatchResult(handleList())
             HistoryCmd -> DispatchResult(handleHistory())
             is SaveCmd ->
@@ -281,11 +280,56 @@ internal class GameSession(
         val plural: String = if (recipe.moves.size == 1) "" else "s"
         val header: String =
             "Recipe ${pythonRepr(recipe.name)} " +
-                "(${recipe.discCount} discs, ${recipe.moves.size} move$plural):"
+                "(${recipe.discCount} discs, peg ${recipe.startPeg} to peg ${recipe.goalPeg}, " +
+                "${recipe.moves.size} move$plural):"
         return listOf(header) +
             recipe.moves.mapIndexed { index: Int, move: Move ->
                 "  step ${index + 1}: ${move.from} -> ${move.to}"
             }
+    }
+
+    /**
+     * Splits the words after `compare` into two saved recipe names. A name may hold spaces, so
+     * every split at a space is tried; the first whose halves both name saved recipes wins.
+     */
+    fun splitCompareNames(names: String): Pair<String, String>? {
+        val words: List<String> = names.words()
+        return (1 until words.size)
+            .map { i: Int ->
+                Pair(words.take(i).joinToString(" "), words.drop(i).joinToString(" "))
+            }
+            .firstOrNull { (first: String, second: String) ->
+                first in registry && second in registry
+            }
+    }
+
+    /** Two recipes side by side, or why they cannot be. */
+    private fun handleCompare(command: CompareCmd): List<String> {
+        val pair: Pair<String, String> =
+            splitCompareNames(command.names)
+                ?: return listOf(
+                    "No two saved recipes are named in ${pythonRepr(command.names)}. " +
+                        "Try 'list' to see saved recipes.",
+                )
+        return compareRecipes(pair.first, pair.second).lines
+    }
+
+    /** The recipes [first] and [second] side by side (feature-spec §4.12). */
+    fun compareRecipes(first: String, second: String): CompareResult {
+        val a: Recipe =
+            registry.get(first)
+                ?: return CompareResult.NotFound(first, listOf(noRecipeMessage(first)))
+        val b: Recipe =
+            registry.get(second)
+                ?: return CompareResult.NotFound(second, listOf(noRecipeMessage(second)))
+        val comparison: Comparison =
+            compare(a, b) ?: return CompareResult.Refused(listOf(COMPARE_SAME_DISC_COUNT))
+        return CompareResult.Compared(
+            comparison.renaming,
+            comparisonSegments(comparison),
+            comparison.differing(),
+            formatComparison(comparison),
+        )
     }
 
     /** One summary line per saved recipe, names padded to a common width. */
@@ -298,7 +342,8 @@ internal class GameSession(
         return listOf("Saved recipes:") +
             names.mapNotNull(registry::get).map { recipe: Recipe ->
                 "  ${recipe.name.leftJustified(width)}  " +
-                    "(${recipe.discCount} discs, ${recipe.moves.size} moves)"
+                    "(${recipe.discCount} discs, peg ${recipe.startPeg} to peg ${recipe.goalPeg}, " +
+                    "${recipe.moves.size} moves)"
             }
     }
 

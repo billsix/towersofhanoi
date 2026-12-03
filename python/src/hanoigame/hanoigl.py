@@ -62,12 +62,19 @@ from .presenter import (
     HOWTO_TEXT,
     Labelling,
     change_labels_on_pegs,
-    default_recipe_name,
     format_goal,
     format_move_tally,
     format_win_celebration,
 )
-from .recipe import Recipe, RecipeRegistry, rebinding, rebound_moves
+from .recipe import (
+    Comparison,
+    Recipe,
+    RecipeRegistry,
+    compare,
+    comparison_segments,
+    rebinding,
+    rebound_moves,
+)
 
 if typing.TYPE_CHECKING:
     # glfw types window handles as `_GLFWwindowPointerT`: private, and absent
@@ -839,6 +846,8 @@ class HanoiGL:
         won_once: Tier-2 gating (feature-spec §3.5): relabel and recipes
             unlock at the first win and stay unlocked for the session.
         win_lines: The win celebration's shared lines (§4.9).
+        win_after_view: Open the win popup when the rebinding view is
+            dismissed (the winning action opened it).
         won_via_apply: The win came from replaying a recipe.
         saved_current: The current hand-won solution was saved.
         pending_new_game: A New Game held behind the "Save solution?" question.
@@ -847,6 +856,8 @@ class HanoiGL:
         goal_peg_value: The 0-indexed goal peg the next New Game uses (peg 3
             by default; never the start peg).
         view: The open rebinding view or recipe list, or None.
+        compare_names: The two recipes the open Compare section sets side by
+            side (feature-spec §4.12), or None when it is closed.
         review_count: History review (§4.11): how many moves the board shows,
             or None for the live game.
         pending: A move or apply waiting on "Continue from here?".
@@ -881,12 +892,14 @@ class HanoiGL:
     refused_status: str = ""
     won_once: bool = False
     win_lines: list[str] = dataclasses.field(default_factory=list)
+    win_after_view: bool = False
     won_via_apply: bool = False
     saved_current: bool = False
     pending_new_game: int | None = None
     start_peg_value: int = 0
     goal_peg_value: int = 2
     view: RebindingView | None = None
+    compare_names: list[str] | None = None
     review_count: int | None = None
     pending: PendingAction | None = None
     illegal_message: str = ""
@@ -934,7 +947,6 @@ class HanoiGL:
         """New Game: if a hand-won solution was not saved, ask first."""
         if (
             self.session.is_won()
-            and self.session.can_save_recipe()
             and not self.won_via_apply
             and not self.saved_current
         ):
@@ -958,6 +970,7 @@ class HanoiGL:
         self.status = ""
         self.view = None
         self.win_lines = []
+        self.win_after_view = False
         self.won_via_apply = False
         self.saved_current = False
         self.pending_new_game = None
@@ -1003,7 +1016,7 @@ class HanoiGL:
                 moves=[(from_label, to_label)],
                 labelling=self.session.labelling,
             )
-        self._check_win()
+        self._check_win(opened_view=relabelled)
 
     def relabel(self, labels: tuple[int, int, int]) -> None:
         """Relabel the pegs so physical pegs 1, 2, 3 show `labels`."""
@@ -1057,11 +1070,18 @@ class HanoiGL:
             )
         if self.session.is_won():
             self.won_via_apply = True
-        self._check_win()
+        self._check_win(opened_view=relabelled)
 
-    def _check_win(self) -> None:
+    def _check_win(self, opened_view: bool) -> None:
         """On a win: unlock Tier 2, put the result in the status line, and
-        on the first win of the session show the recipe teaching (§4.9)."""
+        open the win popup on every win, with the recipe teaching on the first
+        win of the session (§4.9). When the winning move/apply opened the
+        rebinding view (`opened_view`), the popup waits until that view is
+        dismissed, so the two never compete.
+
+        Args:
+            opened_view: The winning action just opened the rebinding view.
+        """
         if not self.session.is_won():
             return
         first_win: bool = not self.won_once
@@ -1073,12 +1093,13 @@ class HanoiGL:
                 self.session.current_moves,
                 self.session.min_moves(),
                 first_win=first_win,
-                recipe_allowed=self.session.can_save_recipe(),
             )
         ]
         if self.win_lines:
             self.status = self.win_lines[0]
-        if first_win:
+        if opened_view:
+            self.win_after_view = True
+        else:
             self.popups_to_open.append("You solved it!")
 
     def review_move(self, count: int) -> None:
@@ -1663,13 +1684,16 @@ class HanoiGL:
         if imgui.begin_menu("Recipe"):
             if imgui.menu_item_simple(
                 "Save current solution",
-                enabled=self.session.is_won()
-                and self.session.can_save_recipe(),
+                enabled=self.session.is_won(),
             ):
-                self.recipe_name = default_recipe_name(self.session.num_disks)
+                self.recipe_name = self.session.default_recipe_name()
                 self.popups_to_open.append("Save recipe")
-            imgui.separator()
             names: list[str] = self.registry.names()
+            if imgui.menu_item_simple(
+                "Compare recipes...", enabled=len(names) >= 2
+            ):
+                self.compare_names = names[:2]
+            imgui.separator()
             if not names:
                 imgui.menu_item_simple("(no saved recipes yet)", enabled=False)
             name: str
@@ -1678,6 +1702,7 @@ class HanoiGL:
                 assert recipe is not None  # listed by the registry itself
                 if imgui.begin_menu(
                     f"{name}  ({recipe.disk_count} discs,"
+                    f" peg {recipe.start_peg} to peg {recipe.goal_peg},"
                     f" {len(recipe.default_moves)} moves)"
                 ):
                     if imgui.menu_item_simple("View"):
@@ -1780,7 +1805,63 @@ class HanoiGL:
         if self.view is not None:
             imgui.separator()
             self._rebinding_view(self.view)
+        if self.compare_names is not None:
+            imgui.separator()
+            self._compare_view(self.compare_names)
         imgui.end()
+
+    def _compare_view(self, names: list[str]) -> None:
+        """Compare (feature-spec §4.12): two recipe combos over the
+        comparison, each peg number drawn in its colour so a peg of the first
+        recipe and its image in the second share a colour.
+
+        Args:
+            names: The two chosen recipe names; a combo choice replaces one.
+        """
+        imgui.text("Compare recipes")
+        saved: list[str] = self.registry.names()
+        side: int
+        for side in (0, 1):
+            imgui.set_next_item_width(160)
+            if imgui.begin_combo(f"##compare{side}", names[side]):
+                name: str
+                for name in saved:
+                    if imgui.selectable(name, name == names[side])[0]:
+                        names[side] = name
+                imgui.end_combo()
+            if side == 0:
+                imgui.same_line()
+                imgui.text("with")
+                imgui.same_line()
+        first: Recipe | None = self.registry.get(names[0])
+        second: Recipe | None = self.registry.get(names[1])
+        if first is not None and second is not None:
+            try:
+                comparison: Comparison = compare(first, second)
+            except ValueError as error:
+                imgui.text_wrapped(str(error))
+            else:
+                imgui.begin_child(
+                    "compare", imgui.ImVec2(0, 200), imgui.ChildFlags_.borders
+                )
+                line: list[tuple[str, int]]
+                for line in comparison_segments(comparison):
+                    index: int
+                    piece: str
+                    colour_label: int
+                    for index, (piece, colour_label) in enumerate(line):
+                        if index > 0:
+                            imgui.same_line(0, 0)
+                        if colour_label == 0:
+                            imgui.text(ascii_text(piece))
+                        else:
+                            red, green, blue = LABEL_COLOURS[colour_label - 1]
+                            imgui.text_colored(
+                                imgui.ImVec4(red, green, blue, 1.0), piece
+                            )
+                imgui.end_child()
+        if imgui.button("Close##compare"):
+            self.compare_names = None
 
     def _rebinding_view(self, view: RebindingView) -> None:
         """The three-panel view as one table (so the columns scroll
@@ -1841,10 +1922,13 @@ class HanoiGL:
             imgui.end_table()
         if imgui.button("Dismiss"):
             self.view = None
+            if self.win_after_view:  # a win popup that waited for the view
+                self.win_after_view = False
+                self.popups_to_open.append("You solved it!")
 
     def _popups(self) -> None:
         """Open the popups requested since the last frame, then draw each
-        modal: illegal move, save recipe, first win, save before discard,
+        modal: illegal move, save recipe, the win popup, save before discard,
         How to Play, and continue-from-here."""
         name: str
         for name in self.popups_to_open:
@@ -1900,7 +1984,7 @@ class HanoiGL:
             imgui.same_line()
             discard: bool = imgui.button("Don't save")
             if save:
-                self.save_recipe(default_recipe_name(self.session.num_disks))
+                self.save_recipe(self.session.default_recipe_name())
             if (save or discard) and self.pending_new_game is not None:
                 self.new_game(self.pending_new_game)
             if save or discard:

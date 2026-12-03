@@ -115,7 +115,7 @@ abstract class GoldenTranscriptContract {
 
     private fun recipeLine(recipe: Recipe): String {
         val moves: String = recipe.moves.joinToString(",") { move: Move -> "${move.from}>${move.to}" }
-        return "${recipe.name} discs=${recipe.discCount} moves=$moves"
+        return "${recipe.name} discs=${recipe.discCount} pegs=${recipe.startPeg}>${recipe.goalPeg} moves=$moves"
     }
 
     /**
@@ -147,14 +147,7 @@ abstract class GoldenTranscriptContract {
         val engine: HanoiEngine = engines.single()
         return when (verb) {
             "!save" -> {
-                // A refused save (outside peg 1 to peg 3) says why and saves nothing.
-                val message: String =
-                    try {
-                        engine.saveRecipe(argument).message
-                    } catch (refused: IllegalStateException) {
-                        refused.message.orEmpty()
-                    }
-                listOf(message, "[recipes]") + engine.recipes.map(::recipeLine)
+                listOf(engine.saveRecipe(argument).message, "[recipes]") + engine.recipes.map(::recipeLine)
             }
             "!truncate" -> {
                 engine.truncateTo(argument.toInt())
@@ -245,6 +238,7 @@ abstract class GoldenTranscriptContract {
             listOf(
                 "apply-stops",
                 "captured-under-a-relabelling",
+                "compare-recipes",
                 "history-review-and-truncate",
                 "illegal-moves",
                 "recipe-record-and-apply",

@@ -454,16 +454,17 @@ wrong move came from the copy or from the swap.
 
 \textbf{The same steps in the computer game.} The hanoi program does exactly
 what a sheet does. In the text game (\texttt{hanoi-cli}), after winning 3
-discs and saving it as \texttt{solve-3}, start a 4-disc game and type:
+discs and saving it as \texttt{solve-3-1to3} (the name it offers), start a
+4-disc game and type:
 \begin{center}
 \begin{tabular}{ll}
   \texttt{relabel 1 3 2} & Step A's key (swap 2 and 3)\\
-  \texttt{apply solve-3} & Step A: copy and swap all 7 moves\\
+  \texttt{apply solve-3-1to3} & Step A: copy and swap all 7 moves\\
   \texttt{relabel 1 2 3} & back to the normal peg numbers\\
   \texttt{1 -> 3}        & Step B\\
   \texttt{relabel 2 1 3} & Step C's key (swap 1 and 2)\\
-  \texttt{apply solve-3} & Step C\\
-  \texttt{save solve-4}  & keep the answer for Sheet 5
+  \texttt{apply solve-3-1to3} & Step C\\
+  \texttt{save solve-4-1to3}  & keep the answer for Sheet 5
 \end{tabular}
 \end{center}
 When you \texttt{apply} a recipe after a \texttt{relabel}, the game prints a

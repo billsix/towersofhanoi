@@ -20,7 +20,10 @@ use hanoigame::presenter::{
     change_labels_on_pegs, default_recipe_name, format_goal, format_move_tally,
     format_win_celebration, Labelling,
 };
-use hanoigame::recipe::{rebinding, rebound_moves, replay_default_moves, RecipeRegistry, Recorder};
+use hanoigame::recipe::{
+    compare, comparison_segments, rebinding, rebound_moves, replay_default_moves, Comparison,
+    RecipeRegistry, Recorder,
+};
 
 const MAX_DISKS: u32 = 10;
 const DEFAULT_DISKS: u32 = 3;
@@ -71,6 +74,25 @@ fn darken((r, g, b): (u8, u8, u8), amount: f32) -> egui::Color32 {
     )
 }
 
+/// Draw a comparison's lines in monospace, each peg number in the colour of
+/// its colour label (feature-spec §4.12).
+fn show_comparison(ui: &mut egui::Ui, comparison: &Comparison) {
+    egui::ScrollArea::both().max_height(320.0).show(ui, |ui| {
+        for line in comparison_segments(comparison) {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 0.0;
+                for (text, colour_label) in &line {
+                    let piece: egui::RichText = egui::RichText::new(text.as_str()).monospace();
+                    ui.label(match *colour_label {
+                        0 => piece,
+                        label => piece.color(colour(label_rgb(label as usize - 1))).strong(),
+                    });
+                }
+            });
+        }
+    });
+}
+
 /// Width of a disc of `size` in an `n`-disc game, up to `max_w`.
 fn disc_width(size: u32, n: u32, max_w: f32) -> f32 {
     if n <= 1 {
@@ -95,6 +117,9 @@ struct HanoiApp {
     /// The win-celebration lines to show in a modal window (None = no dialog);
     /// set by `check_win`, cleared when the player dismisses or saves.
     win_dialog: Option<Vec<String>>,
+    /// Win-celebration lines held while the rebinding detail the winning action
+    /// opened is still on screen; moved to `win_dialog` when it is cleared.
+    win_after_view: Option<Vec<String>>,
     /// Save-on-discard (feature-spec §4.9; the win-celebration UX doc): whether
     /// the current won solution was reached by replaying a recipe and whether it
     /// was already saved (both reset per game), and a pending New Game (disc
@@ -109,6 +134,9 @@ struct HanoiApp {
     /// peg 3 by default; chosen in the New Game window, feature-spec §4.1).
     start_peg: usize,
     goal_peg: usize,
+    /// The two recipes the Compare window sets side by side (feature-spec
+    /// §4.12), or None when it is closed.
+    compare_names: Option<[String; 2]>,
     /// Whether the How-to-Play window is open, and whether it has auto-opened once.
     open_help: bool,
     help_shown: bool,
@@ -161,12 +189,14 @@ impl HanoiApp {
             refused_status: String::new(),
             won_once: false,
             win_dialog: None,
+            win_after_view: None,
             won_via_apply: false,
             saved_current: false,
             pending_new_game: None,
             open_disc_picker: false,
             start_peg: 0,
             goal_peg: 2,
+            compare_names: None,
             open_help: false,
             help_shown: false,
             detail_title: String::new(),
@@ -224,6 +254,7 @@ impl HanoiApp {
         self.review = None;
         self.pending_continue = None;
         self.win_dialog = None;
+        self.win_after_view = None;
         self.won_via_apply = false;
         self.saved_current = false;
         self.pending_new_game = None;
@@ -233,17 +264,21 @@ impl HanoiApp {
     /// not yet saved, defer to the save-before-discard confirm window
     /// (`pending_new_game`); otherwise start the new game immediately.
     fn request_new_game(&mut self, n: u32) {
-        if self.is_won() && self.can_save_recipe() && !self.won_via_apply && !self.saved_current {
+        if self.is_won() && !self.won_via_apply && !self.saved_current {
             self.pending_new_game = Some(n);
         } else {
             self.new_game(n);
         }
     }
 
-    /// Whether this game's solution may be saved: only a game from peg 1 to
-    /// peg 3 (feature-spec §4.1).
-    fn can_save_recipe(&self) -> bool {
-        (self.game.start_peg, self.game.goal_peg) == (0, 2)
+    /// The default name for saving this game's solution (feature-spec §4.5):
+    /// `solve-<N>-<start>to<goal>`, the pegs 1-indexed.
+    fn default_recipe_name(&self) -> String {
+        default_recipe_name(
+            self.game.num_disks as usize,
+            self.game.start_peg as u32 + 1,
+            self.game.goal_peg as u32 + 1,
+        )
     }
 
     fn is_won(&self) -> bool {
@@ -303,6 +338,7 @@ impl HanoiApp {
             from_label,
             to_label,
         });
+        let opened_view: bool = result.lines.is_empty() && relabelled;
         if let Some(line) = result.lines.first() {
             self.status = line.clone();
             self.refused_status = line.clone();
@@ -312,7 +348,7 @@ impl HanoiApp {
                 self.show_rebinding("Rebinding for your move", &[(from_label, to_label)]);
             }
         }
-        self.check_win();
+        self.check_win(opened_view);
     }
 
     fn do_relabel(&mut self, perm: [u32; 3]) {
@@ -326,7 +362,7 @@ impl HanoiApp {
         if !self.is_won() {
             return;
         }
-        let name: String = default_recipe_name(self.game.num_disks as usize);
+        let name: String = self.default_recipe_name();
         let msg: String = self.save(&name);
         self.saved_current = true;
         self.status = msg;
@@ -350,14 +386,15 @@ impl HanoiApp {
         } else if let Some(last) = result.lines.last() {
             self.status = last.clone();
         }
-        self.check_win();
-        if self.is_won() {
-            self.won_via_apply = true;
-        }
+        let opened_view: bool = relabelled && moves.is_some();
         if relabelled {
             if let Some(moves) = moves {
                 self.show_rebinding(&format!("Rebinding for '{name}'"), &moves);
             }
+        }
+        self.check_win(opened_view);
+        if self.is_won() {
+            self.won_via_apply = true;
         }
     }
 
@@ -367,6 +404,9 @@ impl HanoiApp {
         self.detail_title = format!("Recipe '{name}'");
         self.detail = lines;
         self.rebind = None;
+        if let Some(lines) = self.win_after_view.take() {
+            self.win_dialog = Some(lines);
+        }
     }
 
     fn show_rebinding(&mut self, title: &str, moves: &[(u32, u32)]) {
@@ -382,7 +422,11 @@ impl HanoiApp {
         });
     }
 
-    fn check_win(&mut self) {
+    /// On a win, request the win-celebration window -- on EVERY win (the recipe
+    /// teaching in it on the first win only). When the winning action opened the
+    /// rebinding detail (`opened_view`), the window waits until that detail is
+    /// cleared, so the two never compete. No-op when not won.
+    fn check_win(&mut self, opened_view: bool) {
         if !self.is_won() {
             return;
         }
@@ -392,14 +436,13 @@ impl HanoiApp {
             u64::from(self.game.current_moves),
             self.min_moves(),
             first_win,
-            self.can_save_recipe(),
         );
         if let Some(first) = lines.first() {
             self.status = first.clone();
         }
-        // Later wins: status line only (a window would collide with the §4.8
-        // rebinding detail). The teaching modal shows on the first win only.
-        if first_win {
+        if opened_view {
+            self.win_after_view = Some(lines);
+        } else {
             self.win_dialog = Some(lines);
         }
     }
@@ -728,9 +771,7 @@ impl eframe::App for HanoiApp {
                 });
                 ui.add_enabled_ui(self.won_once, |ui| {
                     ui.menu_button("Recipe", |ui| {
-                        let can_save: bool = won
-                            && self.can_save_recipe()
-                            && !self.recorder.default_moves.is_empty();
+                        let can_save: bool = won && !self.recorder.default_moves.is_empty();
                         if ui
                             .add_enabled(can_save, egui::Button::new("Save current solution"))
                             .clicked()
@@ -743,16 +784,25 @@ impl eframe::App for HanoiApp {
                             self.status = "Recording reset.".to_string();
                             ui.close_menu();
                         }
-                        ui.separator();
                         let names: Vec<String> = self.registry.names();
+                        if ui
+                            .add_enabled(names.len() >= 2, egui::Button::new("Compare recipes…"))
+                            .clicked()
+                        {
+                            self.compare_names = Some([names[0].clone(), names[1].clone()]);
+                            ui.close_menu();
+                        }
+                        ui.separator();
                         if names.is_empty() {
                             ui.add_enabled(false, egui::Button::new("(no saved recipes yet)"));
                         } else {
                             for name in names {
                                 let label: String = match self.registry.get(&name) {
                                     Some(r) => format!(
-                                        "{name}  ({} discs, {} moves)",
+                                        "{name}  ({} discs, peg {} to peg {}, {} moves)",
                                         r.disk_count,
+                                        r.start_peg,
+                                        r.goal_peg,
                                         r.default_moves.len()
                                     ),
                                     None => name.clone(),
@@ -835,6 +885,10 @@ impl eframe::App for HanoiApp {
                     .show(ui, |ui| view.show(ui));
                 if ui.button("Clear").clicked() {
                     self.rebind = None;
+                    // A win window that waited for this detail.
+                    if let Some(lines) = self.win_after_view.take() {
+                        self.win_dialog = Some(lines);
+                    }
                 }
             } else if !self.detail.is_empty() {
                 ui.separator();
@@ -903,6 +957,44 @@ impl eframe::App for HanoiApp {
             };
         });
 
+        // Compare (feature-spec §4.12): two recipe choosers over the comparison,
+        // each peg number in its label colour so a peg of the first recipe and
+        // its image in the second share a colour.
+        if let Some(mut names) = self.compare_names.clone() {
+            let mut keep_open: bool = true;
+            let saved: Vec<String> = self.registry.names();
+            egui::Window::new("Compare recipes")
+                .open(&mut keep_open)
+                .collapsible(false)
+                .show(ctx, |ui| {
+                    ui.horizontal(|ui| {
+                        for (side, chosen) in names.iter_mut().enumerate() {
+                            if side == 1 {
+                                ui.label("with");
+                            }
+                            egui::ComboBox::from_id_salt(("compare", side))
+                                .selected_text(chosen.as_str())
+                                .show_ui(ui, |ui| {
+                                    for name in &saved {
+                                        ui.selectable_value(chosen, name.clone(), name);
+                                    }
+                                });
+                        }
+                    });
+                    ui.separator();
+                    match (self.registry.get(&names[0]), self.registry.get(&names[1])) {
+                        (Some(first), Some(second)) => match compare(first, second) {
+                            Ok(comparison) => show_comparison(ui, &comparison),
+                            Err(refusal) => {
+                                ui.label(refusal);
+                            }
+                        },
+                        _ => {}
+                    }
+                });
+            self.compare_names = if keep_open { Some(names) } else { None };
+        }
+
         // Tier-1: the dismissible How-to-Play window (first-run + Help).
         let mut open: bool = self.open_help;
         let mut dismiss: bool = false;
@@ -926,9 +1018,9 @@ impl eframe::App for HanoiApp {
             });
         self.open_help = open && !dismiss;
 
-        // The win celebration (teaching hinge): shown only on the FIRST win
-        // (teaching), so it never collides with the rebinding detail; later wins
-        // are a status line. Save is offered at the New Game boundary below.
+        // The win celebration (teaching hinge), on every win: after the rebinding
+        // detail is cleared when the winning action opened it. Save is offered
+        // at the New Game boundary below.
         if let Some(lines) = self.win_dialog.clone() {
             let mut keep_open: bool = true;
             let mut dismiss: bool = false;

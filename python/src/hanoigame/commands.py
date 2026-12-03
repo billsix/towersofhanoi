@@ -64,6 +64,17 @@ class ShowCmd:
 
 
 @dataclass(frozen=True)
+class CompareCmd:
+    """Set two saved recipes side by side under the peg renaming.
+
+    The engine splits `names` into the two recipe names, since a name may hold
+    spaces.
+    """
+
+    names: str
+
+
+@dataclass(frozen=True)
 class ListCmd:
     """List all saved recipes."""
 
@@ -101,6 +112,7 @@ Command = (
     | SaveCmd
     | ApplyCmd
     | ShowCmd
+    | CompareCmd
     | ListCmd
     | HistoryCmd
     | HelpCmd
@@ -119,6 +131,7 @@ COMMAND_VERBS: tuple[str, ...] = (
     "save",
     "apply",
     "show",
+    "compare",
     "list",
     "history",
     "help",
@@ -134,6 +147,7 @@ Commands:
   save <name>      save the just-won solution as a recipe
   apply <name>     replay a saved recipe under the current labelling
   show <name>      print the moves in a saved recipe
+  compare <a> <b>  set two saved recipes side by side, with the peg renaming
   list             list saved recipes
   history          show the running move list this game (also: 'moves')
   help             show this help
@@ -145,7 +159,8 @@ def completions(buffer: str, text: str, names: Iterable[str]) -> list[str]:
 
     Shared by every front-end's completer (the readline CLI and the curses
     TUI) so they can't drift: command verbs while still on the first token,
-    saved-recipe `names` after ``apply ``/``show `` (the load side).
+    saved-recipe `names` after ``apply ``/``show ``/``compare `` (the load
+    side).
     Deliberately nothing after other verbs — notably ``save ``, so completion
     never suggests overwriting an existing recipe. Pure: no I/O, no readline.
 
@@ -170,7 +185,7 @@ def completions(buffer: str, text: str, names: Iterable[str]) -> list[str]:
         []
     """
     stripped: str = buffer.lstrip()
-    if stripped.startswith(("apply ", "show ")):
+    if stripped.startswith(("apply ", "show ", "compare ")):
         return [name for name in names if name.startswith(text)]
     if " " in stripped:
         return []
@@ -200,6 +215,13 @@ def parse(line: str) -> Command:
         >>> isinstance(parse("apply"), ParseError)
         True
         >>> isinstance(parse("show"), ParseError)
+        True
+
+        ``compare`` keeps every word after it; the engine splits the names:
+
+        >>> parse("compare solve-3-1to3 my solve")
+        CompareCmd(names='solve-3-1to3 my solve')
+        >>> isinstance(parse("compare solve-3-1to3"), ParseError)
         True
     """
 
@@ -299,6 +321,14 @@ def parse(line: str) -> Command:
                 "show needs a recipe name, e.g. 'show my-3-disc-solve'"
             )
         return ShowCmd(" ".join(parts[1:]))
+
+    if head == "compare":
+        if len(parts) < 3:
+            return ParseError(
+                "compare needs two recipe names, e.g. "
+                "'compare solve-3-1to3 solve-3-2to1'"
+            )
+        return CompareCmd(" ".join(parts[1:]))
 
     return ParseError(
         f"unrecognised command: {s!r}. Type 'help' for the command list."

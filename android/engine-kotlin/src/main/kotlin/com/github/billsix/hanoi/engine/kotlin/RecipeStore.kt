@@ -39,8 +39,12 @@ internal class Recorder {
         recorded.subList(count.coerceIn(0, recorded.size), recorded.size).clear()
     }
 
-    /** The moves recorded so far as a recipe named [name] for [discCount] discs. */
-    fun toRecipe(name: String, discCount: Int): Recipe = Recipe(name, discCount, defaultMoves)
+    /**
+     * The moves recorded so far as a recipe named [name] for [discCount] discs, from peg
+     * [startPeg] to peg [goalPeg] (both 1 to 3).
+     */
+    fun toRecipe(name: String, discCount: Int, startPeg: Int = 1, goalPeg: Int = 3): Recipe =
+        Recipe(name, discCount, defaultMoves, startPeg, goalPeg)
 }
 
 /**

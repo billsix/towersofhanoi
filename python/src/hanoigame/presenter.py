@@ -469,15 +469,8 @@ HOWTO_TEXT: str = (
     "Relabelling and saved recipes unlock after your first win.\n"
     "\n"
     "New Game also lets you start the stack on any peg and choose any other\n"
-    "peg as the goal; peg 1 to peg 3 is the default, and the only game whose\n"
-    "solution can be saved as a recipe."
-)
-
-# Shown instead of a save offer when a game is not from peg 1 to peg 3, and
-# returned by `GameSession.save_recipe` in such a game (feature-spec §4.1).
-RECIPES_ONLY_ONE_TO_THREE: str = (
-    "Recipes are saved only from a game from peg 1 to peg 3; start a new "
-    "game with the default pegs to save a solution."
+    "peg as the goal; peg 1 to peg 3 is the default. A solution from any\n"
+    "pegs can be saved as a recipe."
 )
 
 
@@ -581,7 +574,7 @@ def start_goal_error(start_label: int, goal_label: int) -> str | None:
 # --- Win celebration / recipe discovery ------------------------------------
 
 
-def default_recipe_name(num_disks: int) -> str:
+def default_recipe_name(num_disks: int, start_peg: int, goal_peg: int) -> str:
     """The default name offered when saving a just-won solution.
 
     Every front-end prefills its save affordance with this (feature-spec §4.5),
@@ -589,15 +582,19 @@ def default_recipe_name(num_disks: int) -> str:
 
     Args:
         num_disks: The disk count of the solved game.
+        start_peg: The 1-indexed peg the game started on.
+        goal_peg: The 1-indexed peg the game was won on.
 
     Returns:
-        The canonical default name ``solve-<N>``.
+        The canonical default name ``solve-<N>-<start>to<goal>``.
 
     Examples:
-        >>> default_recipe_name(3)
-        'solve-3'
+        >>> default_recipe_name(3, 1, 3)
+        'solve-3-1to3'
+        >>> default_recipe_name(2, 2, 1)
+        'solve-2-2to1'
     """
-    return f"solve-{num_disks}"
+    return f"solve-{num_disks}-{start_peg}to{goal_peg}"
 
 
 def format_win_celebration(
@@ -605,7 +602,6 @@ def format_win_celebration(
     moves: int,
     min_moves: int,
     first_win: bool,
-    recipe_allowed: bool = True,
 ) -> list[str]:
     """The win celebration + recipe-discovery message shown on winning.
 
@@ -625,9 +621,6 @@ def format_win_celebration(
         first_win: True on the player's first win of the session (adds the
             one-time recipe teaching); on a later win only the congratulation +
             result are returned (the save offer stays, presented by the UI).
-        recipe_allowed: False for a game that is not from peg 1 to peg 3: the
-            recipe teaching is replaced by `RECIPES_ONLY_ONE_TO_THREE`, and
-            the UI offers no save.
 
     Returns:
         The message as display lines.
@@ -660,9 +653,7 @@ def format_win_celebration(
             f"That is {extra} more than the optimal {min_moves} "
             f"for {num_disks} discs."
         )
-    if not recipe_allowed:
-        lines.append(RECIPES_ONLY_ONE_TO_THREE)
-    elif first_win:
+    if first_win:
         lines.append(
             "You can save this solution as a recipe and replay it on a "
             "new game —"

@@ -9,7 +9,7 @@
 # make image USE_X_WINDOWS=0. (MINIMAL_IMAGE is image CONTENT, independent of
 # NESTED_PODMAN run capability -- the sandbox does not set it, so a nested build is full.)
 USE_X_WINDOWS ?= $(if $(filter 1,$(MINIMAL_IMAGE)),0,1)
-# USE_EMACS installs emacs + the vendored Python dev set (lsp-pyright over pyright).
+# USE_EMACS installs emacs + the vendored Python dev set (lsp-pyright over basedpyright).
 # On by default; MINIMAL_IMAGE=1 drops it. To refresh the vendored elpa packages:
 # make update-emacs-packages.
 USE_EMACS ?= $(if $(filter 1,$(MINIMAL_IMAGE)),0,1)

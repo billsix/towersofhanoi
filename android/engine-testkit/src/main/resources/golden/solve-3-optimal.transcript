@@ -220,6 +220,7 @@
 =|  save <name>      save the just-won solution as a recipe|
 =|  apply <name>     replay a saved recipe under the current labelling|
 =|  show <name>      print the moves in a saved recipe|
+=|  compare <a> <b>  set two saved recipes side by side, with the peg renaming|
 =|  list             list saved recipes|
 =|  history          show the running move list this game (also: 'moves')|
 =|  help             show this help|
@@ -255,6 +256,7 @@
 =|  save <name>      save the just-won solution as a recipe|
 =|  apply <name>     replay a saved recipe under the current labelling|
 =|  show <name>      print the moves in a saved recipe|
+=|  compare <a> <b>  set two saved recipes side by side, with the peg renaming|
 =|  list             list saved recipes|
 =|  history          show the running move list this game (also: 'moves')|
 =|  help             show this help|
