@@ -24,6 +24,14 @@ on:
   pull_request:
 
 jobs:
+  # --- Markdown (the whole repo): mdformat at 88 columns, in the root book image. ---
+  markdown-check-format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: make check-format-markdown
+        run: make check-format-markdown MINIMAL_IMAGE=1
+
   # --- Python (python/): the canonical implementation + behaviour oracle. ------
   python-check-format:
     runs-on: ubuntu-latest

@@ -34,6 +34,12 @@ RUN  --mount=type=bind,source=python/requirements.txt,target=/requirements.txt \
      pip install -r /requirements-nowx.txt && \
      rm /requirements-nowx.txt
 
+# mdformat, the Markdown formatter (`make format-markdown`, entrypoint/format-markdown.sh), in its
+# own pinned venv: github.com/billsix/runClaudeInContainer tasks/reference/soft-line-length.md.
+RUN --mount=type=bind,source=entrypoint/install-mdformat.sh,target=/usr/local/bin/install-mdformat.sh \
+    --mount=type=bind,source=entrypoint/mdformat-requirements.txt,target=/usr/local/bin/mdformat-requirements.txt \
+    /usr/local/bin/install-mdformat.sh
+
 COPY entrypoint/.bashrc /root/
 COPY entrypoint/entrypoint.sh /entrypoint.sh
 COPY entrypoint/format.sh /format.sh

@@ -19,8 +19,8 @@ but `podman` (or `docker`) and `make` is needed on the host.
 
 `<flavour>` is `kotlinEngine` or `rustEngine`.
 
-> Without the Rust engine: `make image MINIMAL_IMAGE=1` builds an image of about 2 GB with
-> no NDK and no Rust, and `make build MINIMAL_IMAGE=1` (likewise `test`, `lint`,
+> Without the Rust engine: `make image MINIMAL_IMAGE=1` builds an image of about 2 GB
+> with no NDK and no Rust, and `make build MINIMAL_IMAGE=1` (likewise `test`, `lint`,
 > `build-no-network`) then works on the Kotlin engine alone.
 
 ## Putting the app on a device
@@ -29,6 +29,7 @@ Over Wi-Fi, with Android's wireless debugging; no cable and no Google Play.
 
 1. On the device: Settings > Developer options > Wireless debugging > on. (Developer
    options appear after tapping "Build number" seven times under "About".)
+
 2. Pair once per machine. Tap "Pair device with pairing code"; it shows an address and a
    six-digit code:
 
@@ -37,7 +38,8 @@ Over Wi-Fi, with Android's wireless debugging; no cable and no Google Play.
    ```
 
 3. Install and start the app. `DEVICE` is the address on the main Wireless debugging
-   screen (its port differs from the pairing port and changes when debugging is toggled):
+   screen (its port differs from the pairing port and changes when debugging is
+   toggled):
 
    ```sh
    [HOST] make local-deploy DEVICE=192.168.1.23:37115               # the Kotlin engine
@@ -46,15 +48,15 @@ Over Wi-Fi, with Android's wireless debugging; no cable and no Google Play.
 
    The two flavours have different application ids, so both stay installed side by side.
 
-> The pairing keys are kept in `.android-adb/` (ignored by git), so step 2 is not repeated
-> until that directory is removed.
+> The pairing keys are kept in `.android-adb/` (ignored by git), so step 2 is not
+> repeated until that directory is removed.
 
 ## A release build
 
 A release APK is minified and signed with **your** key, for handing to other people as a
-direct download. The key is permanent: an app installed from it can only be updated by an
-APK signed with the same key, so keep the keystore and its passwords backed up and out of
-this repository.
+direct download. The key is permanent: an app installed from it can only be updated by
+an APK signed with the same key, so keep the keystore and its passwords backed up and
+out of this repository.
 
 1. Create the keystore once, somewhere outside the repository (it asks for a password):
 
@@ -74,10 +76,12 @@ this repository.
 
    The APK is `app/build/outputs/apk/kotlinEngine/release/app-kotlinEngine-release.apk`;
    the target ends by printing `apksigner verify`'s result for it. Add `ENGINE=rust` for
-   the Rust flavour (`app/build/outputs/apk/rustEngine/release/app-rustEngine-release.apk`).
+   the Rust flavour
+   (`app/build/outputs/apk/rustEngine/release/app-rustEngine-release.apk`).
 
 > A release APK cannot be installed over the debug one (the debug build's id ends in
-> `.debug`, so the two sit side by side), nor over a release signed with a different key.
+> `.debug`, so the two sit side by side), nor over a release signed with a different
+> key.
 
 Why the build is offline, how the image is put together, and the pins: `CLAUDE.md` here.
 The two engines compared: `tasks/reference/android-kotlin-engine-vs-rust-uniffi.md`.
