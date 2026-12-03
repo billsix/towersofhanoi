@@ -1,0 +1,5 @@
+# Third-party code (doctest, github.com/doctest/doctest; re-vendored by tools/update-doctest.sh): never reformat it, so it stays diffable
+# against upstream. clang-format reads the nearest .clang-format, so this
+# also covers an editor or a by-hand run.
+DisableFormat: true
+SortIncludes: Never

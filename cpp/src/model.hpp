@@ -34,7 +34,7 @@ struct Move {
 // A Towers of Hanoi game: three pegs holding stacks of disk sizes (larger
 // number = larger disk; the top of a peg is the vector's last element).
 class Game {
-public:
+ public:
   // Start with all disks on peg 0, largest at the bottom, smallest on top; the
   // game is won on peg 2.
   explicit Game(int num_disks) : Game{num_disks, 0, 2} {}
@@ -43,8 +43,9 @@ public:
   // 0-indexed), or nullopt unless both are 0, 1 or 2 and they differ. The pegs
   // keep their places: a tower starting on peg 1 stands in the centre
   // (feature-spec §4.1).
-  [[nodiscard]] static std::optional<Game>
-  with_pegs(int num_disks, int start_peg, int goal_peg) {
+  [[nodiscard]] static std::optional<Game> with_pegs(int num_disks,
+                                                     int start_peg,
+                                                     int goal_peg) {
     const bool in_range =
         start_peg >= 0 && start_peg <= 2 && goal_peg >= 0 && goal_peg <= 2;
     if (!in_range || start_peg == goal_peg) {
@@ -63,7 +64,7 @@ public:
     std::vector<Move> options;
     static constexpr std::array<Move, 6> kPegPairs{
         {{0, 1}, {0, 2}, {1, 0}, {1, 2}, {2, 0}, {2, 1}}};
-    for (const Move &m : kPegPairs) {
+    for (const Move& m : kPegPairs) {
       if (is_valid_move(m.from_peg, m.to_peg)) {
         options.push_back(m);
       }
@@ -73,14 +74,14 @@ public:
 
   // Pop the source peg's top disk onto the destination peg and count the move.
   // Precondition: `m` is one of `move_options()`.
-  void apply(const Move &m) {
+  void apply(const Move& m) {
     const int disk = towers_[m.from_peg].back();
     towers_[m.from_peg].pop_back();
     towers_[m.to_peg].push_back(disk);
     ++current_moves_;
   }
 
-  [[nodiscard]] const std::array<std::vector<int>, 3> &towers() const {
+  [[nodiscard]] const std::array<std::vector<int>, 3>& towers() const {
     return towers_;
   }
   [[nodiscard]] int num_disks() const { return num_disks_; }
@@ -89,7 +90,7 @@ public:
   [[nodiscard]] int start_peg() const { return start_peg_; }
   [[nodiscard]] int goal_peg() const { return goal_peg_; }
 
-private:
+ private:
   // Precondition: the pegs are a valid pair (checked by with_pegs).
   Game(int num_disks, int start_peg, int goal_peg)
       : num_disks_{num_disks}, start_peg_{start_peg}, goal_peg_{goal_peg} {
@@ -100,12 +101,12 @@ private:
 
   // Whether the top of `from_peg` may legally move to `to_peg`.
   [[nodiscard]] bool is_valid_move(int from_peg, int to_peg) const {
-    if (towers_[from_peg].empty()) { // source empty
+    if (towers_[from_peg].empty()) {  // source empty
       return false;
     }
     if (!towers_[to_peg].empty() &&
         towers_[from_peg].back() >
-            towers_[to_peg].back()) { // larger on smaller
+            towers_[to_peg].back()) {  // larger on smaller
       return false;
     }
     return true;
@@ -127,13 +128,13 @@ TEST_CASE("a fresh game stacks every disk on peg 0, largest at the bottom") {
   CHECK(game.towers()[2].empty());
   CHECK(game.num_disks() == 3);
   CHECK(game.current_moves() == 0);
-  CHECK_FALSE(game.check_win_condition()); // nothing on peg 2 yet
+  CHECK_FALSE(game.check_win_condition());  // nothing on peg 2 yet
 }
 
 TEST_CASE("check_win_condition is true once every disk reaches peg 2") {
   Game game{1};
   CHECK_FALSE(game.check_win_condition());
-  game.apply(Move{0, 2}); // the only disk to the goal peg
+  game.apply(Move{0, 2});  // the only disk to the goal peg
   CHECK(game.check_win_condition());
 }
 
@@ -142,17 +143,17 @@ TEST_CASE("with_pegs stacks on the start peg and wins on the goal peg") {
   REQUIRE(centre.has_value());
   CHECK(centre->towers()[1] == std::vector<int>{2, 1});
   CHECK(centre->towers()[0].empty());
-  CHECK_FALSE(Game::with_pegs(2, 1, 1).has_value()); // start == goal
-  CHECK_FALSE(Game::with_pegs(2, 3, 1).has_value()); // no peg 3 (0-indexed)
+  CHECK_FALSE(Game::with_pegs(2, 1, 1).has_value());  // start == goal
+  CHECK_FALSE(Game::with_pegs(2, 3, 1).has_value());  // no peg 3 (0-indexed)
   Game one = *Game::with_pegs(1, 1, 0);
   one.apply(Move{1, 2});
-  CHECK_FALSE(one.check_win_condition()); // peg 2 is not this game's goal
+  CHECK_FALSE(one.check_win_condition());  // peg 2 is not this game's goal
 }
 
 TEST_CASE("move_options yields the legal moves in canonical peg-pair order") {
   const Game game{3};
   const std::vector<Move> options = game.move_options();
-  REQUIRE(options.size() == 2); // off peg 0 only: to peg 1 or peg 2
+  REQUIRE(options.size() == 2);  // off peg 0 only: to peg 1 or peg 2
   CHECK(options[0].from_peg == 0);
   CHECK(options[0].to_peg == 1);
   CHECK(options[1].from_peg == 0);
@@ -162,22 +163,22 @@ TEST_CASE("move_options yields the legal moves in canonical peg-pair order") {
 TEST_CASE("applying moves walks the state and the legal-move set in step") {
   Game game{3};
 
-  game.apply(game.move_options()[0]); // (0,1): smallest disk to peg 1
+  game.apply(game.move_options()[0]);  // (0,1): smallest disk to peg 1
   CHECK(game.towers()[0] == std::vector<int>{3, 2});
   CHECK(game.towers()[1] == std::vector<int>{1});
-  CHECK(game.move_options().size() == 3); // (0,2),(1,0),(1,2)
+  CHECK(game.move_options().size() == 3);  // (0,2),(1,0),(1,2)
 
-  game.apply(game.move_options()[2]); // (1,2): disk 1 to peg 2
+  game.apply(game.move_options()[2]);  // (1,2): disk 1 to peg 2
   CHECK(game.towers()[2] == std::vector<int>{1});
-  CHECK(game.move_options().size() == 3); // (0,1),(2,0),(2,1)
+  CHECK(game.move_options().size() == 3);  // (0,1),(2,0),(2,1)
 
-  game.apply(game.move_options()[0]); // (0,1): disk 2 to peg 1
+  game.apply(game.move_options()[0]);  // (0,1): disk 2 to peg 1
   CHECK(game.towers()[0] == std::vector<int>{3});
   CHECK(game.towers()[1] == std::vector<int>{2});
 
-  game.apply(game.move_options()[2]); // (2,1): disk 1 onto disk 2
+  game.apply(game.move_options()[2]);  // (2,1): disk 1 onto disk 2
   CHECK(game.towers()[1] == std::vector<int>{2, 1});
   CHECK(game.current_moves() == 4);
 }
 
-} // namespace hanoi
+}  // namespace hanoi
