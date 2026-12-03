@@ -402,6 +402,39 @@ mod tests {
     }
 
     #[test]
+    fn compare_shows_the_renaming_and_matching_moves() {
+        // Two optimal 2-disc solves from different pegs match move for move
+        // under the renaming from their start and goal pegs (feature-spec §4.12).
+        let out: String = drive(&script(&[
+            "2",
+            "1 2",
+            "1 3",
+            "2 3",
+            "",
+            "y",
+            "2 2 1",
+            "2 3",
+            "2 1",
+            "3 1",
+            "",
+            "y",
+            "2",
+            "compare solve-2-1to3 solve-2-2to1",
+            "compare solve-2-1to3",
+            "compare solve-2-1to3 ghost",
+            "quit",
+        ]));
+        assert!(out.contains(
+            "Comparing 'solve-2-1to3' (peg 1 to peg 3) with 'solve-2-2to1' (peg 2 to peg 1), 2 discs:"
+        ));
+        assert!(out.contains("  Renaming: peg 1 -> peg 2, peg 2 -> peg 3, peg 3 -> peg 1"));
+        assert!(out.contains("  1: 1 -> 2      1: 2 -> 3   1: 2 -> 3"));
+        assert!(out.contains("  Every move matches under the renaming."));
+        assert!(out.contains("compare needs two recipe names"));
+        assert!(out.contains("No two saved recipes are named in 'solve-2-1to3 ghost'."));
+    }
+
+    #[test]
     fn disc_prompt_takes_a_start_and_goal_peg() {
         // One disc from peg 2 (the centre) to peg 1: the tower stands on peg 2,
         // one move wins, and Enter saves it under a name that carries both pegs.

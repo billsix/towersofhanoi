@@ -313,14 +313,49 @@ Each feature lists *what it does*, what the UI must let the user **see**/**do**,
   (`tasks/archive/2026/10/26/wxpython-running-move-tally.md`). Fan-out to every other UI
   was done in `tasks/archive/2026/11/01/fan-out-move-tally.md`.
 
+### 4.12 Compare two recipes (added 2026-12-03)
+
+- **Does:** sets two saved recipes of the **same disc count** side by side and works out
+  the **peg renaming** that turns the first into the second: the first recipe's start
+  peg becomes the second's start peg, goal becomes goal, and the third peg the third peg
+  (`recipe.peg_renaming`). It follows from the start and goal pegs alone. Then each move
+  of the first recipe is renamed and set beside the second recipe's move of the same
+  step; a step whose moves differ is marked. Two optimal solves of one tower match on
+  every step; a longer solve shows where it departs. Recipes of different disc counts
+  are refused with a reason (comparing N against N+1 is
+  `tasks/compare-recipes-of-n-and-n-plus-1.md`). (Source: `recipe.compare`,
+  `recipe.comparison_segments`, `recipe.format_comparison`; the text command
+  `compare <name> <name>`, `engine.GameSession._handle_compare`, where a name may hold
+  spaces and every split is tried.)
+- **See:** a heading naming both recipes with their pegs; the renaming
+  (`Renaming: peg 1 -> peg 2, peg 2 -> peg 3, peg 3 -> peg 1`); three aligned columns,
+  first recipe | renamed | second recipe, one row per step, a differing row ending in
+  `*`; and a summary (`Every move matches under the renaming.` or
+  `1 of 7 steps differs (marked *).`). **Colour:** each peg number is drawn in the
+  colour of its label palette (§3, "Colour follows the label": labels 1, 2, 3 are blue,
+  yellow, red): in the first column by its own number, in the renamed and second columns
+  by the first-recipe peg that renames to it, so a peg and its image share a colour; the
+  renaming line uses the same colours. The colour of every piece comes with the text
+  from `comparison_segments`, so every UI colours the same pieces. A text UI without
+  colour shows the same text.
+- **Do:** choose the two recipes (a GUI: Recipe → Compare Recipes…, enabled once two
+  recipes are saved, with two recipe choosers; a text UI: `compare <a> <b>`, with tab
+  completion of both names).
+- **Why:** two solves of the same tower from different pegs are one recipe with the pegs
+  renamed. Seeing the renaming beside the matching moves is the "relabel" of solve
+  small, relabel, replay (§1), shown on the learner's own solutions (William Emerison
+  Six <billsix@gmail.com>, 2026-12-03; record
+  `tasks/archive/2026/12/03/compare-recipes-side-by-side.md`).
+
 ## 5. What a UI must SHOW (summary)
 
 A conformant UI must be able to present: the **board** (pegs + disks); the **current
 labelling** on the pegs, with the physical 1,2,3 reference visible when relabelled; the
 **move count** (and the optimal count); the **legal moves** in current labels; the
-**recipe list**; a recipe's **moves** (show); the **three-panel rebinding view** on
-apply (recipe moves | rebinding label→peg | rebound physical moves); the **win** state;
-and **rejection reasons** for illegal input. Colour, where used, follows the label.
+**recipe list**; a recipe's **moves** (show); the **comparison** of two recipes with
+their peg renaming (§4.12); the **three-panel rebinding view** on apply (recipe moves |
+rebinding label→peg | rebound physical moves); the **win** state; and **rejection
+reasons** for illegal input. Colour, where used, follows the label.
 
 ## 6. UI-category guidance (advice, not core)
 
@@ -389,8 +424,8 @@ Audit any implementation or new UI against these rows. Mark each: **✓** (prese
 script).
 
 01. Three pegs, N disks, correct start position; New Game offers the start and goal pegs
-    (1 and 3 preselected), refuses start == goal with a reason, and offers no recipe
-    save outside 1 → 3 (§4.1).
+    (1 and 3 preselected), refuses start == goal with a reason, and saves a recipe from
+    any start and goal (§4.1).
 02. Legal-move rule enforced (never larger-on-smaller; never from empty).
 03. Win detection (all on the goal peg) + move count + optimal `2^N−1` shown.
 04. Make a move in the current labels; distinct rejection reasons (range / same peg /
@@ -401,7 +436,7 @@ script).
 08. Valid-moves display in current labels.
 09. Record moves in default-label space; save a recipe (post-win) with a name + disk
     count; overwrite reported.
-10. List recipes (name, disk count, move count).
+10. List recipes (name, disk count, start and goal pegs, move count).
 11. Show a recipe's moves.
 12. **Apply a recipe under the current labelling** — applies to the board, records,
     stops-with-reason.
@@ -435,14 +470,17 @@ script).
     `tasks/reference/win-celebration-and-recipe-discovery-ux.md`.
 21. **History review** (§4.11, GUIs): clicking a history move shows the board after it;
     a move while reviewing asks to continue from there, deleting the later moves.
-22. **Fixed-width text views** (§6.2, GUIs): the text board, move history, recipe view
-    and rebinding view use a monospace font.
+22. **Fixed-width text views** (§6.2, GUIs): the text board, move history, recipe view,
+    rebinding view and comparison use a monospace font.
+23. **Compare two recipes** (§4.12): the renaming from the start and goal pegs, the
+    three columns with differing steps marked, the summary, pegs coloured by the
+    first-recipe peg they come from (where the UI has colour); same disc count only.
 
 ## Python conformance (the authority) — reconciled 2026-10-25
 
 The Python package implements all of §§2–6 and nothing beyond it that this spec omits:
 the command set (`commands.parse`/`HELP_TEXT`) is exactly
-move/relabel/save/apply/show/list/help/quit (+ empty/error); dispatch
+move/relabel/save/apply/show/compare/list/history/help/quit (+ empty/error); dispatch
 (`engine.GameSession.dispatch`) has one handler each; the board, labelling reference
 row, valid moves, move count, optimal count, rebinding table, and colour-by-label are
 all present and are all captured above. No Python behavior was found that is not

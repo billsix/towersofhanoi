@@ -22,8 +22,8 @@ use crate::presenter::{
     Labelling,
 };
 use crate::recipe::{
-    apply, format_rebinding_table, replay_default_moves, Recipe, RecipeRegistry, Recorder,
-    StepResult,
+    apply, compare, format_comparison, format_rebinding_table, replay_default_moves, Recipe,
+    RecipeRegistry, Recorder, StepResult,
 };
 
 /// The fallout from [`GameSession::dispatch`]: the front-end renders `lines` and
@@ -246,6 +246,7 @@ impl<'r> GameSession<'r> {
             Command::Relabel(labels) => DispatchResult::from_lines(self.handle_relabel(*labels)),
             Command::Apply(name) => DispatchResult::from_lines(self.handle_apply(name)),
             Command::Show(name) => DispatchResult::from_lines(self.handle_show(name)),
+            Command::Compare(names) => DispatchResult::from_lines(self.handle_compare(names)),
             Command::List => DispatchResult::from_lines(self.handle_list()),
             Command::History => DispatchResult::from_lines(self.handle_history()),
             Command::Save(_) => DispatchResult::from_lines(vec![
@@ -374,6 +375,35 @@ impl<'r> GameSession<'r> {
             lines.push(format!("  step {}: {a} -> {b}", i + 1));
         }
         lines
+    }
+
+    /// Split the words after `compare` into two saved recipe names: every split
+    /// at a space is tried (a name may hold spaces), and the first whose halves
+    /// both name saved recipes wins. `None` when no split does.
+    pub fn split_compare_names(&self, names: &str) -> Option<(String, String)> {
+        let words: Vec<&str> = names.split_whitespace().collect();
+        (1..words.len()).find_map(|i| {
+            let first: String = words[..i].join(" ");
+            let second: String = words[i..].join(" ");
+            (self.registry.contains(&first) && self.registry.contains(&second))
+                .then_some((first, second))
+        })
+    }
+
+    fn handle_compare(&self, names: &str) -> Vec<String> {
+        let Some((first, second)) = self.split_compare_names(names) else {
+            return vec![format!(
+                "No two saved recipes are named in '{names}'. Try 'list' to see saved recipes."
+            )];
+        };
+        match (self.registry.get(&first), self.registry.get(&second)) {
+            (Some(a), Some(b)) => match compare(a, b) {
+                Ok(comparison) => format_comparison(&comparison),
+                Err(refusal) => vec![refusal.to_string()],
+            },
+            // split_compare_names checked that both names are saved.
+            _ => Vec::new(),
+        }
     }
 
     fn handle_list(&self) -> Vec<String> {

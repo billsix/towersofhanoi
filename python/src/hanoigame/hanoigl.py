@@ -66,7 +66,15 @@ from .presenter import (
     format_move_tally,
     format_win_celebration,
 )
-from .recipe import Recipe, RecipeRegistry, rebinding, rebound_moves
+from .recipe import (
+    Comparison,
+    Recipe,
+    RecipeRegistry,
+    compare,
+    comparison_segments,
+    rebinding,
+    rebound_moves,
+)
 
 if typing.TYPE_CHECKING:
     # glfw types window handles as `_GLFWwindowPointerT`: private, and absent
@@ -848,6 +856,8 @@ class HanoiGL:
         goal_peg_value: The 0-indexed goal peg the next New Game uses (peg 3
             by default; never the start peg).
         view: The open rebinding view or recipe list, or None.
+        compare_names: The two recipes the open Compare section sets side by
+            side (feature-spec §4.12), or None when it is closed.
         review_count: History review (§4.11): how many moves the board shows,
             or None for the live game.
         pending: A move or apply waiting on "Continue from here?".
@@ -889,6 +899,7 @@ class HanoiGL:
     start_peg_value: int = 0
     goal_peg_value: int = 2
     view: RebindingView | None = None
+    compare_names: list[str] | None = None
     review_count: int | None = None
     pending: PendingAction | None = None
     illegal_message: str = ""
@@ -1677,8 +1688,12 @@ class HanoiGL:
             ):
                 self.recipe_name = self.session.default_recipe_name()
                 self.popups_to_open.append("Save recipe")
-            imgui.separator()
             names: list[str] = self.registry.names()
+            if imgui.menu_item_simple(
+                "Compare recipes...", enabled=len(names) >= 2
+            ):
+                self.compare_names = names[:2]
+            imgui.separator()
             if not names:
                 imgui.menu_item_simple("(no saved recipes yet)", enabled=False)
             name: str
@@ -1790,7 +1805,63 @@ class HanoiGL:
         if self.view is not None:
             imgui.separator()
             self._rebinding_view(self.view)
+        if self.compare_names is not None:
+            imgui.separator()
+            self._compare_view(self.compare_names)
         imgui.end()
+
+    def _compare_view(self, names: list[str]) -> None:
+        """Compare (feature-spec §4.12): two recipe combos over the
+        comparison, each peg number drawn in its colour so a peg of the first
+        recipe and its image in the second share a colour.
+
+        Args:
+            names: The two chosen recipe names; a combo choice replaces one.
+        """
+        imgui.text("Compare recipes")
+        saved: list[str] = self.registry.names()
+        side: int
+        for side in (0, 1):
+            imgui.set_next_item_width(160)
+            if imgui.begin_combo(f"##compare{side}", names[side]):
+                name: str
+                for name in saved:
+                    if imgui.selectable(name, name == names[side])[0]:
+                        names[side] = name
+                imgui.end_combo()
+            if side == 0:
+                imgui.same_line()
+                imgui.text("with")
+                imgui.same_line()
+        first: Recipe | None = self.registry.get(names[0])
+        second: Recipe | None = self.registry.get(names[1])
+        if first is not None and second is not None:
+            try:
+                comparison: Comparison = compare(first, second)
+            except ValueError as error:
+                imgui.text_wrapped(str(error))
+            else:
+                imgui.begin_child(
+                    "compare", imgui.ImVec2(0, 200), imgui.ChildFlags_.borders
+                )
+                line: list[tuple[str, int]]
+                for line in comparison_segments(comparison):
+                    index: int
+                    piece: str
+                    colour_label: int
+                    for index, (piece, colour_label) in enumerate(line):
+                        if index > 0:
+                            imgui.same_line(0, 0)
+                        if colour_label == 0:
+                            imgui.text(ascii_text(piece))
+                        else:
+                            red, green, blue = LABEL_COLOURS[colour_label - 1]
+                            imgui.text_colored(
+                                imgui.ImVec4(red, green, blue, 1.0), piece
+                            )
+                imgui.end_child()
+        if imgui.button("Close##compare"):
+            self.compare_names = None
 
     def _rebinding_view(self, view: RebindingView) -> None:
         """The three-panel view as one table (so the columns scroll

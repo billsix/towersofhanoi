@@ -24,6 +24,7 @@ import wx.xrc
 
 from hanoigame.board_renderers import GraphicsBoardRenderer
 from hanoigame.hanoigui import HanoiFrame
+from hanoigame.recipe import Recipe
 
 # This harness runs no event loop, so a modal dialog (the first-run
 # How-to-Play, the win pop-up) would block it forever. Make
@@ -174,5 +175,18 @@ assert frame.session.is_won()
 assert frame._recipe_save_item.IsEnabled(), "a win from any pegs saves"
 assert frame.session.default_recipe_name() == "solve-1-2to1"
 assert len(win_popups) == 1, win_popups  # a later win, other pegs
+# Compare (feature-spec §4.12): enabled with two recipes; the dialog shows the
+# renaming worked out from the two recipes' pegs.
+frame.session.save_recipe(frame.session.default_recipe_name())
+frame.registry.save(Recipe("solve-1-1to3", 1, ((1, 3),), 1, 3))
+frame._refresh()
+assert frame._recipe_compare_item.IsEnabled()
+frame._show_compare_dialog("solve-1-1to3", "solve-1-2to1")
+assert frame._compare_text is not None
+compared: str = frame._compare_text.GetValue()
+assert "Renaming: peg 1 -> peg 2, peg 2 -> peg 3, peg 3 -> peg 1" in compared, (
+    compared
+)
+assert "Every move matches under the renaming." in compared, compared
 
 print("SMOKE OK", frame._history_list.GetCount())

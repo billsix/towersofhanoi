@@ -51,6 +51,7 @@ import wx
 import wx.xrc
 
 from .board_renderers import (
+    LABEL_COLOURS,
     BoardRenderer,
     GraphicsBoardRenderer,
     TextBoardRenderer,
@@ -67,7 +68,15 @@ from .presenter import (
     format_win_celebration,
     start_goal_error,
 )
-from .recipe import Recipe, RecipeRegistry, rebinding, rebound_moves
+from .recipe import (
+    Comparison,
+    Recipe,
+    RecipeRegistry,
+    compare,
+    comparison_segments,
+    rebinding,
+    rebound_moves,
+)
 
 MAX_DISKS: int = 10
 DEFAULT_DISKS: int = 3
@@ -208,6 +217,9 @@ class HanoiFrame(wx.Frame):
         # Saved-recipe names currently reflected in the Recipe menu, so
         # `_refresh` rebuilds its submenus only when the set actually changed.
         self._recipe_menu_names: list[str] = []
+        # The open Compare Recipes dialog, kept for the headless smoke test.
+        self._compare_dlg: wx.Dialog | None = None
+        self._compare_text: wx.TextCtrl | None = None
         self._build_menu_bar()
         self.CreateStatusBar(2)
         # Field 0 = the persistent goal line; field 1 is fixed-width for the
@@ -297,12 +309,22 @@ class HanoiFrame(wx.Frame):
             "&Save Current Solution\tCtrl+S",
             "Save the just-won solution as a reusable recipe",
         )
+        self._recipe_compare_item: wx.MenuItem = self._recipe_menu.Append(
+            wx.ID_ANY,
+            "&Compare Recipes…",
+            "Set two saved recipes side by side, with the peg renaming",
+        )
         self._recipe_menu.AppendSeparator()
         # Insert Recipe after Relabel: Game, Relabel, Recipe, View, Help.
         self._relabel_menu_pos = menubar.FindMenu("Relabel pegs")
         self._recipe_menu_pos = self._relabel_menu_pos + 1
         menubar.Insert(self._recipe_menu_pos, self._recipe_menu, "&Recipe")
         self.Bind(wx.EVT_MENU, self._on_save, id=self._recipe_save_item.GetId())
+        self.Bind(
+            wx.EVT_MENU,
+            lambda _e: self._show_compare_dialog(),
+            id=self._recipe_compare_item.GetId(),
+        )
         self._rebuild_recipe_menu()
 
         # View menu: add the always-visible move-history toggle to the existing
@@ -994,14 +1016,17 @@ class HanoiFrame(wx.Frame):
     def _rebuild_recipe_menu(self) -> None:
         """Rebuild the Recipe menu's tail: one submenu per saved recipe (each
         'View' / 'Apply'), or a disabled placeholder when none are saved. The
-        head (Save + separator, indices 0-1) is kept; everything after it is
-        deleted and re-appended. Called whenever the saved set changes, so the
-        menu mirrors the registry — point-at-the-object instead of a chooser."""
+        head (Save, Compare + separator, indices 0-2) is kept; everything after
+        it is deleted and re-appended. Called whenever the saved set changes,
+        so the menu mirrors the registry — point-at-the-object instead of a
+        chooser."""
         items: list[wx.MenuItem] = list(self._recipe_menu.GetMenuItems())
         stale: wx.MenuItem
-        for stale in items[2:]:
+        for stale in items[3:]:
             self._recipe_menu.Delete(stale)
         names: list[str] = self.registry.names()
+        # Comparing needs two recipes (feature-spec §4.12).
+        self._recipe_compare_item.Enable(len(names) >= 2)
         if not names:
             empty: wx.MenuItem = self._recipe_menu.Append(
                 wx.ID_ANY, "(no saved recipes yet)"
@@ -1065,6 +1090,97 @@ class HanoiFrame(wx.Frame):
         dlg.Bind(wx.EVT_CLOSE, lambda _e: dlg.Destroy())
         dlg.Fit()
         dlg.Show()
+
+    def _show_compare_dialog(
+        self, first_name: str | None = None, second_name: str | None = None
+    ) -> None:
+        """Recipe → Compare Recipes: two recipe choosers over the comparison
+        (feature-spec §4.12). The renaming line and the three columns are drawn
+        with each peg number in its colour, so a peg of the first recipe and
+        its image in the second share a colour. Non-modal, like View.
+
+        Args:
+            first_name: The recipe chosen first; the first saved one if None.
+            second_name: The recipe chosen second; the second saved one if
+                None.
+        """
+        names: list[str] = self.registry.names()
+        if len(names) < 2:
+            return
+        dlg: wx.Dialog = wx.Dialog(
+            self,
+            title="Compare recipes",
+            style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER,
+        )
+        first: wx.Choice = wx.Choice(dlg, choices=names)
+        second: wx.Choice = wx.Choice(dlg, choices=names)
+        first.SetStringSelection(first_name or names[0])
+        second.SetStringSelection(second_name or names[1])
+        text: wx.TextCtrl = wx.TextCtrl(
+            dlg,
+            style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_RICH2 | wx.HSCROLL,
+        )
+        font: wx.Font = wx.Font(
+            12,
+            wx.FONTFAMILY_TELETYPE,
+            wx.FONTSTYLE_NORMAL,
+            wx.FONTWEIGHT_NORMAL,
+        )
+        bold: wx.Font = font.Bold()
+        text.SetFont(font)
+        plain_colour: wx.Colour = text.GetForegroundColour()
+
+        def show() -> None:
+            """Redraw the comparison of the two chosen recipes."""
+            a: Recipe | None = self.registry.get(first.GetStringSelection())
+            b: Recipe | None = self.registry.get(second.GetStringSelection())
+            text.Clear()
+            if a is None or b is None:
+                return
+            try:
+                comparison: Comparison = compare(a, b)
+            except ValueError as error:
+                text.SetDefaultStyle(wx.TextAttr(plain_colour, font=font))
+                text.AppendText(str(error))
+                return
+            line: list[tuple[str, int]]
+            for line in comparison_segments(comparison):
+                piece: str
+                colour_label: int
+                for piece, colour_label in line:
+                    # SetDefaultStyle merges, so a plain piece names the
+                    # plain colour, or it would keep the last peg's colour.
+                    text.SetDefaultStyle(
+                        wx.TextAttr(plain_colour, font=font)
+                        if colour_label == 0
+                        else wx.TextAttr(
+                            LABEL_COLOURS[colour_label - 1], font=bold
+                        )
+                    )
+                    text.AppendText(piece)
+                text.AppendText("\n")
+            text.SetInsertionPoint(0)
+
+        first.Bind(wx.EVT_CHOICE, lambda _e: show())
+        second.Bind(wx.EVT_CHOICE, lambda _e: show())
+        choosers: wx.BoxSizer = wx.BoxSizer(wx.HORIZONTAL)
+        choosers.Add(first, 1, wx.RIGHT, 8)
+        choosers.Add(
+            wx.StaticText(dlg, label="with"), 0, wx.ALIGN_CENTER_VERTICAL
+        )
+        choosers.Add(second, 1, wx.LEFT, 8)
+        sizer: wx.BoxSizer = wx.BoxSizer(wx.VERTICAL)
+        sizer.Add(choosers, 0, wx.EXPAND | wx.ALL, 8)
+        sizer.Add(text, 1, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
+        sizer.Add(wx.Button(dlg, wx.ID_CLOSE), 0, wx.ALIGN_CENTER | wx.ALL, 8)
+        dlg.SetSizer(sizer)
+        dlg.Bind(wx.EVT_BUTTON, lambda _e: dlg.Destroy(), id=wx.ID_CLOSE)
+        dlg.Bind(wx.EVT_CLOSE, lambda _e: dlg.Destroy())
+        dlg.SetSize(text.GetCharWidth() * 72, text.GetCharHeight() * 26)
+        show()
+        dlg.Show()
+        self._compare_dlg = dlg
+        self._compare_text = text
 
     def _on_toggle_history(self, _evt: wx.CommandEvent) -> None:
         """Show or hide the always-visible move-history panel (View menu)."""
@@ -1301,7 +1417,7 @@ class HanoiFrame(wx.Frame):
             menubar.EnableTop(self._relabel_menu_pos, self._won_once)
         if self._recipe_menu_pos >= 0:
             menubar.EnableTop(self._recipe_menu_pos, self._won_once)
-        # Only a won game from peg 1 to peg 3 can be saved (feature-spec §4.5).
+        # A won game from any pegs can be saved (feature-spec §4.5).
         self._recipe_save_item.Enable(won)
         # Keep the Recipe menu's per-recipe submenus in sync with the registry;
         # recipes change only on save, so rebuild only when the set differs.

@@ -28,7 +28,8 @@ use hanoigame::engine::{DispatchResult, GameSession};
 use hanoigame::model::HanoiGame;
 use hanoigame::presenter::{self, change_labels_on_pegs, Labelling};
 use hanoigame::recipe::{
-    apply, rebinding, rebound_moves, replay_default_moves, RecipeRegistry, Recorder, StepResult,
+    apply, compare, comparison_segments, rebinding, rebound_moves, replay_default_moves,
+    RecipeRegistry, Recorder, Segment, StepResult,
 };
 
 const MAX_DISKS: u32 = 10;
@@ -442,6 +443,40 @@ fn apply_recipe(state: State<'_, Mutex<AppState>>, name: String) -> Snapshot {
     snap
 }
 
+/// Two recipes side by side (feature-spec §4.12), returned by
+/// `compare_recipes`: the comparison as lines of `(text, colour label)`
+/// segments (colour label 0 is the default colour), or the refusal.
+#[derive(Serialize)]
+struct ComparisonView {
+    lines: Vec<Vec<Segment>>,
+    refusal: Option<String>,
+}
+
+#[tauri::command]
+fn compare_recipes(
+    state: State<'_, Mutex<AppState>>,
+    first: String,
+    second: String,
+) -> ComparisonView {
+    let st: std::sync::MutexGuard<'_, AppState> = state.lock().unwrap();
+    match (st.registry.get(&first), st.registry.get(&second)) {
+        (Some(a), Some(b)) => match compare(a, b) {
+            Ok(comparison) => ComparisonView {
+                lines: comparison_segments(&comparison),
+                refusal: None,
+            },
+            Err(refusal) => ComparisonView {
+                lines: Vec::new(),
+                refusal: Some(refusal.to_string()),
+            },
+        },
+        _ => ComparisonView {
+            lines: Vec::new(),
+            refusal: Some("No such recipe.".to_string()),
+        },
+    }
+}
+
 #[tauri::command]
 fn show_recipe(state: State<'_, Mutex<AppState>>, name: String) -> Vec<String> {
     let mut st: std::sync::MutexGuard<'_, AppState> = state.lock().unwrap();
@@ -478,6 +513,7 @@ fn main() {
             save_recipe,
             apply_recipe,
             show_recipe,
+            compare_recipes,
             win_celebration
         ])
         .run(tauri::generate_context!())

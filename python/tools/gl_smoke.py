@@ -38,6 +38,7 @@ from hanoigame.hanoigl import (
     peg_x,
     rest_y,
 )
+from hanoigame.recipe import Recipe
 
 
 def run_frames(app: HanoiGL, renderer: GlfwRenderer, count: int) -> None:
@@ -176,6 +177,16 @@ app.show_pick_buffer = True
 run_frames(app, renderer, 2)
 app.show_pick_buffer = False
 run_frames(app, renderer, 2)
+assert GL.glGetError() == GL.GL_NO_ERROR
+
+# Compare (feature-spec §4.12): a 1-disc solve from peg 2 to peg 1 against
+# solve-1, drawn in colour for a few frames.
+app.view = None
+app.new_game(1)
+app.registry.save(Recipe("solve-1-2to1", 1, ((2, 1),), 2, 1))
+app.compare_names = ["solve-1", "solve-1-2to1"]
+run_frames(app, renderer, 2)
+assert app.compare_names is not None
 assert GL.glGetError() == GL.GL_NO_ERROR
 
 if len(sys.argv) > 1:

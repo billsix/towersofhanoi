@@ -33,6 +33,7 @@ from .commands import (
     HELP_TEXT,
     ApplyCmd,
     Command,
+    CompareCmd,
     EmptyCmd,
     HelpCmd,
     HistoryCmd,
@@ -59,6 +60,8 @@ from .recipe import (
     Recorder,
     StepResult,
     apply_iter,
+    compare,
+    format_comparison,
     format_rebinding_table,
     replay_default_moves,
 )
@@ -277,6 +280,8 @@ class GameSession:
             return DispatchResult(lines=self._handle_apply(cmd))
         if isinstance(cmd, ShowCmd):
             return DispatchResult(lines=self._handle_show(cmd))
+        if isinstance(cmd, CompareCmd):
+            return DispatchResult(lines=self._handle_compare(cmd))
         if isinstance(cmd, ListCmd):
             return DispatchResult(lines=self._handle_list())
         if isinstance(cmd, HistoryCmd):
@@ -437,6 +442,44 @@ class GameSession:
         for i, (a, b) in enumerate(recipe.default_moves, 1):
             lines.append(f"  step {i}: {a} -> {b}")
         return lines
+
+    def split_compare_names(self, names: str) -> tuple[str, str] | None:
+        """Split the words after ``compare`` into two saved recipe names.
+
+        A name may hold spaces, so every split at a space is tried; the first
+        whose halves both name saved recipes wins.
+
+        Args:
+            names: The words after ``compare``.
+
+        Returns:
+            The two names, or None when no split names two saved recipes.
+        """
+        words: list[str] = names.split()
+        i: int
+        for i in range(1, len(words)):
+            first: str = " ".join(words[:i])
+            second: str = " ".join(words[i:])
+            if first in self.registry and second in self.registry:
+                return (first, second)
+        return None
+
+    def _handle_compare(self, cmd: CompareCmd) -> list[str]:
+        """Return two recipes side by side (or why they cannot be)."""
+        pair: tuple[str, str] | None = self.split_compare_names(cmd.names)
+        if pair is None:
+            return [
+                f"No two saved recipes are named in {cmd.names!r}. "
+                "Try 'list' to see saved recipes."
+            ]
+        first: Recipe | None = self.registry.get(pair[0])
+        second: Recipe | None = self.registry.get(pair[1])
+        # split_compare_names checked that both names are saved.
+        assert first is not None and second is not None
+        try:
+            return format_comparison(compare(first, second))
+        except ValueError as error:
+            return [str(error)]
 
     def _handle_list(self) -> list[str]:
         """Return one summary line per saved recipe (or a 'none yet' line)."""

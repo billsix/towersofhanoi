@@ -31,12 +31,16 @@ use std::rc::Rc;
 
 use wxdragon::dc::{GradientDirection, Rect as DcRect};
 use wxdragon::prelude::*;
+use wxdragon::widgets::textctrl::TextAttr;
 
 use hanoigame::commands::Command;
 use hanoigame::engine::{DispatchResult, GameSession};
 use hanoigame::model::HanoiGame;
 use hanoigame::presenter::{self, change_labels_on_pegs, format_move_tally, Labelling};
-use hanoigame::recipe::{rebinding, rebound_moves, replay_default_moves, RecipeRegistry, Recorder};
+use hanoigame::recipe::{
+    compare, comparison_segments, rebinding, rebound_moves, replay_default_moves, RecipeRegistry,
+    Recorder,
+};
 
 /// The shared wx UI definition (repo-root `ui/hanoi.xrc`, reached via the
 /// git-tracked `hanoi.xrc` symlink in this crate). `include_str!` bakes the
@@ -88,6 +92,7 @@ const ID_STYLE_GRAPHICS: i32 = 6004;
 const ID_HISTORY_TOGGLE: i32 = 6005;
 const ID_HELP_HOWTO: i32 = 6007;
 const ID_SAVE: i32 = 6008;
+const ID_COMPARE: i32 = 6009;
 /// First of the six Relabel items (one per permutation): `ID_RELABEL_BASE + i`.
 const ID_RELABEL_BASE: i32 = 6010;
 /// Per-recipe submenu items: `ID_RECIPE_BASE + 2*i` = View, `+ 2*i + 1` = Apply,
@@ -238,6 +243,7 @@ struct GuiState {
     relabel_items: Vec<MenuItem>,
     recipe_menu: Menu,
     recipe_save_item: MenuItem,
+    recipe_compare_item: MenuItem,
     // Tier-1 onboarding + always-visible history, built in code.
     config: Config,
     history_panel: Panel,
@@ -1031,18 +1037,124 @@ fn view_recipe(state: &Rc<RefCell<GuiState>>, name: &str) {
     show_monospace_dialog(&frame, &format!("Recipe '{name}'"), &lines);
 }
 
+/// Recipe → Compare Recipes (feature-spec §4.12): two recipe choosers over the
+/// comparison, each peg number in its label colour so a peg of the first recipe
+/// and its image in the second share a colour. Modal, like View.
+fn show_compare_dialog(state: &Rc<RefCell<GuiState>>) {
+    /// Redraw the comparison of the recipes chosen in `first` and `second`.
+    fn draw(state: &Rc<RefCell<GuiState>>, text: &TextCtrl, first: &Choice, second: &Choice) {
+        let st: std::cell::Ref<'_, GuiState> = state.borrow();
+        let mono: Option<Font> = monospace_font();
+        let bold: Option<Font> = Font::builder()
+            .with_point_size(11)
+            .with_family(FontFamily::Teletype)
+            .with_weight(FontWeight::Bold)
+            .build();
+        // SetDefaultStyle merges, so a plain piece names the plain colour, or it
+        // would keep the last peg's colour.
+        let style = |colour_label: u32| -> TextAttr {
+            let mut attr: TextAttr = TextAttr::new();
+            if colour_label == 0 {
+                attr.set_text_colour(SystemSettings::get_colour(SystemColour::WindowText));
+                if let Some(font) = &mono {
+                    attr.set_font(font);
+                }
+            } else {
+                attr.set_text_colour(colour(label_rgb(colour_label as usize - 1)));
+                if let Some(font) = &bold {
+                    attr.set_font(font);
+                }
+            }
+            attr
+        };
+        text.clear();
+        let names: (Option<String>, Option<String>) =
+            (first.get_string_selection(), second.get_string_selection());
+        let (Some(a), Some(b)) = (
+            names.0.and_then(|name| st.registry.get(&name)),
+            names.1.and_then(|name| st.registry.get(&name)),
+        ) else {
+            return;
+        };
+        match compare(a, b) {
+            Ok(comparison) => {
+                for line in comparison_segments(&comparison) {
+                    for (piece, colour_label) in &line {
+                        text.set_default_style(&style(*colour_label));
+                        text.append_text(piece);
+                    }
+                    text.append_text("\n");
+                }
+            }
+            Err(refusal) => {
+                text.set_default_style(&style(0));
+                text.append_text(refusal);
+            }
+        }
+        text.set_insertion_point(0);
+    }
+
+    let (frame, names): (Frame, Vec<String>) = {
+        let st: std::cell::Ref<'_, GuiState> = state.borrow();
+        (st.frame.clone(), st.registry.names())
+    };
+    if names.len() < 2 {
+        return;
+    }
+    let dlg: Dialog = Dialog::builder(&frame, "Compare recipes")
+        .with_size(720, 520)
+        .build();
+    let first: Choice = Choice::builder(&dlg)
+        .with_choices(names.clone())
+        .with_selection(Some(0))
+        .build();
+    let second: Choice = Choice::builder(&dlg)
+        .with_choices(names)
+        .with_selection(Some(1))
+        .build();
+    let with: StaticText = StaticText::builder(&dlg).with_label("with").build();
+    let text: TextCtrl = TextCtrl::builder(&dlg)
+        .with_style(TextCtrlStyle::MultiLine | TextCtrlStyle::ReadOnly | TextCtrlStyle::Rich2)
+        .build();
+    let close: Button = Button::builder(&dlg).with_label("Close").build();
+    let choosers: BoxSizer = BoxSizer::builder(Orientation::Horizontal).build();
+    choosers.add(&first, 1, SizerFlag::Right, 8);
+    choosers.add(&with, 0, SizerFlag::AlignCenterVertical, 0);
+    choosers.add(&second, 1, SizerFlag::Left, 8);
+    let sizer: BoxSizer = BoxSizer::builder(Orientation::Vertical).build();
+    sizer.add_sizer(&choosers, 0, SizerFlag::Expand | SizerFlag::All, 8);
+    sizer.add(
+        &text,
+        1,
+        SizerFlag::Expand | SizerFlag::Left | SizerFlag::Right,
+        8,
+    );
+    sizer.add(&close, 0, SizerFlag::All, 8);
+    dlg.set_sizer(sizer, true);
+    for choice in [first, second] {
+        let state: Rc<RefCell<GuiState>> = Rc::clone(state);
+        choice.on_selection_changed(move |_| draw(&state, &text, &first, &second));
+    }
+    draw(state, &text, &first, &second);
+    let dlg_for_close: Dialog = dlg.clone();
+    close.on_click(move |_| dlg_for_close.end_modal(ID_OK));
+    dlg.show_modal();
+}
+
 /// Rebuild the Recipe menu's tail: one submenu per saved recipe (View / Apply),
-/// or a disabled placeholder when none are saved. The head (Save + separator,
-/// items 0-1) is kept; everything after is deleted and re-appended. Mirrors
+/// or a disabled placeholder when none are saved. The head (Save, Compare +
+/// separator, items 0-2) is kept; everything after is deleted and re-appended. Mirrors
 /// `hanoigui.py` _rebuild_recipe_menu — point at the recipe, not a chooser verb.
 fn rebuild_recipe_menu(state: &Rc<RefCell<GuiState>>) {
     let st: std::cell::Ref<'_, GuiState> = state.borrow();
-    // Delete the stale tail (everything after Save + separator).
+    // Delete the stale tail (everything after Save, Compare + separator).
     let items: Vec<MenuItem> = st.recipe_menu.get_menu_items();
-    for item in items.iter().skip(2) {
+    for item in items.iter().skip(3) {
         st.recipe_menu.delete_item(item);
     }
     let names: Vec<String> = st.registry.names();
+    // Comparing needs two recipes (feature-spec §4.12).
+    st.recipe_compare_item.enable(names.len() >= 2);
     if names.is_empty() {
         if let Some(empty) = st.recipe_menu.append(
             ID_ANY as i32,
@@ -1447,6 +1559,14 @@ fn main() {
                 ItemKind::Normal,
             )
             .expect("Save");
+        let recipe_compare_item: MenuItem = recipe_menu_build
+            .append(
+                ID_COMPARE,
+                "&Compare Recipes…",
+                "Set two saved recipes side by side, with the peg renaming",
+                ItemKind::Normal,
+            )
+            .expect("Compare");
         recipe_menu_build.append_separator();
         // The per-recipe submenus are filled by rebuild_recipe_menu once the
         // state exists.
@@ -1653,6 +1773,7 @@ fn main() {
             relabel_items: relabel_items.clone(),
             recipe_menu,
             recipe_save_item,
+            recipe_compare_item,
             config,
             history_panel: history_panel.clone(),
             history_header: history_header.clone(),
@@ -1801,6 +1922,7 @@ fn main() {
                     ID_HISTORY_TOGGLE => toggle_history(&st),
                     ID_HELP_HOWTO => show_howto_dialog(&st),
                     ID_SAVE => on_save(&st),
+                    ID_COMPARE => show_compare_dialog(&st),
                     _ if (ID_RELABEL_BASE..ID_RELABEL_BASE + RELABEL_PERMS.len() as i32)
                         .contains(&id) =>
                     {

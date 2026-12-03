@@ -20,7 +20,10 @@ use hanoigame::presenter::{
     change_labels_on_pegs, default_recipe_name, format_goal, format_move_tally,
     format_win_celebration, Labelling,
 };
-use hanoigame::recipe::{rebinding, rebound_moves, replay_default_moves, RecipeRegistry, Recorder};
+use hanoigame::recipe::{
+    compare, comparison_segments, rebinding, rebound_moves, replay_default_moves, Comparison,
+    RecipeRegistry, Recorder,
+};
 
 const MAX_DISKS: u32 = 10;
 const DEFAULT_DISKS: u32 = 3;
@@ -71,6 +74,25 @@ fn darken((r, g, b): (u8, u8, u8), amount: f32) -> egui::Color32 {
     )
 }
 
+/// Draw a comparison's lines in monospace, each peg number in the colour of
+/// its colour label (feature-spec §4.12).
+fn show_comparison(ui: &mut egui::Ui, comparison: &Comparison) {
+    egui::ScrollArea::both().max_height(320.0).show(ui, |ui| {
+        for line in comparison_segments(comparison) {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 0.0;
+                for (text, colour_label) in &line {
+                    let piece: egui::RichText = egui::RichText::new(text.as_str()).monospace();
+                    ui.label(match *colour_label {
+                        0 => piece,
+                        label => piece.color(colour(label_rgb(label as usize - 1))).strong(),
+                    });
+                }
+            });
+        }
+    });
+}
+
 /// Width of a disc of `size` in an `n`-disc game, up to `max_w`.
 fn disc_width(size: u32, n: u32, max_w: f32) -> f32 {
     if n <= 1 {
@@ -112,6 +134,9 @@ struct HanoiApp {
     /// peg 3 by default; chosen in the New Game window, feature-spec §4.1).
     start_peg: usize,
     goal_peg: usize,
+    /// The two recipes the Compare window sets side by side (feature-spec
+    /// §4.12), or None when it is closed.
+    compare_names: Option<[String; 2]>,
     /// Whether the How-to-Play window is open, and whether it has auto-opened once.
     open_help: bool,
     help_shown: bool,
@@ -171,6 +196,7 @@ impl HanoiApp {
             open_disc_picker: false,
             start_peg: 0,
             goal_peg: 2,
+            compare_names: None,
             open_help: false,
             help_shown: false,
             detail_title: String::new(),
@@ -758,8 +784,15 @@ impl eframe::App for HanoiApp {
                             self.status = "Recording reset.".to_string();
                             ui.close_menu();
                         }
-                        ui.separator();
                         let names: Vec<String> = self.registry.names();
+                        if ui
+                            .add_enabled(names.len() >= 2, egui::Button::new("Compare recipes…"))
+                            .clicked()
+                        {
+                            self.compare_names = Some([names[0].clone(), names[1].clone()]);
+                            ui.close_menu();
+                        }
+                        ui.separator();
                         if names.is_empty() {
                             ui.add_enabled(false, egui::Button::new("(no saved recipes yet)"));
                         } else {
@@ -923,6 +956,44 @@ impl eframe::App for HanoiApp {
                 )),
             };
         });
+
+        // Compare (feature-spec §4.12): two recipe choosers over the comparison,
+        // each peg number in its label colour so a peg of the first recipe and
+        // its image in the second share a colour.
+        if let Some(mut names) = self.compare_names.clone() {
+            let mut keep_open: bool = true;
+            let saved: Vec<String> = self.registry.names();
+            egui::Window::new("Compare recipes")
+                .open(&mut keep_open)
+                .collapsible(false)
+                .show(ctx, |ui| {
+                    ui.horizontal(|ui| {
+                        for (side, chosen) in names.iter_mut().enumerate() {
+                            if side == 1 {
+                                ui.label("with");
+                            }
+                            egui::ComboBox::from_id_salt(("compare", side))
+                                .selected_text(chosen.as_str())
+                                .show_ui(ui, |ui| {
+                                    for name in &saved {
+                                        ui.selectable_value(chosen, name.clone(), name);
+                                    }
+                                });
+                        }
+                    });
+                    ui.separator();
+                    match (self.registry.get(&names[0]), self.registry.get(&names[1])) {
+                        (Some(first), Some(second)) => match compare(first, second) {
+                            Ok(comparison) => show_comparison(ui, &comparison),
+                            Err(refusal) => {
+                                ui.label(refusal);
+                            }
+                        },
+                        _ => {}
+                    }
+                });
+            self.compare_names = if keep_open { Some(names) } else { None };
+        }
 
         // Tier-1: the dismissible How-to-Play window (first-run + Help).
         let mut open: bool = self.open_help;

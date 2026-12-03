@@ -464,9 +464,13 @@ function render(s) {
    */
   function renderRecipeMenu(s) {
     // A won game from any pegs can be saved (feature-spec §4.1).
-    const save = `<button class="menu-item" data-act="save"${
-      s.won ? "" : " disabled"
-    }>Save current solution</button><hr />`;
+    const save =
+      `<button class="menu-item" data-act="save"${
+        s.won ? "" : " disabled"
+      }>Save current solution</button>` +
+      `<button class="menu-item" data-act="compare"${
+        s.recipes.length >= 2 ? "" : " disabled"
+      }>Compare recipes…</button><hr />`;
     const body = s.recipes.length === 0
       ? `<span class="menu-empty">(no saved recipes yet)</span>`
       : s.recipes.map((r) =>
@@ -668,6 +672,83 @@ async function moveFromHere(from, to) {
   render(/** @type {Snapshot} */ (await invoke("do_move", { from, to })));
 }
 
+/**
+ * The two recipes' comparison (feature-spec §4.12), as returned by
+ * `compare_recipes`: lines of [text, colour label] segments, or the refusal.
+ * @typedef {{ lines: [string, number][][], refusal: string | null }} ComparisonView
+ */
+
+/**
+ * Recipe → Compare recipes: a modal <dialog> with two recipe choosers over the
+ * comparison. Each peg number is drawn in its label colour, so a peg of the
+ * first recipe and its image in the second share a colour.
+ * @param {string[]} names the saved recipe names (at least two)
+ * @returns {Promise<void>}
+ */
+async function showCompareDialog(names) {
+  const dialog = document.createElement("dialog");
+  dialog.className = "howto compare";
+  const heading = document.createElement("h2");
+  heading.textContent = "Compare recipes";
+  dialog.appendChild(heading);
+  const choosers = document.createElement("p");
+  /** @type {HTMLSelectElement[]} */
+  const selects = [0, 1].map((side) => {
+    const select = document.createElement("select");
+    for (const name of names) {
+      const option = document.createElement("option");
+      option.value = name;
+      option.textContent = name;
+      select.appendChild(option);
+    }
+    select.selectedIndex = side;
+    return select;
+  });
+  choosers.append(selects[0], " with ", selects[1]);
+  dialog.appendChild(choosers);
+  const pre = document.createElement("pre");
+  pre.className = "mono";
+  dialog.appendChild(pre);
+  const form = document.createElement("form");
+  form.method = "dialog";
+  const close = document.createElement("button");
+  close.textContent = "Close";
+  form.appendChild(close);
+  dialog.appendChild(form);
+  document.body.appendChild(dialog);
+  dialog.addEventListener("close", () => dialog.remove());
+
+  /** Redraw the comparison of the two chosen recipes. */
+  async function draw() {
+    const view = /** @type {ComparisonView} */ (await invoke(
+      "compare_recipes",
+      { first: selects[0].value, second: selects[1].value },
+    ));
+    pre.replaceChildren();
+    if (view.refusal) {
+      pre.textContent = view.refusal;
+      return;
+    }
+    for (const line of view.lines) {
+      for (const [text, label] of line) {
+        if (label === 0) {
+          pre.append(text);
+        } else {
+          const span = document.createElement("strong");
+          span.textContent = text;
+          span.style.color = rgb(LABEL_RGB[(label - 1) % LABEL_RGB.length]);
+          pre.append(span);
+        }
+      }
+      pre.append("\n");
+    }
+  }
+
+  for (const select of selects) select.addEventListener("change", draw);
+  await draw();
+  dialog.showModal();
+}
+
 async function init() {
   /**
    * Wire disc drag-drop on the <canvas> board (spike, mirrored across the GUIs):
@@ -814,6 +895,8 @@ async function init() {
         })),
       );
       savedCurrent = true;
+    } else if (act === "compare" && latest) {
+      await showCompareDialog(latest.recipes.map((r) => r.name));
     } else if (act === "view" && name) {
       // The recipe's steps, one per line.
       alert(

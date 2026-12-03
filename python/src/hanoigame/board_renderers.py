@@ -135,7 +135,7 @@ class TextBoardRenderer(BoardRenderer):
 # Label badge colours (the small numbered circles below each peg) follow
 # the *label* — blue/yellow/red, matching the curses palette. Discs do
 # NOT follow the label; see `_DISC_COLOURS` below.
-_LABEL_COLOURS: list[wx.Colour] = [
+LABEL_COLOURS: list[wx.Colour] = [
     wx.Colour(70, 130, 200),
     wx.Colour(230, 195, 70),
     wx.Colour(220, 90, 80),
@@ -455,7 +455,7 @@ class GraphicsBoardRenderer(BoardRenderer):
                 cx,
                 active_label_y,
                 label + 1,
-                _LABEL_COLOURS[label],
+                LABEL_COLOURS[label],
                 badge_font,
             )
 

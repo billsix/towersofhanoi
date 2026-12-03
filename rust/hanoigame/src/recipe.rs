@@ -478,6 +478,294 @@ pub fn format_rebinding_table(
     lines
 }
 
+// --- Compare two recipes (feature-spec §4.12) -------------------------------
+// Two solves of the same tower from different pegs are one recipe with the
+// pegs renamed. The renaming follows from the start and goal pegs alone: start
+// to start, goal to goal, the third peg to the third peg.
+
+/// One step of a [`Comparison`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ComparisonRow {
+    /// The 1-indexed step number.
+    pub step: usize,
+    /// The first recipe's move at this step, or `None` past its end.
+    pub first: Option<(u32, u32)>,
+    /// `first` with both pegs renamed, or `None` past its end.
+    pub renamed: Option<(u32, u32)>,
+    /// The second recipe's move at this step, or `None` past its end.
+    pub second: Option<(u32, u32)>,
+    /// Whether `renamed` and `second` are the same move.
+    pub matches: bool,
+}
+
+/// Two recipes of one disc count, side by side under a peg renaming.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Comparison {
+    /// The recipe on the left.
+    pub first: Recipe,
+    /// The recipe on the right.
+    pub second: Recipe,
+    /// `renaming[p - 1]` is the peg that peg `p` of `first` becomes (1-indexed).
+    pub renaming: [u32; 3],
+    /// One row per step, as many as the longer recipe has moves.
+    pub rows: Vec<ComparisonRow>,
+}
+
+impl Comparison {
+    /// The colour label (1, 2 or 3) of `peg`: its own number in the first
+    /// column, and in the renamed or second column (`renamed`) the first-recipe
+    /// peg that renames to it, so a peg and its image share a colour.
+    pub fn colour_of(&self, peg: u32, renamed: bool) -> u32 {
+        if !renamed {
+            return peg;
+        }
+        let index: usize = self
+            .renaming
+            .iter()
+            .position(|&image| image == peg)
+            .unwrap_or(0);
+        u32::try_from(index).unwrap_or(0) + 1
+    }
+
+    /// The number of rows whose moves do not match.
+    pub fn differing(&self) -> usize {
+        self.rows.iter().filter(|row| !row.matches).count()
+    }
+}
+
+/// The renaming that turns the first recipe's start and goal pegs into the
+/// second's: `renaming[p - 1]` for each peg `p` = 1, 2, 3.
+///
+/// # Examples
+/// ```
+/// use hanoigame::recipe::peg_renaming;
+/// assert_eq!(peg_renaming(1, 3, 1, 3), [1, 2, 3]);
+/// assert_eq!(peg_renaming(1, 3, 2, 1), [2, 3, 1]);
+/// ```
+pub fn peg_renaming(
+    first_start: u32,
+    first_goal: u32,
+    second_start: u32,
+    second_goal: u32,
+) -> [u32; 3] {
+    let first_third: u32 = 6 - first_start - first_goal;
+    let second_third: u32 = 6 - second_start - second_goal;
+    let mut renaming: [u32; 3] = [0; 3];
+    for (from, to) in [
+        (first_start, second_start),
+        (first_goal, second_goal),
+        (first_third, second_third),
+    ] {
+        renaming[(from - 1) as usize] = to;
+    }
+    renaming
+}
+
+/// Refusal of [`compare`] for two recipes of different disc counts.
+pub const COMPARE_SAME_DISC_COUNT: &str = "Only recipes of the same disc count can be compared.";
+
+/// Set two recipes of the same disc count side by side.
+///
+/// # Errors
+/// [`COMPARE_SAME_DISC_COUNT`] when the disc counts differ.
+///
+/// # Examples
+/// ```
+/// use hanoigame::recipe::{compare, Comparison};
+/// use hanoigame::Recipe;
+/// let a: Recipe = Recipe::new("a", 2, vec![(1, 2), (1, 3), (2, 3)]);
+/// let b: Recipe = Recipe::new("b", 2, vec![(2, 3), (2, 1), (3, 1)]).with_pegs(2, 1);
+/// let c: Comparison = compare(&a, &b).unwrap();
+/// assert_eq!((c.renaming, c.differing()), ([2, 3, 1], 0));
+/// assert_eq!(c.colour_of(3, true), 2);
+/// ```
+pub fn compare(first: &Recipe, second: &Recipe) -> Result<Comparison, &'static str> {
+    if first.disk_count != second.disk_count {
+        return Err(COMPARE_SAME_DISC_COUNT);
+    }
+    let renaming: [u32; 3] = peg_renaming(
+        first.start_peg,
+        first.goal_peg,
+        second.start_peg,
+        second.goal_peg,
+    );
+    let steps: usize = first.default_moves.len().max(second.default_moves.len());
+    let rows: Vec<ComparisonRow> = (0..steps)
+        .map(|i| {
+            let a: Option<(u32, u32)> = first.default_moves.get(i).copied();
+            let renamed: Option<(u32, u32)> =
+                a.map(|(from, to)| (renaming[(from - 1) as usize], renaming[(to - 1) as usize]));
+            let b: Option<(u32, u32)> = second.default_moves.get(i).copied();
+            ComparisonRow {
+                step: i + 1,
+                first: a,
+                renamed,
+                second: b,
+                matches: renamed.is_some() && renamed == b,
+            }
+        })
+        .collect();
+    Ok(Comparison {
+        first: first.clone(),
+        second: second.clone(),
+        renaming,
+        rows,
+    })
+}
+
+/// One piece of a comparison line: its text and the colour label (1, 2 or 3)
+/// it is drawn in, or 0 for the default colour.
+pub type Segment = (String, u32);
+
+/// The comparison as lines of coloured segments: a heading, the renaming, the
+/// column headings, one line per step (a differing one ends in `  *`), and a
+/// summary. Every front-end draws these; one without colour joins the texts
+/// ([`format_comparison`]).
+pub fn comparison_segments(comparison: &Comparison) -> Vec<Vec<Segment>> {
+    let plain = |text: &str| -> Segment { (text.to_string(), 0) };
+    let move_cell = |mv: Option<(u32, u32)>, step: usize, renamed: bool| -> Vec<Segment> {
+        match mv {
+            None => Vec::new(),
+            Some((from, to)) => vec![
+                (format!("{step}: "), 0),
+                (from.to_string(), comparison.colour_of(from, renamed)),
+                plain(" -> "),
+                (to.to_string(), comparison.colour_of(to, renamed)),
+            ],
+        }
+    };
+    let width_of =
+        |cell: &[Segment]| -> usize { cell.iter().map(|(text, _)| text.chars().count()).sum() };
+    let first: &Recipe = &comparison.first;
+    let second: &Recipe = &comparison.second;
+    let headers: [&str; 3] = [&first.name, "Renamed", &second.name];
+    let cells: Vec<[Vec<Segment>; 3]> = comparison
+        .rows
+        .iter()
+        .map(|row| {
+            [
+                move_cell(row.first, row.step, false),
+                move_cell(row.renamed, row.step, true),
+                move_cell(row.second, row.step, true),
+            ]
+        })
+        .collect();
+    let widths: [usize; 3] = [0, 1, 2].map(|column: usize| {
+        cells
+            .iter()
+            .map(|cell| width_of(&cell[column]))
+            .chain(std::iter::once(headers[column].chars().count()))
+            .max()
+            .unwrap_or(0)
+    });
+    let mut renaming_line: Vec<Segment> = vec![plain("  Renaming: ")];
+    for peg in 1..=3u32 {
+        if peg > 1 {
+            renaming_line.push(plain(", "));
+        }
+        renaming_line.push(plain("peg "));
+        renaming_line.push((peg.to_string(), peg));
+        renaming_line.push(plain(" -> peg "));
+        renaming_line.push((comparison.renaming[(peg - 1) as usize].to_string(), peg));
+    }
+    let header_text: String = headers
+        .iter()
+        .zip(widths)
+        .map(|(header, width)| format!("{header:<width$}"))
+        .collect::<Vec<String>>()
+        .join("   ");
+    let mut lines: Vec<Vec<Segment>> = vec![
+        vec![(
+            format!(
+                "Comparing '{}' (peg {} to peg {}) with '{}' (peg {} to peg {}), {} discs:",
+                first.name,
+                first.start_peg,
+                first.goal_peg,
+                second.name,
+                second.start_peg,
+                second.goal_peg,
+                first.disk_count
+            ),
+            0,
+        )],
+        renaming_line,
+        vec![(format!("  {}", header_text.trim_end()), 0)],
+        vec![(
+            format!(
+                "  {}",
+                widths.map(|width: usize| "-".repeat(width)).join("   ")
+            ),
+            0,
+        )],
+    ];
+    for (row, cell) in comparison.rows.iter().zip(cells) {
+        let mut line: Vec<Segment> = vec![plain("  ")];
+        for (column, segments) in cell.into_iter().enumerate() {
+            if column > 0 {
+                line.push(plain("   "));
+            }
+            let used: usize = width_of(&segments);
+            line.extend(segments);
+            line.push((" ".repeat(widths[column] - used), 0));
+        }
+        if !row.matches {
+            line.push(plain("  *"));
+        }
+        lines.push(line);
+    }
+    let differing: usize = comparison.differing();
+    lines.push(vec![(
+        if differing == 0 {
+            "  Every move matches under the renaming.".to_string()
+        } else {
+            format!(
+                "  {differing} of {} steps {} (marked *).",
+                comparison.rows.len(),
+                if differing == 1 { "differs" } else { "differ" }
+            )
+        },
+        0,
+    )]);
+    lines
+}
+
+/// The comparison as plain text lines (trailing spaces trimmed), for a
+/// front-end without colour: the lines of [`comparison_segments`], joined.
+///
+/// # Examples
+/// ```
+/// use hanoigame::recipe::{compare, format_comparison};
+/// use hanoigame::Recipe;
+/// let a: Recipe = Recipe::new("solve-2-1to3", 2, vec![(1, 2), (1, 3), (2, 3)]);
+/// let b: Recipe = Recipe::new("solve-2-2to1", 2, vec![(2, 3), (2, 1), (3, 2)]).with_pegs(2, 1);
+/// let lines: Vec<String> = format_comparison(&compare(&a, &b).unwrap());
+/// assert_eq!(
+///     lines,
+///     [
+///         "Comparing 'solve-2-1to3' (peg 1 to peg 3) with 'solve-2-2to1' (peg 2 to peg 1), 2 discs:",
+///         "  Renaming: peg 1 -> peg 2, peg 2 -> peg 3, peg 3 -> peg 1",
+///         "  solve-2-1to3   Renamed     solve-2-2to1",
+///         "  ------------   ---------   ------------",
+///         "  1: 1 -> 2      1: 2 -> 3   1: 2 -> 3",
+///         "  2: 1 -> 3      2: 2 -> 1   2: 2 -> 1",
+///         "  3: 2 -> 3      3: 3 -> 1   3: 3 -> 2     *",
+///         "  1 of 3 steps differs (marked *).",
+///     ]
+/// );
+/// ```
+pub fn format_comparison(comparison: &Comparison) -> Vec<String> {
+    comparison_segments(comparison)
+        .iter()
+        .map(|line| {
+            line.iter()
+                .map(|(text, _)| text.as_str())
+                .collect::<String>()
+                .trim_end()
+                .to_string()
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
