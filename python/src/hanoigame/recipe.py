@@ -62,11 +62,16 @@ class Recipe:
         disk_count: Disc count of the game when the recipe was captured.
         default_moves: The move sequence as ``(from, to)`` pairs of 1-indexed
             physical peg numbers (default-label space).
+        start_peg: The 1-indexed physical peg the solved game started on.
+        goal_peg: The 1-indexed physical peg the solved game ended on. Both are
+            shown with the recipe; apply never uses them to remap.
     """
 
     name: str
     disk_count: int
     default_moves: tuple[tuple[int, int], ...]
+    start_peg: int = 1
+    goal_peg: int = 3
 
 
 @dataclass
@@ -85,8 +90,8 @@ class Recorder:
         >>> rec: Recorder = Recorder()
         >>> rec.record(1, 3)
         >>> rec.record(1, 2)
-        >>> rec.to_recipe("two-moves", disk_count=2)
-        Recipe(name='two-moves', disk_count=2, default_moves=((1, 3), (1, 2)))
+        >>> rec.to_recipe("two-moves", disk_count=2).default_moves
+        ((1, 3), (1, 2))
         >>> rec.reset()
         >>> rec.default_moves
         []
@@ -124,20 +129,33 @@ class Recorder:
         """
         del self.default_moves[count:]
 
-    def to_recipe(self, name: str, disk_count: int) -> Recipe:
+    def to_recipe(
+        self, name: str, disk_count: int, start_peg: int = 1, goal_peg: int = 3
+    ) -> Recipe:
         """Freeze the recorded moves into a named `Recipe`.
 
         Args:
             name: Identifier for the new recipe.
             disk_count: Disc count to record on the recipe.
+            start_peg: The 1-indexed peg the game started on.
+            goal_peg: The 1-indexed peg the game was won on.
 
         Returns:
             A `Recipe` holding a snapshot of the moves recorded so far.
+
+        Examples:
+            >>> rec: Recorder = Recorder()
+            >>> rec.record(2, 3)
+            >>> r: Recipe = rec.to_recipe("x", 1, start_peg=2, goal_peg=3)
+            >>> r.default_moves, r.start_peg, r.goal_peg
+            (((2, 3),), 2, 3)
         """
         return Recipe(
             name=name,
             disk_count=disk_count,
             default_moves=tuple(self.default_moves),
+            start_peg=start_peg,
+            goal_peg=goal_peg,
         )
 
 

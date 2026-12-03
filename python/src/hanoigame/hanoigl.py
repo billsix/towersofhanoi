@@ -62,7 +62,6 @@ from .presenter import (
     HOWTO_TEXT,
     Labelling,
     change_labels_on_pegs,
-    default_recipe_name,
     format_goal,
     format_move_tally,
     format_win_celebration,
@@ -937,7 +936,6 @@ class HanoiGL:
         """New Game: if a hand-won solution was not saved, ask first."""
         if (
             self.session.is_won()
-            and self.session.can_save_recipe()
             and not self.won_via_apply
             and not self.saved_current
         ):
@@ -1084,7 +1082,6 @@ class HanoiGL:
                 self.session.current_moves,
                 self.session.min_moves(),
                 first_win=first_win,
-                recipe_allowed=self.session.can_save_recipe(),
             )
         ]
         if self.win_lines:
@@ -1676,10 +1673,9 @@ class HanoiGL:
         if imgui.begin_menu("Recipe"):
             if imgui.menu_item_simple(
                 "Save current solution",
-                enabled=self.session.is_won()
-                and self.session.can_save_recipe(),
+                enabled=self.session.is_won(),
             ):
-                self.recipe_name = default_recipe_name(self.session.num_disks)
+                self.recipe_name = self.session.default_recipe_name()
                 self.popups_to_open.append("Save recipe")
             imgui.separator()
             names: list[str] = self.registry.names()
@@ -1691,6 +1687,7 @@ class HanoiGL:
                 assert recipe is not None  # listed by the registry itself
                 if imgui.begin_menu(
                     f"{name}  ({recipe.disk_count} discs,"
+                    f" peg {recipe.start_peg} to peg {recipe.goal_peg},"
                     f" {len(recipe.default_moves)} moves)"
                 ):
                     if imgui.menu_item_simple("View"):
@@ -1916,7 +1913,7 @@ class HanoiGL:
             imgui.same_line()
             discard: bool = imgui.button("Don't save")
             if save:
-                self.save_recipe(default_recipe_name(self.session.num_disks))
+                self.save_recipe(self.session.default_recipe_name())
             if (save or discard) and self.pending_new_game is not None:
                 self.new_game(self.pending_new_game)
             if save or discard:

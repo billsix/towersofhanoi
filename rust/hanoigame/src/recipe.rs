@@ -29,16 +29,39 @@ pub struct Recipe {
     pub disk_count: u32,
     /// The move sequence as `(from, to)` pairs of 1-indexed physical pegs.
     pub default_moves: Vec<(u32, u32)>,
+    /// The 1-indexed physical peg the solved game started on.
+    pub start_peg: u32,
+    /// The 1-indexed physical peg the solved game ended on. Both pegs are shown
+    /// with the recipe; apply never uses them to remap.
+    pub goal_peg: u32,
 }
 
 impl Recipe {
-    /// Construct a recipe directly (mostly for tests and the registry).
+    /// Construct a recipe from peg 1 to peg 3 directly (mostly for tests and
+    /// the registry); [`Recipe::with_pegs`] sets other pegs.
     pub fn new(name: &str, disk_count: u32, default_moves: Vec<(u32, u32)>) -> Self {
         Self {
             name: name.to_string(),
             disk_count,
             default_moves,
+            start_peg: 1,
+            goal_peg: 3,
         }
+    }
+
+    /// The same recipe recorded from `start_peg` to `goal_peg` (1-indexed).
+    ///
+    /// # Examples
+    /// ```
+    /// use hanoigame::Recipe;
+    /// let recipe: Recipe = Recipe::new("r", 1, vec![(2, 1)]).with_pegs(2, 1);
+    /// assert_eq!((recipe.start_peg, recipe.goal_peg), (2, 1));
+    /// ```
+    #[must_use]
+    pub fn with_pegs(mut self, start_peg: u32, goal_peg: u32) -> Self {
+        self.start_peg = start_peg;
+        self.goal_peg = goal_peg;
+        self
     }
 }
 

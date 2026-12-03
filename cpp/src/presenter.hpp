@@ -141,11 +141,6 @@ TEST_CASE("labels_to_towers maps a label pair to physical pegs, else nullopt") {
 
 // --- Start and goal pegs (feature-spec §4.1) --------------------------------
 
-// Shown instead of a save offer when a game is not from peg 1 to peg 3.
-inline constexpr const char *kRecipesOnlyOneToThree =
-    "Recipes are saved only from a game from peg 1 to peg 3; start a new game "
-    "with the default pegs to save a solution.";
-
 // The Tier-1 goal line, naming the game's start and goal pegs (0-indexed in,
 // 1-indexed in the line, as the player sees them).
 inline std::string format_goal(int num_disks, int start_peg, int goal_peg) {
@@ -187,15 +182,19 @@ TEST_CASE("start_goal_error refuses the same peg and a missing peg") {
 
 // --- Win celebration / recipe discovery ------------------------------------
 
-// The default name offered when saving a just-won solution ("solve-<N>"), the
-// prefill every front-end uses (feature-spec §4.5). Mirrors the Python oracle's
+// The default name offered when saving a just-won solution
+// ("solve-<N>-<start>to<goal>", the pegs 1-indexed), the prefill every
+// front-end uses (feature-spec §4.5). Mirrors the Python oracle's
 // presenter.default_recipe_name.
-inline std::string default_recipe_name(int num_disks) {
-  return "solve-" + std::to_string(num_disks);
+inline std::string default_recipe_name(int num_disks, int start_peg,
+                                       int goal_peg) {
+  return "solve-" + std::to_string(num_disks) + "-" +
+         std::to_string(start_peg) + "to" + std::to_string(goal_peg);
 }
 
-TEST_CASE("default_recipe_name is solve-<N>") {
-  CHECK(default_recipe_name(3) == "solve-3");
+TEST_CASE("default_recipe_name is solve-<N>-<start>to<goal>") {
+  CHECK(default_recipe_name(3, 1, 3) == "solve-3-1to3");
+  CHECK(default_recipe_name(2, 2, 1) == "solve-2-2to1");
 }
 
 // The win celebration + recipe-discovery lines shown on winning (feature-spec
@@ -204,14 +203,9 @@ TEST_CASE("default_recipe_name is solve-<N>") {
 // control is each GUI's to present (prefilled with default_recipe_name); this
 // is the shared wording, mirroring the Python oracle's format_win_celebration
 // string-for-string (the doctest asserts the exact lines).
-//
-// `recipe_allowed` is false for a game that is not from peg 1 to peg 3: the
-// recipe teaching is replaced by kRecipesOnlyOneToThree, and the GUI offers no
-// save.
 inline std::vector<std::string> format_win_celebration(int num_disks, int moves,
                                                        int min_moves,
-                                                       bool first_win,
-                                                       bool recipe_allowed) {
+                                                       bool first_win) {
   std::vector<std::string> lines;
   lines.push_back("Congratulations — you solved it in " +
                   std::to_string(moves) + (moves == 1 ? " move!" : " moves!"));
@@ -223,9 +217,7 @@ inline std::vector<std::string> format_win_celebration(int num_disks, int moves,
                     " more than the optimal " + std::to_string(min_moves) +
                     " for " + std::to_string(num_disks) + " discs.");
   }
-  if (!recipe_allowed) {
-    lines.emplace_back(kRecipesOnlyOneToThree);
-  } else if (first_win) {
+  if (first_win) {
     lines.push_back(
         "You can save this solution as a recipe and replay it on a new game —");
     lines.push_back("even a bigger stack — by relabelling the pegs.");
@@ -235,19 +227,13 @@ inline std::vector<std::string> format_win_celebration(int num_disks, int moves,
 }
 
 TEST_CASE("format_win_celebration mirrors the Python oracle's wording") {
-  const std::vector<std::string> first =
-      format_win_celebration(3, 7, 7, true, true);
+  const std::vector<std::string> first = format_win_celebration(3, 7, 7, true);
   REQUIRE(first.size() == 5);
   CHECK(first[0] == "Congratulations — you solved it in 7 moves!");
   CHECK(first[1] == "Optimal — the fewest possible for 3 discs.");
-  const std::vector<std::string> later =
-      format_win_celebration(3, 9, 7, false, true);
+  const std::vector<std::string> later = format_win_celebration(3, 9, 7, false);
   REQUIRE(later.size() == 2);
   CHECK(later[1] == "That is 2 more than the optimal 7 for 3 discs.");
-  const std::vector<std::string> elsewhere =
-      format_win_celebration(3, 7, 7, true, false);
-  REQUIRE(elsewhere.size() == 3);
-  CHECK(elsewhere[2] == kRecipesOnlyOneToThree);
 }
 
 } // namespace hanoi

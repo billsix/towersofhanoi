@@ -22,6 +22,8 @@
  * @typedef {object} RecipeInfo
  * @property {string} name
  * @property {number} disks
+ * @property {number} start_peg
+ * @property {number} goal_peg
  * @property {number} moves
  */
 
@@ -47,7 +49,7 @@
  * @property {number} start_peg
  * @property {number} goal_peg
  * @property {string} goal
- * @property {boolean} can_save
+ * @property {string} default_name
  * @property {number} moves
  * @property {number} min_moves
  * @property {[number, number, number]} labels
@@ -344,11 +346,11 @@ function drawBoard(s) {
  */
 async function maybeOfferSaveBeforeDiscard() {
   if (
-    !latest || !latest.won || !latest.can_save || wonViaApply || savedCurrent
+    !latest || !latest.won || wonViaApply || savedCurrent
   ) {
     return;
   }
-  const num = latest.num_disks;
+  const name = latest.default_name;
   const choice = /** @type {string} */ (
     await new Promise((resolve) => {
       const dialog = document.createElement("dialog");
@@ -377,7 +379,7 @@ async function maybeOfferSaveBeforeDiscard() {
     })
   );
   if (choice === "save") {
-    await invoke("save_recipe", { name: `solve-${num}` });
+    await invoke("save_recipe", { name });
     savedCurrent = true;
   }
 }
@@ -461,14 +463,14 @@ function render(s) {
    * @returns {void}
    */
   function renderRecipeMenu(s) {
-    // Only a won game from peg 1 to peg 3 can be saved (feature-spec §4.1).
+    // A won game from any pegs can be saved (feature-spec §4.1).
     const save = `<button class="menu-item" data-act="save"${
-      s.won && s.can_save ? "" : " disabled"
+      s.won ? "" : " disabled"
     }>Save current solution</button><hr />`;
     const body = s.recipes.length === 0
       ? `<span class="menu-empty">(no saved recipes yet)</span>`
       : s.recipes.map((r) =>
-        `<div class="recipe-row"><span>${r.name} (${r.disks} discs, ${r.moves} moves)</span>` +
+        `<div class="recipe-row"><span>${r.name} (${r.disks} discs, peg ${r.start_peg} to peg ${r.goal_peg}, ${r.moves} moves)</span>` +
         `<button class="menu-item" data-act="view" data-name="${r.name}">View</button>` +
         `<button class="menu-item" data-act="apply" data-name="${r.name}"${
           s.won ? " disabled" : ""
@@ -557,9 +559,7 @@ function render(s) {
 
   let message = s.message || "";
   if (s.won && !message) {
-    message = s.can_save
-      ? `Solved in ${s.moves} moves — save it as a recipe to replay it.`
-      : `Solved in ${s.moves} moves.`;
+    message = `Solved in ${s.moves} moves — save it as a recipe to replay it.`;
   }
   // The feedback line under the board (ui-design-principles ruling 8): a refusal
   // in the error colour; the element keeps its height while empty.
@@ -807,10 +807,10 @@ async function init() {
     const name = target.dataset.name;
     closeMenus();
     if (act === "save") {
-      const discs = latest ? latest.num_disks : 3;
+      if (!latest) return;
       render(
         /** @type {Snapshot} */ (await invoke("save_recipe", {
-          name: `solve-${discs}`,
+          name: latest.default_name,
         })),
       );
       savedCurrent = true;

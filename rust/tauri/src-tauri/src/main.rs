@@ -147,6 +147,8 @@ impl AppState {
                 self.registry.get(&name).map(|r| RecipeInfo {
                     name: name.clone(),
                     disks: r.disk_count,
+                    start_peg: r.start_peg,
+                    goal_peg: r.goal_peg,
                     moves: r.default_moves.len(),
                 })
             })
@@ -164,7 +166,11 @@ impl AppState {
             start_peg: self.game.start_peg,
             goal_peg: self.game.goal_peg,
             goal: presenter::format_goal(num_disks, self.game.start_peg, self.game.goal_peg),
-            can_save: (self.game.start_peg, self.game.goal_peg) == (0, 2),
+            default_name: presenter::default_recipe_name(
+                num_disks as usize,
+                self.game.start_peg as u32 + 1,
+                self.game.goal_peg as u32 + 1,
+            ),
             moves: self.game.current_moves,
             min_moves: (1u64 << num_disks) - 1,
             labels,
@@ -252,9 +258,9 @@ struct Snapshot {
     goal_peg: usize,
     /// The Tier-1 goal line naming both pegs (`presenter::format_goal`).
     goal: String,
-    /// Whether this game's solution may be saved: only a game from peg 1 to
-    /// peg 3.
-    can_save: bool,
+    /// The default name for saving this game's solution (feature-spec §4.5,
+    /// `presenter::default_recipe_name`): `solve-<N>-<start>to<goal>`.
+    default_name: String,
     moves: u32,
     min_moves: u64,
     /// The active peg labels (1-indexed) at physical pegs 0, 1, 2.
@@ -289,6 +295,9 @@ struct Snapshot {
 struct RecipeInfo {
     name: String,
     disks: u32,
+    /// The 1-indexed pegs the recipe's game started and ended on (shown only).
+    start_peg: u32,
+    goal_peg: u32,
     moves: usize,
 }
 
@@ -452,7 +461,6 @@ fn win_celebration(state: State<'_, Mutex<AppState>>, first_win: bool) -> Vec<St
         u64::from(st.game.current_moves),
         (1u64 << num_disks) - 1,
         first_win,
-        (st.game.start_peg, st.game.goal_peg) == (0, 2),
     )
 }
 

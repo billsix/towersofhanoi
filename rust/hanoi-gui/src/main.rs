@@ -69,8 +69,8 @@ const HOWTO_TEXT: &str = "Move the whole stack of discs from peg 1 to peg 3.\n\
      Relabelling and saved recipes unlock after your first win.\n\
      \n\
      New Game also lets you start the stack on any peg and choose any other\n\
-     peg as the goal; peg 1 to peg 3 is the default, and the only game whose\n\
-     solution can be saved as a recipe.";
+     peg as the goal; peg 1 to peg 3 is the default. A solution from any\n\
+     pegs can be saved as a recipe.";
 
 /// `Config` key: show the How-to-Play panel on launch. Cleared by the panel's
 /// "Don't show this again" checkbox; re-shown any time from Help / View.
@@ -305,10 +305,14 @@ impl GuiState {
         self.saved_current = false;
     }
 
-    /// Whether this game's solution may be saved: only a game from peg 1 to
-    /// peg 3 (feature-spec §4.1).
-    fn can_save_recipe(&self) -> bool {
-        (self.game.start_peg, self.game.goal_peg) == (0, 2)
+    /// The default name for saving this game's solution (feature-spec §4.5):
+    /// `solve-<N>-<start>to<goal>`, the pegs 1-indexed.
+    fn default_recipe_name(&self) -> String {
+        hanoigame::presenter::default_recipe_name(
+            self.game.num_disks as usize,
+            self.game.start_peg as u32 + 1,
+            self.game.goal_peg as u32 + 1,
+        )
     }
 
     /// The game the board shows: the reviewed state, or the live game.
@@ -379,8 +383,7 @@ impl GuiState {
             mb.enable_top(1, self.won_once); // Relabel pegs
             mb.enable_top(2, self.won_once); // Recipe
         }
-        self.recipe_save_item
-            .enable(self.is_won() && self.can_save_recipe());
+        self.recipe_save_item.enable(self.is_won());
 
         self.update_history();
         self.update_goal();
@@ -467,7 +470,6 @@ fn celebrate_win(state: &Rc<RefCell<GuiState>>) {
             u64::from(st.game.current_moves),
             st.min_moves(),
             first_win,
-            st.can_save_recipe(),
         );
         if let Some(first) = lines.first() {
             st.set_feedback(first, false);
@@ -525,7 +527,7 @@ fn celebrate_win(state: &Rc<RefCell<GuiState>>) {
 fn maybe_offer_save_before_discard(state: &Rc<RefCell<GuiState>>) {
     let frame: Frame = {
         let st: std::cell::Ref<'_, GuiState> = state.borrow();
-        if !st.is_won() || !st.can_save_recipe() || st.won_via_apply || st.saved_current {
+        if !st.is_won() || st.won_via_apply || st.saved_current {
             return;
         }
         st.frame.clone()
@@ -948,11 +950,7 @@ fn on_new_game_same(state: &Rc<RefCell<GuiState>>) {
 fn on_save(state: &Rc<RefCell<GuiState>>) {
     let (frame, default, won): (Frame, String, bool) = {
         let st: std::cell::Ref<'_, GuiState> = state.borrow();
-        (
-            st.frame.clone(),
-            hanoigame::presenter::default_recipe_name(st.game.num_disks as usize),
-            st.is_won(),
-        )
+        (st.frame.clone(), st.default_recipe_name(), st.is_won())
     };
     if !won {
         return;
@@ -1066,8 +1064,10 @@ fn rebuild_recipe_menu(state: &Rc<RefCell<GuiState>>) {
             continue;
         };
         let label: String = format!(
-            "{name}  ({} discs, {} moves)",
+            "{name}  ({} discs, peg {} to peg {}, {} moves)",
             recipe.disk_count,
+            recipe.start_peg,
+            recipe.goal_peg,
             recipe.default_moves.len()
         );
         let base: i32 = ID_RECIPE_BASE + 2 * i as i32;

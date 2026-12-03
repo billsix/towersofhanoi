@@ -77,8 +77,8 @@ const char *kHowtoText =
     "Relabelling and saved recipes unlock after your first win.\n"
     "\n"
     "New Game also lets you start the stack on any peg and choose any other\n"
-    "peg as the goal; peg 1 to peg 3 is the default, and the only game whose\n"
-    "solution can be saved as a recipe.";
+    "peg as the goal; peg 1 to peg 3 is the default. A solution from any\n"
+    "pegs can be saved as a recipe.";
 
 // wx.Config key: show the How-to-Play panel on launch. Cleared by the panel's
 // "Don't show this again" checkbox; re-shown any time from Help / View.
@@ -972,8 +972,7 @@ private:
   // yet saved, offer to save its solution as a recipe first (save-before-you-
   // close; the win-celebration UX doc). No-op otherwise.
   void maybe_offer_save_before_discard() {
-    if (!won() || !game_.can_save_recipe() || won_via_apply_ ||
-        saved_current_) {
+    if (!won() || won_via_apply_ || saved_current_) {
       return;
     }
     wxMessageDialog dlg(this,
@@ -1142,7 +1141,8 @@ private:
     steps->SetFont(wxFont(wxFontInfo(12).Family(wxFONTFAMILY_TELETYPE)));
     const std::size_t n = r->default_moves.size();
     steps->Append(wxString::Format(
-        "Recipe '%s' (%d discs, %zu moves):", name.c_str(), r->disk_count, n));
+        "Recipe '%s' (%d discs, peg %d to peg %d, %zu moves):", name.c_str(),
+        r->disk_count, r->start_peg, r->goal_peg, n));
     for (std::size_t i = 0; i < n; ++i) {
       steps->Append(wxString::Format("  step %zu: %d -> %d", i + 1,
                                      r->default_moves[i][0],
@@ -1157,12 +1157,13 @@ private:
 
   void on_save(wxCommandEvent &) { save_recipe_prompt(); }
 
-  // The prefilled solve-<N> name prompt (feature-spec §4.5), shared by the
+  // The prefilled solve-<N>-<start>to<goal> name prompt (feature-spec §4.5),
+  // shared by the
   // Recipe-menu Save and the win celebration's "Save as recipe".
   void save_recipe_prompt() {
     wxTextEntryDialog dlg(
         this, "Recipe name:", "Save Recipe",
-        wxString::FromUTF8(hanoi::default_recipe_name(game_.num_disks())));
+        wxString::FromUTF8(hanoi::default_recipe_name(game_)));
     if (dlg.ShowModal() != wxID_OK) {
       return;
     }
@@ -1172,7 +1173,7 @@ private:
     }
     const std::string key = name.ToStdString();
     const bool overwrote = registry_.get(key) != nullptr;
-    registry_.save(recorder_.to_recipe(key, game_.num_disks()));
+    registry_.save(recorder_.to_recipe(key, game_));
     saved_current_ = true;
     set_status((overwrote ? "Overwrote recipe '" : "Saved recipe '") + name +
                "'.");
@@ -1192,7 +1193,7 @@ private:
     refresh();
     const std::vector<std::string> lines = hanoi::format_win_celebration(
         game_.num_disks(), game_.current_moves(),
-        optimal_moves(game_.num_disks()), first_win, game_.can_save_recipe());
+        optimal_moves(game_.num_disks()), first_win);
     if (!lines.empty()) {
       set_status(wxString::FromUTF8(lines.front()));
     }
@@ -1377,8 +1378,10 @@ private:
       wxMenuItem *apply_item = submenu->Append(
           wxID_ANY, "&Apply", "Replay under the current labelling");
       recipe_menu_->AppendSubMenu(
-          submenu, wxString::Format("%s  (%d discs, %zu moves)", name.c_str(),
-                                    r->disk_count, r->default_moves.size()));
+          submenu,
+          wxString::Format("%s  (%d discs, peg %d to peg %d, %zu moves)",
+                           name.c_str(), r->disk_count, r->start_peg,
+                           r->goal_peg, r->default_moves.size()));
       Bind(
           wxEVT_MENU, [this, name](wxCommandEvent &) { view_recipe(name); },
           view_item->GetId());
@@ -1421,7 +1424,7 @@ private:
       mb->EnableTop(static_cast<std::size_t>(recipe_menu_pos_), won_once_);
     }
     // Only a won game from peg 1 to peg 3 can be saved (feature-spec §4.1).
-    recipe_save_item_->Enable(won() && game_.can_save_recipe());
+    recipe_save_item_->Enable(won());
     // Keep the Recipe menu's submenus in sync with the registry; recipes
     // change only on save, so rebuild only when the set differs.
     if (registry_.names() != recipe_menu_names_) {

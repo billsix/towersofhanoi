@@ -62,7 +62,6 @@ from .presenter import (
     HOWTO_TEXT,
     Labelling,
     change_labels_on_pegs,
-    default_recipe_name,
     format_goal,
     format_move_tally,
     format_win_celebration,
@@ -1024,6 +1023,7 @@ class HanoiFrame(wx.Frame):
             self._recipe_menu.AppendSubMenu(
                 submenu,
                 f"{name}  ({recipe.disk_count} discs, "
+                f"peg {recipe.start_peg} to peg {recipe.goal_peg}, "
                 f"{len(recipe.default_moves)} moves)",
             )
             self.Bind(
@@ -1154,7 +1154,6 @@ class HanoiFrame(wx.Frame):
             self.session.current_moves,
             self.session.min_moves(),
             first_win=first_win,
-            recipe_allowed=self.session.can_save_recipe(),
         )
         if lines:
             self._set_status(lines[0])
@@ -1207,7 +1206,6 @@ class HanoiFrame(wx.Frame):
         replaying a recipe, or already saved)."""
         if (
             not self.session.is_won()
-            or not self.session.can_save_recipe()
             or self._won_via_apply
             or self._solution_saved
         ):
@@ -1227,13 +1225,14 @@ class HanoiFrame(wx.Frame):
         self._save_recipe_with_prompt()
 
     def _save_recipe_with_prompt(self) -> None:
-        """Show the name dialog (default `solve-<n>`) and save on OK."""
+        """Show the name dialog (default `solve-<n>-<start>to<goal>`) and save
+        on OK."""
         dlg: wx.TextEntryDialog
         with wx.TextEntryDialog(
             self,
             "Recipe name:",
             "Save Recipe",
-            value=default_recipe_name(self.session.num_disks),
+            value=self.session.default_recipe_name(),
         ) as dlg:
             if dlg.ShowModal() != wx.ID_OK:
                 return
@@ -1303,7 +1302,7 @@ class HanoiFrame(wx.Frame):
         if self._recipe_menu_pos >= 0:
             menubar.EnableTop(self._recipe_menu_pos, self._won_once)
         # Only a won game from peg 1 to peg 3 can be saved (feature-spec §4.5).
-        self._recipe_save_item.Enable(won and self.session.can_save_recipe())
+        self._recipe_save_item.Enable(won)
         # Keep the Recipe menu's per-recipe submenus in sync with the registry;
         # recipes change only on save, so rebuild only when the set differs.
         if self.registry.names() != self._recipe_menu_names:

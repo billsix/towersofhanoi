@@ -150,8 +150,8 @@ assert "Goal: move all" in frame.GetStatusBar().GetStatusText(0)
 
 assert frame._history_list is not None
 # New Game with another start and goal (feature-spec §4.1): the pegs keep
-# their places, the status-bar goal names both, and a won game that is not
-# from peg 1 to peg 3 offers no recipe save.
+# their places, the status-bar goal names both, and the won game (peg 2 to
+# peg 1) can be saved under a default name that carries the pegs.
 frame.start_peg_value, frame.goal_peg_value = 1, 0
 frame._new_game(1)
 # Every win shows the pop-up, whatever the pegs (count the calls).
@@ -171,7 +171,8 @@ frame._on_board_drop(1, 0)
 assert frame.feedback.GetForegroundColour() != refused_colour
 assert frame.feedback.GetLabel().strip(), "the win line is shown"
 assert frame.session.is_won()
-assert not frame._recipe_save_item.IsEnabled(), "no save outside 1 -> 3"
+assert frame._recipe_save_item.IsEnabled(), "a win from any pegs saves"
+assert frame.session.default_recipe_name() == "solve-1-2to1"
 assert len(win_popups) == 1, win_popups  # a later win, other pegs
 
 print("SMOKE OK", frame._history_list.GetCount())

@@ -18,8 +18,8 @@
 use crate::commands::{Command, HELP_TEXT};
 use crate::model::{HanoiGame, Move, PegChoiceError};
 use crate::presenter::{
-    change_labels_on_pegs, format_move_tally, labelling_for, labels_to_towers, Labelling,
-    RECIPES_ONLY_ONE_TO_THREE,
+    change_labels_on_pegs, default_recipe_name, format_move_tally, labelling_for, labels_to_towers,
+    Labelling,
 };
 use crate::recipe::{
     apply, format_rebinding_table, replay_default_moves, Recipe, RecipeRegistry, Recorder,
@@ -92,20 +92,23 @@ impl<'r> GameSession<'r> {
         self.game.goal_peg
     }
 
-    /// Whether this game's solution may be saved as a recipe: only a game
-    /// from peg 1 to peg 3 (feature-spec §4.1). Another start or goal is
-    /// still won and counted, but offers no save.
+    /// The default name for saving this game's solution (feature-spec §4.5):
+    /// its disk count and its 1-indexed start and goal pegs.
     ///
     /// # Examples
     /// ```
     /// use hanoigame::{GameSession, RecipeRegistry};
     /// let mut registry: RecipeRegistry = RecipeRegistry::new();
-    /// assert!(GameSession::new(2, &mut registry).can_save_recipe());
-    /// let centre: GameSession = GameSession::with_pegs(2, &mut registry, 1, 2).unwrap();
-    /// assert!(!centre.can_save_recipe());
+    /// assert_eq!(GameSession::new(2, &mut registry).default_recipe_name(), "solve-2-1to3");
+    /// let centre: GameSession = GameSession::with_pegs(3, &mut registry, 1, 2).unwrap();
+    /// assert_eq!(centre.default_recipe_name(), "solve-3-2to3");
     /// ```
-    pub fn can_save_recipe(&self) -> bool {
-        (self.start_peg(), self.goal_peg()) == (0, 2)
+    pub fn default_recipe_name(&self) -> String {
+        default_recipe_name(
+            self.num_disks() as usize,
+            self.start_peg() as u32 + 1,
+            self.goal_peg() as u32 + 1,
+        )
     }
 
     // --- Read-only helpers --------------------------------------------------
@@ -215,16 +218,15 @@ impl<'r> GameSession<'r> {
     }
 
     /// Save the current move sequence under `name`; returns a one-line
-    /// confirmation. The caller must not call this mid-game. In a game that is
-    /// not from peg 1 to peg 3 nothing is saved and the line says why
-    /// ([`RECIPES_ONLY_ONE_TO_THREE`]).
+    /// confirmation. The caller must not call this mid-game. The recipe
+    /// records the game's start and goal pegs (1-indexed).
     pub fn save_recipe(&mut self, name: &str) -> String {
-        if !self.can_save_recipe() {
-            return RECIPES_ONLY_ONE_TO_THREE.to_string();
-        }
         let overwrote: bool = self.registry.contains(name);
-        self.registry
-            .save(self.recorder.to_recipe(name, self.num_disks()));
+        let recipe: Recipe = self
+            .recorder
+            .to_recipe(name, self.num_disks())
+            .with_pegs(self.start_peg() as u32 + 1, self.goal_peg() as u32 + 1);
+        self.registry.save(recipe);
         if overwrote {
             format!("Overwrote recipe '{name}'.")
         } else {
@@ -361,9 +363,11 @@ impl<'r> GameSession<'r> {
         };
         let n: usize = recipe.default_moves.len();
         let mut lines: Vec<String> = vec![format!(
-            "Recipe '{}' ({} discs, {n} move{plural}):",
+            "Recipe '{}' ({} discs, peg {} to peg {}, {n} move{plural}):",
             recipe.name,
             recipe.disk_count,
+            recipe.start_peg,
+            recipe.goal_peg,
             plural = if n == 1 { "" } else { "s" }
         )];
         for (i, &(a, b)) in recipe.default_moves.iter().enumerate() {
@@ -382,8 +386,10 @@ impl<'r> GameSession<'r> {
         for name in &names {
             let recipe: &Recipe = self.registry.get(name).expect("name came from names()");
             lines.push(format!(
-                "  {name:<width$}  ({} discs, {} moves)",
+                "  {name:<width$}  ({} discs, peg {} to peg {}, {} moves)",
                 recipe.disk_count,
+                recipe.start_peg,
+                recipe.goal_peg,
                 recipe.default_moves.len()
             ));
         }

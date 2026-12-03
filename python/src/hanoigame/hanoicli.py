@@ -195,7 +195,8 @@ def run(in_: TextIO, out: TextIO) -> int:
         ) -> None:
             """After a win, offer to save this solution as a recipe.
 
-            Pressing Enter accepts the default name ``solve-<n>`` (matching the
+            Pressing Enter accepts the default name ``solve-<n>-<start>to<goal>``
+            (matching the
             GUI, so the user needn't invent one); typing a name saves under it;
             typing ``-`` (or EOF) skips saving.
 
@@ -204,7 +205,7 @@ def run(in_: TextIO, out: TextIO) -> int:
                 in_: The stream the name is read from.
                 out: The stream the prompt and result are written to.
             """
-            default: str = presenter.default_recipe_name(session.num_disks)
+            default: str = session.default_recipe_name()
             line: str | None = _read_line(
                 f"\nSave this solution as a recipe? "
                 f"Enter to save as '{default}', a name to rename, "
@@ -280,14 +281,12 @@ def run(in_: TextIO, out: TextIO) -> int:
             session.current_moves,
             session.min_moves(),
             first_win=first_win,
-            recipe_allowed=session.can_save_recipe(),
         )
         line_out: str
         for line_out in celebration:
             out.write(line_out + "\n")
 
-        if session.can_save_recipe():
-            _prompt_save(session, in_, out)
+        _prompt_save(session, in_, out)
 
         again: str | None = _read_line("\nPlay again? (y/n): ", in_, out)
         if again is None:

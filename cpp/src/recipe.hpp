@@ -22,12 +22,27 @@
 namespace hanoi {
 
 // A saved move sequence in default-label space (each pair is 1-indexed
-// from,to).
+// from,to), with the 1-indexed pegs its game started and ended on (shown only;
+// apply never remaps by them).
 struct Recipe {
   std::string name;
   int disk_count;
   std::vector<std::array<int, 2>> default_moves;
+  int start_peg = 1;
+  int goal_peg = 3;
 };
+
+// The default name for saving `game`'s solution (feature-spec §4.5): its disk
+// count and its 1-indexed start and goal pegs.
+inline std::string default_recipe_name(const Game &game) {
+  return default_recipe_name(game.num_disks(), game.start_peg() + 1,
+                             game.goal_peg() + 1);
+}
+
+TEST_CASE("default_recipe_name(game) names the game's pegs") {
+  CHECK(default_recipe_name(Game{2}) == "solve-2-1to3");
+  CHECK(default_recipe_name(*Game::with_pegs(3, 1, 2)) == "solve-3-2to3");
+}
 
 // Frontend-side log of moves, in default-label space (1-indexed physical pegs).
 class Recorder {
@@ -49,6 +64,13 @@ public:
                                  int disk_count) const {
     return Recipe{name, disk_count, moves_};
   }
+  // Freeze the moves of `game` into a recipe that records its disk count and
+  // its start and goal pegs.
+  [[nodiscard]] Recipe to_recipe(const std::string &name,
+                                 const Game &game) const {
+    return Recipe{name, game.num_disks(), moves_, game.start_peg() + 1,
+                  game.goal_peg() + 1};
+  }
 
 private:
   std::vector<std::array<int, 2>> moves_;
@@ -67,6 +89,9 @@ TEST_CASE("Recorder logs default-space moves and freezes them into a recipe") {
   CHECK(recipe.disk_count == 2);
   CHECK(recipe.default_moves ==
         std::vector<std::array<int, 2>>{{1, 3}, {1, 2}});
+  const Recipe centre = rec.to_recipe("centre", *Game::with_pegs(2, 1, 0));
+  CHECK(centre.start_peg == 2);
+  CHECK(centre.goal_peg == 1);
   rec.reset(); // the recorder empties; the frozen recipe keeps its moves
   CHECK(rec.moves().empty());
   CHECK(recipe.default_moves ==

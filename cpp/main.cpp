@@ -203,8 +203,7 @@ void trigger_win(App &app, bool opened_view) {
   const bool first_win = !app.won_once;
   app.win_lines = hanoi::format_win_celebration(
       app.game.num_disks(), app.game.current_moves(),
-      optimal_moves(app.game.num_disks()), first_win,
-      app.game.can_save_recipe());
+      optimal_moves(app.game.num_disks()), first_win);
   if (!app.win_lines.empty()) {
     app.status = app.win_lines.front();
   }
@@ -219,8 +218,7 @@ void trigger_win(App &app, bool opened_view) {
 // New Game / New Game (Same Size): if the finished game was won by hand and not
 // yet saved, defer to the save-before-discard modal; else start immediately.
 void request_new_game(App &app, int n) {
-  if (app.won() && app.game.can_save_recipe() && !app.won_via_apply &&
-      !app.saved_current) {
+  if (app.won() && !app.won_via_apply && !app.saved_current) {
     app.pending_new_game = n;
     app.open_discard_save = true;
   } else {
@@ -618,10 +616,9 @@ void draw_menubar(App &app) {
   // solution" first; then each saved recipe is a submenu -> View / Apply
   // (point at the recipe, not an abstract verb). Matches the wxPython oracle.
   if (ImGui::BeginMenu("Recipe")) {
-    // Only a won game from peg 1 to peg 3 can be saved (feature-spec §4.1).
+    // A won game from any pegs can be saved (feature-spec §4.1).
     if (ImGui::MenuItem("Save current solution", nullptr, false,
-                        app.won() && app.game.can_save_recipe() &&
-                            !app.recorder.moves().empty())) {
+                        app.won() && !app.recorder.moves().empty())) {
       app.open_save = true;
     }
     if (ImGui::MenuItem("Reset recording", nullptr, false,
@@ -637,9 +634,11 @@ void draw_menubar(App &app) {
       for (const std::string &name : recipe_names) {
         const hanoi::Recipe *r = app.registry.get(name);
         char label[128];
-        std::snprintf(label, sizeof(label), "%s  (%d discs, %zu moves)",
-                      name.c_str(), r != nullptr ? r->disk_count : 0,
-                      r != nullptr ? r->default_moves.size() : 0);
+        std::snprintf(
+            label, sizeof(label), "%s  (%d discs, peg %d to peg %d, %zu moves)",
+            name.c_str(), r != nullptr ? r->disk_count : 0,
+            r != nullptr ? r->start_peg : 0, r != nullptr ? r->goal_peg : 0,
+            r != nullptr ? r->default_moves.size() : 0);
         if (ImGui::BeginMenu(label)) {
           if (ImGui::MenuItem("View")) {
             view_recipe(app, name);
@@ -666,10 +665,10 @@ void draw_menubar(App &app) {
 // The save-recipe modal (name input). Reached only when the game is won.
 void draw_save_modal(App &app) {
   if (app.open_save) {
-    // Prefill the default name solve-<N> (N = disk count), matching the Python
+    // Prefill the default name solve-<N>-<start>to<goal>, matching the Python
     // wx GUI and feature-spec.md §4.5 -- the user accepts or edits it.
-    std::snprintf(app.name_buf, sizeof(app.name_buf), "solve-%d",
-                  app.game.num_disks());
+    std::snprintf(app.name_buf, sizeof(app.name_buf), "%s",
+                  hanoi::default_recipe_name(app.game).c_str());
     ImGui::OpenPopup("Save recipe");
     app.open_save = false;
   }
@@ -681,7 +680,7 @@ void draw_save_modal(App &app) {
     if (ImGui::Button("Save") && app.name_buf[0] != '\0') {
       const std::string name = app.name_buf;
       const bool overwrote = app.registry.get(name) != nullptr;
-      app.registry.save(app.recorder.to_recipe(name, app.game.num_disks()));
+      app.registry.save(app.recorder.to_recipe(name, app.game));
       app.saved_current = true;
       app.status =
           (overwrote ? "Overwrote recipe '" : "Saved recipe '") + name + "'.";
@@ -740,8 +739,7 @@ void draw_discard_save_modal(App &app) {
     bool decided = false;
     if (ImGui::Button("Save")) {
       app.registry.save(app.recorder.to_recipe(
-          hanoi::default_recipe_name(app.game.num_disks()),
-          app.game.num_disks()));
+          hanoi::default_recipe_name(app.game), app.game));
       decided = true;
     }
     ImGui::SameLine();

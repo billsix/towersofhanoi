@@ -66,7 +66,7 @@ what they set out to do, and must be told so every time. Three earlier designs f
 
 - **Save is offered when the solution is about to be discarded** — when the player
   starts a **New Game** (also New Game (Same Size) and a disc-count change): *"Save your
-  solution as 'solve-N' before starting over?"* This is the familiar
+  solution as a recipe before starting over?"* This is the familiar
   **save-before-you-close** pattern, at a calm moment with nothing else on screen. It is
   **suppressed** when the finished solution was produced by **replaying a recipe**
   (nothing new to save) or was **already saved** from the Recipe menu.
@@ -75,10 +75,11 @@ what they set out to do, and must be told so every time. Three earlier designs f
 
 A terminal prints top-to-bottom with no overlapping windows, so it has more room and no
 collision: it shows **everything in sequence** at the win — the rebinding table (if
-relabelled), the congratulation, and the **save prompt** (prefilled `solve-N`,
-editable). The text UIs therefore keep offering the save **at the win itself**. This is
-a deliberate divergence from the GUIs, allowed because `feature-spec.md` §6 makes
-presentation a per-category choice while the *features* stay mandatory.
+relabelled), the congratulation, and the **save prompt** (prefilled
+`solve-N-<start>to<goal>`, editable). The text UIs therefore keep offering the save **at
+the win itself**. This is a deliberate divergence from the GUIs, allowed because
+`feature-spec.md` §6 makes presentation a per-category choice while the *features* stay
+mandatory.
 
 ## Why this shape (the principles)
 
@@ -121,10 +122,10 @@ is the close event.
 
 - **Wording** is one core helper per language —
   `presenter.format_win_celebration(num_disks, moves, min_moves, first_win)` plus
-  `default_recipe_name(n) → "solve-<n>"` — mirrored from the Python oracle
-  **string-for-string** (each port asserts the exact lines in a test). The helper
-  returns the congratulation + result, plus the teaching lines only when `first_win` is
-  true. Every GUI calls it on every win.
+  `default_recipe_name(n, start, goal) → "solve-<n>-<start>to<goal>"` — mirrored from
+  the Python oracle **string-for-string** (each port asserts the exact lines in a test).
+  The helper returns the congratulation + result, plus the teaching lines only when
+  `first_win` is true. Every GUI calls it on every win.
 - A GUI whose rebinding view must close first keeps the pop-up lines (or a flag) while
   that view is up, set only when the winning action opened the view, shown from the
   view's close/Dismiss handler, and cleared on New Game.

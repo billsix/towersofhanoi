@@ -46,9 +46,9 @@ from .commands import (
 )
 from .hanoimodel import HanoiGame, ValidMove
 from .presenter import (
-    RECIPES_ONLY_ONE_TO_THREE,
     Labelling,
     change_labels_on_pegs,
+    default_recipe_name,
     format_move_tally,
     labelling_for,
     labels_to_towers,
@@ -125,20 +125,21 @@ class GameSession:
         """The 0-indexed physical peg this game is won on."""
         return self.game.goal_peg
 
-    def can_save_recipe(self) -> bool:
-        """Return whether this game's solution may be saved as a recipe.
-
-        Recipes are only for the default game, from peg 1 to peg 3 (decided
-        2026-12-02); a game with another start or goal is still won and
-        counted, but offers no save.
+    def default_recipe_name(self) -> str:
+        """The default name for saving this game's solution (feature-spec
+        §4.5): its disk count and its 1-indexed start and goal pegs.
 
         Examples:
-            >>> GameSession(2, RecipeRegistry()).can_save_recipe()
-            True
-            >>> GameSession(2, RecipeRegistry(), start_peg=1).can_save_recipe()
-            False
+            >>> GameSession(2, RecipeRegistry()).default_recipe_name()
+            'solve-2-1to3'
+            >>> GameSession(
+            ...     3, RecipeRegistry(), start_peg=1, goal_peg=2
+            ... ).default_recipe_name()
+            'solve-3-2to3'
         """
-        return (self.start_peg, self.goal_peg) == (0, 2)
+        return default_recipe_name(
+            self.num_disks, self.start_peg + 1, self.goal_peg + 1
+        )
 
     @property
     def current_moves(self) -> int:
@@ -241,13 +242,15 @@ class GameSession:
     def save_recipe(self, name: str) -> str:
         """Save the current move sequence under `name`. Returns a one-line
         confirmation. Caller is responsible for not calling this mid-game.
-        In a game that is not from peg 1 to peg 3 nothing is saved and the
-        line says why (`presenter.RECIPES_ONLY_ONE_TO_THREE`)."""
-        if not self.can_save_recipe():
-            return RECIPES_ONLY_ONE_TO_THREE
+        The recipe records the game's start and goal pegs (1-indexed)."""
         overwrote = name in self.registry
         self.registry.save(
-            self.recorder.to_recipe(name, disk_count=self.num_disks)
+            self.recorder.to_recipe(
+                name,
+                disk_count=self.num_disks,
+                start_peg=self.start_peg + 1,
+                goal_peg=self.goal_peg + 1,
+            )
         )
         if overwrote:
             return f"Overwrote recipe {name!r}."
@@ -424,8 +427,9 @@ class GameSession:
         n_moves: int = len(recipe.default_moves)
         plural: str = "" if n_moves == 1 else "s"
         lines: list[str] = [
-            f"Recipe {recipe.name!r} "
-            f"({recipe.disk_count} discs, {n_moves} move{plural}):"
+            f"Recipe {recipe.name!r} ({recipe.disk_count} discs, "
+            f"peg {recipe.start_peg} to peg {recipe.goal_peg}, "
+            f"{n_moves} move{plural}):"
         ]
         i: int
         a: int
@@ -448,6 +452,7 @@ class GameSession:
             lines.append(
                 f"  {name:<{width}}  "
                 f"({recipe.disk_count} discs, "
+                f"peg {recipe.start_peg} to peg {recipe.goal_peg}, "
                 f"{len(recipe.default_moves)} moves)"
             )
         return lines

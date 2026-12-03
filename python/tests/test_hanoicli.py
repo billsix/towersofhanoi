@@ -186,7 +186,7 @@ def test_post_win_dash_skips_save() -> None:
 def test_post_win_empty_saves_default_name() -> None:
     """Pressing Enter (empty) at the post-win prompt saves as 'solve-<n>'."""
     output: str = _drive(_script("2", *WIN_2_OPTIMAL, "", "n"))
-    assert "Saved recipe 'solve-2'." in output
+    assert "Saved recipe 'solve-2-1to3'." in output
 
 
 def test_list_shows_saved_recipe_with_disc_count_and_moves() -> None:
@@ -195,7 +195,7 @@ def test_list_shows_saved_recipe_with_disc_count_and_moves() -> None:
         _script("2", *WIN_2_OPTIMAL, "win-2", "y", "2", "list", "quit")
     )
     assert "win-2" in output
-    assert "(2 discs, 3 moves)" in output
+    assert "(2 discs, peg 1 to peg 3, 3 moves)" in output
 
 
 def test_list_when_empty_says_so() -> None:
@@ -288,7 +288,7 @@ def test_show_prints_recipe_steps() -> None:
             "quit",
         )
     )
-    assert "Recipe 'two' (2 discs, 3 moves):" in output
+    assert "Recipe 'two' (2 discs, peg 1 to peg 3, 3 moves):" in output
     assert "  step 1: 1 -> 2" in output
     assert "  step 2: 1 -> 3" in output
     assert "  step 3: 2 -> 3" in output
@@ -387,12 +387,12 @@ def test_overwriting_recipe_name_says_so() -> None:
 
 def test_disc_prompt_takes_a_start_and_goal_peg() -> None:
     """'1 2 1' is one disc from the centre peg to peg 1: the goal line names
-    both pegs, the win is on peg 1, and no recipe save is offered."""
-    output: str = _drive(_script("1 2 1", "2 1", "n"))
+    both pegs, the win is on peg 1, and the saved recipe's name carries both."""
+    output: str = _drive(_script("1 2 1", "2 1", "", "n"))
     assert "Goal: move the disc from peg 2 to peg 1" in output
     assert "Congratulations — you solved it in 1 move!" in output
-    assert "Recipes are saved only from a game from peg 1 to peg 3" in output
-    assert "Save this solution as a recipe?" not in output
+    # A game from any pegs can be saved; the default name carries them.
+    assert "Saved recipe 'solve-1-2to1'." in output
 
 
 def test_same_start_and_goal_peg_is_refused() -> None:

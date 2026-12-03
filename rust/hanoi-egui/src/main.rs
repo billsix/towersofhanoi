@@ -238,17 +238,21 @@ impl HanoiApp {
     /// not yet saved, defer to the save-before-discard confirm window
     /// (`pending_new_game`); otherwise start the new game immediately.
     fn request_new_game(&mut self, n: u32) {
-        if self.is_won() && self.can_save_recipe() && !self.won_via_apply && !self.saved_current {
+        if self.is_won() && !self.won_via_apply && !self.saved_current {
             self.pending_new_game = Some(n);
         } else {
             self.new_game(n);
         }
     }
 
-    /// Whether this game's solution may be saved: only a game from peg 1 to
-    /// peg 3 (feature-spec §4.1).
-    fn can_save_recipe(&self) -> bool {
-        (self.game.start_peg, self.game.goal_peg) == (0, 2)
+    /// The default name for saving this game's solution (feature-spec §4.5):
+    /// `solve-<N>-<start>to<goal>`, the pegs 1-indexed.
+    fn default_recipe_name(&self) -> String {
+        default_recipe_name(
+            self.game.num_disks as usize,
+            self.game.start_peg as u32 + 1,
+            self.game.goal_peg as u32 + 1,
+        )
     }
 
     fn is_won(&self) -> bool {
@@ -332,7 +336,7 @@ impl HanoiApp {
         if !self.is_won() {
             return;
         }
-        let name: String = default_recipe_name(self.game.num_disks as usize);
+        let name: String = self.default_recipe_name();
         let msg: String = self.save(&name);
         self.saved_current = true;
         self.status = msg;
@@ -406,7 +410,6 @@ impl HanoiApp {
             u64::from(self.game.current_moves),
             self.min_moves(),
             first_win,
-            self.can_save_recipe(),
         );
         if let Some(first) = lines.first() {
             self.status = first.clone();
@@ -742,9 +745,7 @@ impl eframe::App for HanoiApp {
                 });
                 ui.add_enabled_ui(self.won_once, |ui| {
                     ui.menu_button("Recipe", |ui| {
-                        let can_save: bool = won
-                            && self.can_save_recipe()
-                            && !self.recorder.default_moves.is_empty();
+                        let can_save: bool = won && !self.recorder.default_moves.is_empty();
                         if ui
                             .add_enabled(can_save, egui::Button::new("Save current solution"))
                             .clicked()
@@ -765,8 +766,10 @@ impl eframe::App for HanoiApp {
                             for name in names {
                                 let label: String = match self.registry.get(&name) {
                                     Some(r) => format!(
-                                        "{name}  ({} discs, {} moves)",
+                                        "{name}  ({} discs, peg {} to peg {}, {} moves)",
                                         r.disk_count,
+                                        r.start_peg,
+                                        r.goal_peg,
                                         r.default_moves.len()
                                     ),
                                     None => name.clone(),
