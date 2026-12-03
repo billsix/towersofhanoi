@@ -3,8 +3,8 @@
 **Created:** 2026-12-03 (William Emerison Six <billsix@gmail.com>) — **done**
 2026-12-03.
 
-**Next:** `tasks/compare-recipes-side-by-side.md` (it uses the pegs a recipe now
-records).
+**Next:** `tasks/archive/2026/12/03/compare-recipes-side-by-side.md` (it uses the pegs a
+recipe now records).
 
 ## What changed and why
 
