@@ -543,12 +543,18 @@ private:
     recipe_save_item_ =
         recipe_menu_->Append(wxID_ANY, "&Save Current Solution\tCtrl+S",
                              "Save the just-won solution as a reusable recipe");
+    recipe_compare_item_ = recipe_menu_->Append(
+        wxID_ANY, "&Compare Recipes...",
+        "Set two saved recipes side by side, with the peg renaming");
     recipe_menu_->AppendSeparator();
     relabel_menu_pos_ = mb->FindMenu("Relabel pegs");
     recipe_menu_pos_ = relabel_menu_pos_ + 1;
     mb->Insert(static_cast<std::size_t>(recipe_menu_pos_), recipe_menu_,
                "&Recipe");
     Bind(wxEVT_MENU, &HanoiFrame::on_save, this, recipe_save_item_->GetId());
+    Bind(
+        wxEVT_MENU, [this](wxCommandEvent &) { show_compare_dialog(); },
+        recipe_compare_item_->GetId());
     rebuild_recipe_menu();
 
     // View menu: the always-visible move-history toggle, appended to the
@@ -1121,6 +1127,79 @@ private:
   // Recipe menu -> <name> -> View: show a saved recipe's steps; under a
   // relabelling, the three-panel rebinding view instead (hanoigui.py
   // _view_recipe).
+  // Recipe > Compare Recipes (feature-spec §4.12): two recipe choosers over
+  // the comparison, each peg number in its label colour so a peg of the first
+  // recipe and its image in the second share a colour.
+  void show_compare_dialog() {
+    const std::vector<std::string> names = registry_.names();
+    if (names.size() < 2) {
+      return;
+    }
+    wxArrayString choices;
+    for (const std::string &name : names) {
+      choices.Add(wxString::FromUTF8(name));
+    }
+    wxDialog dlg(this, wxID_ANY, "Compare recipes", wxDefaultPosition,
+                 wxSize(720, 520), wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER);
+    auto *first =
+        new wxChoice(&dlg, wxID_ANY, wxDefaultPosition, wxDefaultSize, choices);
+    auto *second =
+        new wxChoice(&dlg, wxID_ANY, wxDefaultPosition, wxDefaultSize, choices);
+    first->SetSelection(0);
+    second->SetSelection(1);
+    auto *text =
+        new wxTextCtrl(&dlg, wxID_ANY, "", wxDefaultPosition, wxDefaultSize,
+                       wxTE_MULTILINE | wxTE_READONLY | wxTE_RICH2);
+    const wxFont mono(wxFontInfo(12).Family(wxFONTFAMILY_TELETYPE));
+    const wxFont bold(wxFontInfo(12).Family(wxFONTFAMILY_TELETYPE).Bold());
+    text->SetFont(mono);
+    const wxColour plain = text->GetForegroundColour();
+    const auto draw = [&, this]() {
+      text->Clear();
+      const hanoi::Recipe *a =
+          registry_.get(names[static_cast<std::size_t>(first->GetSelection())]);
+      const hanoi::Recipe *b = registry_.get(
+          names[static_cast<std::size_t>(second->GetSelection())]);
+      const std::optional<hanoi::Comparison> comparison =
+          a != nullptr && b != nullptr ? hanoi::compare(*a, *b) : std::nullopt;
+      if (!comparison) {
+        text->SetDefaultStyle(wxTextAttr(plain, wxNullColour, mono));
+        text->AppendText(hanoi::COMPARE_SAME_DISC_COUNT);
+        return;
+      }
+      for (const std::vector<hanoi::Segment> &line :
+           hanoi::comparison_segments(*comparison)) {
+        for (const hanoi::Segment &segment : line) {
+          // SetDefaultStyle merges, so a plain piece names the plain colour,
+          // or it would keep the last peg's colour.
+          text->SetDefaultStyle(
+              segment.colour_label == 0
+                  ? wxTextAttr(plain, wxNullColour, mono)
+                  : wxTextAttr(kLabelColours[static_cast<std::size_t>(
+                                   segment.colour_label - 1)],
+                               wxNullColour, bold));
+          text->AppendText(wxString::FromUTF8(segment.text));
+        }
+        text->AppendText("\n");
+      }
+      text->SetInsertionPoint(0);
+    };
+    first->Bind(wxEVT_CHOICE, [&](wxCommandEvent &) { draw(); });
+    second->Bind(wxEVT_CHOICE, [&](wxCommandEvent &) { draw(); });
+    auto *choosers = new wxBoxSizer(wxHORIZONTAL);
+    choosers->Add(first, 1, wxRIGHT, 8);
+    choosers->Add(new wxStaticText(&dlg, wxID_ANY, "with"), 0,
+                  wxALIGN_CENTER_VERTICAL);
+    choosers->Add(second, 1, wxLEFT, 8);
+    auto *sizer = new wxBoxSizer(wxVERTICAL);
+    sizer->Add(choosers, 0, wxEXPAND | wxALL, 8);
+    sizer->Add(text, 1, wxEXPAND | wxLEFT | wxRIGHT, 8);
+    sizer->Add(new wxButton(&dlg, wxID_OK, "Close"), 0, wxALL, 8);
+    dlg.SetSizer(sizer);
+    draw();
+    dlg.ShowModal();
+  }
+
   void view_recipe(const std::string &name) {
     const hanoi::Recipe *r = registry_.get(name);
     if (r == nullptr) {
@@ -1342,8 +1421,9 @@ private:
   }
 
   // Rebuild the Recipe menu's tail: one submenu per saved recipe (View /
-  // Apply), or a disabled placeholder when none are saved. The head (Save +
-  // separator, items 0-1) is kept; everything after is deleted and re-appended.
+  // Apply), or a disabled placeholder when none are saved. The head (Save,
+  // Compare + separator, items 0-2) is kept; everything after is deleted and
+  // re-appended.
   // Mirrors hanoigui.py _rebuild_recipe_menu -- point at the recipe, not a
   // chooser verb.
   void rebuild_recipe_menu() {
@@ -1352,7 +1432,7 @@ private:
     std::size_t idx = 0;
     for (wxMenuItemList::const_iterator it = items.begin(); it != items.end();
          ++it, ++idx) {
-      if (idx >= 2) {
+      if (idx >= 3) {
         stale.push_back(*it);
       }
     }
@@ -1360,6 +1440,8 @@ private:
       recipe_menu_->Delete(item);
     }
     const std::vector<std::string> names = registry_.names();
+    // Comparing needs two recipes (feature-spec §4.12).
+    recipe_compare_item_->Enable(names.size() >= 2);
     if (names.empty()) {
       wxMenuItem *empty =
           recipe_menu_->Append(wxID_ANY, "(no saved recipes yet)");
@@ -1539,6 +1621,7 @@ private:
   // Recipe menu (Tier 3) built in code; the shared XRC has no Recipe menu.
   wxMenu *recipe_menu_ = nullptr;
   wxMenuItem *recipe_save_item_ = nullptr;
+  wxMenuItem *recipe_compare_item_ = nullptr;
   int relabel_menu_pos_ = -1;
   int recipe_menu_pos_ = -1;
   std::vector<std::string> recipe_menu_names_; // names reflected in the menu

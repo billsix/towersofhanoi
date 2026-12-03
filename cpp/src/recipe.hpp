@@ -425,4 +425,252 @@ TEST_CASE("format_rebinding_table is empty by default, three panels when "
   CHECK(joined.find("1: 1 -> 2") != std::string::npos);
 }
 
+// --- Compare two recipes (feature-spec §4.12) -------------------------------
+// Two solves of the same tower from different pegs are one recipe with the
+// pegs renamed. The renaming follows from the start and goal pegs alone: start
+// to start, goal to goal, the third peg to the third peg.
+
+// One step of a Comparison: each move is empty past its recipe's end.
+struct ComparisonRow {
+  std::size_t step;
+  std::optional<std::array<int, 2>> first;
+  std::optional<std::array<int, 2>> renamed;
+  std::optional<std::array<int, 2>> second;
+  bool matches;
+};
+
+// Two recipes of one disc count, side by side under a peg renaming:
+// `renaming[p - 1]` is the peg that peg `p` of `first` becomes (1-indexed),
+// and there is one row per step of the longer recipe.
+struct Comparison {
+  Recipe first;
+  Recipe second;
+  std::array<int, 3> renaming;
+  std::vector<ComparisonRow> rows;
+
+  // The colour label (1, 2 or 3) of `peg`: its own number in the first column,
+  // and in the renamed or second column the first-recipe peg that renames to
+  // it, so a peg and its image share a colour.
+  int colour_of(int peg, bool renamed) const {
+    if (!renamed) {
+      return peg;
+    }
+    const auto found = std::find(renaming.begin(), renaming.end(), peg);
+    return found == renaming.end()
+               ? 1
+               : static_cast<int>(found - renaming.begin()) + 1;
+  }
+
+  // The number of rows whose moves do not match.
+  std::size_t differing() const {
+    return static_cast<std::size_t>(
+        std::count_if(rows.begin(), rows.end(),
+                      [](const ComparisonRow &row) { return !row.matches; }));
+  }
+};
+
+// The renaming that turns the first recipe's start and goal pegs into the
+// second's: `renaming[p - 1]` for each peg `p` = 1, 2, 3.
+inline std::array<int, 3> peg_renaming(int first_start, int first_goal,
+                                       int second_start, int second_goal) {
+  std::array<int, 3> renaming{};
+  renaming[static_cast<std::size_t>(first_start - 1)] = second_start;
+  renaming[static_cast<std::size_t>(first_goal - 1)] = second_goal;
+  renaming[static_cast<std::size_t>(6 - first_start - first_goal - 1)] =
+      6 - second_start - second_goal;
+  return renaming;
+}
+
+TEST_CASE("peg_renaming maps start to start, goal to goal, third to third") {
+  CHECK(peg_renaming(1, 3, 2, 1) == std::array<int, 3>{2, 3, 1});
+  CHECK(peg_renaming(1, 3, 1, 3) == std::array<int, 3>{1, 2, 3});
+}
+
+// Refusal of compare() for two recipes of different disc counts.
+inline const char *const COMPARE_SAME_DISC_COUNT =
+    "Only recipes of the same disc count can be compared.";
+
+// Set two recipes of the same disc count side by side; empty when the disc
+// counts differ (show COMPARE_SAME_DISC_COUNT then).
+inline std::optional<Comparison> compare(const Recipe &first,
+                                         const Recipe &second) {
+  if (first.disk_count != second.disk_count) {
+    return std::nullopt;
+  }
+  const std::array<int, 3> renaming = peg_renaming(
+      first.start_peg, first.goal_peg, second.start_peg, second.goal_peg);
+  const auto rename = [&](int peg) {
+    return renaming[static_cast<std::size_t>(peg - 1)];
+  };
+  const std::size_t steps =
+      std::max(first.default_moves.size(), second.default_moves.size());
+  std::vector<ComparisonRow> rows;
+  for (std::size_t i = 0; i < steps; ++i) {
+    ComparisonRow row{i + 1, std::nullopt, std::nullopt, std::nullopt, false};
+    if (i < first.default_moves.size()) {
+      const std::array<int, 2> mv = first.default_moves[i];
+      row.first = mv;
+      row.renamed = std::array<int, 2>{rename(mv[0]), rename(mv[1])};
+    }
+    if (i < second.default_moves.size()) {
+      row.second = second.default_moves[i];
+    }
+    row.matches = row.renamed.has_value() && row.renamed == row.second;
+    rows.push_back(row);
+  }
+  return Comparison{first, second, renaming, rows};
+}
+
+// One piece of a comparison line: its text and the colour label (1, 2 or 3)
+// it is drawn in, or 0 for the default colour.
+struct Segment {
+  std::string text;
+  int colour_label;
+};
+
+// The comparison as lines of coloured segments: a heading, the renaming, the
+// column headings, one line per step (a differing one ends in `  *`), and a
+// summary. Every front-end draws these; one without colour joins the texts
+// (format_comparison).
+inline std::vector<std::vector<Segment>>
+comparison_segments(const Comparison &comparison) {
+  using Cell = std::vector<Segment>;
+  const auto move_cell = [&](const std::optional<std::array<int, 2>> &mv,
+                             std::size_t step, bool renamed) -> Cell {
+    if (!mv) {
+      return {};
+    }
+    const int from = (*mv)[0];
+    const int to = (*mv)[1];
+    return {{std::to_string(step) + ": ", 0},
+            {std::to_string(from), comparison.colour_of(from, renamed)},
+            {" -> ", 0},
+            {std::to_string(to), comparison.colour_of(to, renamed)}};
+  };
+  const auto width_of = [](const Cell &cell) {
+    std::size_t width = 0;
+    for (const Segment &segment : cell) {
+      width += segment.text.size();
+    }
+    return width;
+  };
+  const Recipe &first = comparison.first;
+  const Recipe &second = comparison.second;
+  const std::array<std::string, 3> headers{first.name, "Renamed", second.name};
+  std::vector<std::array<Cell, 3>> cells;
+  for (const ComparisonRow &row : comparison.rows) {
+    cells.push_back({move_cell(row.first, row.step, false),
+                     move_cell(row.renamed, row.step, true),
+                     move_cell(row.second, row.step, true)});
+  }
+  std::array<std::size_t, 3> widths{};
+  for (std::size_t column = 0; column < 3; ++column) {
+    widths[column] = headers[column].size();
+    for (const std::array<Cell, 3> &cell : cells) {
+      widths[column] = std::max(widths[column], width_of(cell[column]));
+    }
+  }
+  const auto pad = [](const std::string &text, std::size_t width) {
+    return text.size() >= width ? text
+                                : text + std::string(width - text.size(), ' ');
+  };
+
+  std::vector<std::vector<Segment>> lines;
+  lines.push_back(
+      {{"Comparing '" + first.name + "' (peg " +
+            std::to_string(first.start_peg) + " to peg " +
+            std::to_string(first.goal_peg) + ") with '" + second.name +
+            "' (peg " + std::to_string(second.start_peg) + " to peg " +
+            std::to_string(second.goal_peg) + "), " +
+            std::to_string(first.disk_count) + " discs:",
+        0}});
+  std::vector<Segment> renaming_line{{"  Renaming: ", 0}};
+  for (int peg = 1; peg <= 3; ++peg) {
+    if (peg > 1) {
+      renaming_line.push_back({", ", 0});
+    }
+    renaming_line.push_back({"peg ", 0});
+    renaming_line.push_back({std::to_string(peg), peg});
+    renaming_line.push_back({" -> peg ", 0});
+    renaming_line.push_back(
+        {std::to_string(comparison.renaming[static_cast<std::size_t>(peg - 1)]),
+         peg});
+  }
+  lines.push_back(renaming_line);
+  lines.push_back({{"  " + pad(headers[0], widths[0]) + "   " +
+                        pad(headers[1], widths[1]) + "   " + headers[2],
+                    0}});
+  lines.push_back(
+      {{"  " + std::string(widths[0], '-') + "   " +
+            std::string(widths[1], '-') + "   " + std::string(widths[2], '-'),
+        0}});
+  for (std::size_t i = 0; i < comparison.rows.size(); ++i) {
+    std::vector<Segment> line{{"  ", 0}};
+    for (std::size_t column = 0; column < 3; ++column) {
+      if (column > 0) {
+        line.push_back({"   ", 0});
+      }
+      const Cell &cell = cells[i][column];
+      line.insert(line.end(), cell.begin(), cell.end());
+      line.push_back({std::string(widths[column] - width_of(cell), ' '), 0});
+    }
+    if (!comparison.rows[i].matches) {
+      line.push_back({"  *", 0});
+    }
+    lines.push_back(line);
+  }
+  const std::size_t differing = comparison.differing();
+  lines.push_back(
+      {{differing == 0
+            ? std::string("  Every move matches under the renaming.")
+            : "  " + std::to_string(differing) + " of " +
+                  std::to_string(comparison.rows.size()) + " steps " +
+                  (differing == 1 ? "differs" : "differ") + " (marked *).",
+        0}});
+  return lines;
+}
+
+// The comparison as plain text lines (trailing spaces trimmed), for a
+// front-end without colour: the lines of comparison_segments(), joined.
+inline std::vector<std::string>
+format_comparison(const Comparison &comparison) {
+  std::vector<std::string> lines;
+  for (const std::vector<Segment> &line : comparison_segments(comparison)) {
+    std::string text;
+    for (const Segment &segment : line) {
+      text += segment.text;
+    }
+    text.erase(text.find_last_not_of(' ') + 1);
+    lines.push_back(text);
+  }
+  return lines;
+}
+
+TEST_CASE("format_comparison sets two recipes side by side under the "
+          "renaming") {
+  const Recipe first{"solve-2-1to3", 2, {{1, 2}, {1, 3}, {2, 3}}, 1, 3};
+  const Recipe second{"solve-2-2to1", 2, {{2, 3}, {2, 1}, {3, 2}}, 2, 1};
+  const std::optional<Comparison> comparison = compare(first, second);
+  REQUIRE(comparison.has_value());
+  CHECK(comparison->colour_of(3, true) == 2);
+  const std::vector<std::string> expected{
+      "Comparing 'solve-2-1to3' (peg 1 to peg 3) with 'solve-2-2to1' (peg 2 "
+      "to peg 1), 2 discs:",
+      "  Renaming: peg 1 -> peg 2, peg 2 -> peg 3, peg 3 -> peg 1",
+      "  solve-2-1to3   Renamed     solve-2-2to1",
+      "  ------------   ---------   ------------",
+      "  1: 1 -> 2      1: 2 -> 3   1: 2 -> 3",
+      "  2: 1 -> 3      2: 2 -> 1   2: 2 -> 1",
+      "  3: 2 -> 3      3: 3 -> 1   3: 3 -> 2     *",
+      "  1 of 3 steps differs (marked *).",
+  };
+  CHECK(format_comparison(*comparison) == expected);
+}
+
+TEST_CASE("compare refuses recipes of different disc counts") {
+  const Recipe one{"one", 1, {{1, 3}}, 1, 3};
+  const Recipe two{"two", 2, {{1, 2}, {1, 3}, {2, 3}}, 1, 3};
+  CHECK_FALSE(compare(one, two).has_value());
+}
+
 } // namespace hanoi

@@ -26,6 +26,7 @@
 #include "presenter.hpp"
 #include "recipe.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cfloat>
 #include <cmath>
@@ -71,9 +72,14 @@ struct App {
   // The last refusal's text: the feedback line is drawn in the error colour
   // while it still shows it (ui-design-principles ruling 8).
   std::string refused_status;
-  RecipeView view;             // the three-panel rebinding snapshot
-  bool open_save = false;      // request to open the save-recipe modal
-  bool open_help = false;      // request to open the help popup
+  RecipeView view;           // the three-panel rebinding snapshot
+  bool open_save = false;    // request to open the save-recipe modal
+  bool open_help = false;    // request to open the help popup
+  bool open_compare = false; // request to open the Compare window
+  // The two recipes the Compare window sets side by side (feature-spec §4.12),
+  // as indices into registry.names().
+  int compare_first = 0;
+  int compare_second = 1;
   std::string illegal_msg;     // pending illegal-move reason (-> popup)
   bool open_illegal = false;   // request to open the illegal-move popup
   bool want_quit = false;      // native: exit the loop
@@ -626,8 +632,14 @@ void draw_menubar(App &app) {
       app.recorder.reset();
       app.status = "Recording reset.";
     }
-    ImGui::Separator();
     const std::vector<std::string> recipe_names = app.registry.names();
+    if (ImGui::MenuItem("Compare recipes...", nullptr, false,
+                        recipe_names.size() >= 2)) {
+      app.compare_first = 0;
+      app.compare_second = 1;
+      app.open_compare = true;
+    }
+    ImGui::Separator();
     if (recipe_names.empty()) {
       ImGui::MenuItem("(no saved recipes yet)", nullptr, false, false);
     } else {
@@ -753,6 +765,83 @@ void draw_discard_save_modal(App &app) {
     }
     ImGui::EndPopup();
   }
+}
+
+// Recipe > Compare recipes (feature-spec §4.12): two recipe choosers over the
+// comparison, each peg number in its label colour so a peg of the first recipe
+// and its image in the second share a colour.
+void draw_compare_modal(App &app) {
+  if (app.open_compare) {
+    ImGui::OpenPopup("Compare recipes");
+    app.open_compare = false;
+  }
+  ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(),
+                          ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+  ImGui::SetNextWindowSize(ImVec2(640.0f, 420.0f), ImGuiCond_Appearing);
+  if (!ImGui::BeginPopupModal("Compare recipes", nullptr,
+                              ImGuiWindowFlags_None)) {
+    return;
+  }
+  const std::vector<std::string> names = app.registry.names();
+  const auto chooser = [&](const char *id, int &chosen) {
+    chosen = std::clamp(chosen, 0, static_cast<int>(names.size()) - 1);
+    ImGui::SetNextItemWidth(220.0f);
+    if (ImGui::BeginCombo(id,
+                          names[static_cast<std::size_t>(chosen)].c_str())) {
+      for (std::size_t i = 0; i < names.size(); ++i) {
+        if (ImGui::Selectable(names[i].c_str(),
+                              static_cast<int>(i) == chosen)) {
+          chosen = static_cast<int>(i);
+        }
+      }
+      ImGui::EndCombo();
+    }
+  };
+  if (names.size() >= 2) {
+    chooser("##compare-first", app.compare_first);
+    ImGui::SameLine();
+    ImGui::TextUnformatted("with");
+    ImGui::SameLine();
+    chooser("##compare-second", app.compare_second);
+    ImGui::Separator();
+    const hanoi::Recipe *first =
+        app.registry.get(names[static_cast<std::size_t>(app.compare_first)]);
+    const hanoi::Recipe *second =
+        app.registry.get(names[static_cast<std::size_t>(app.compare_second)]);
+    const std::optional<hanoi::Comparison> comparison =
+        first != nullptr && second != nullptr ? hanoi::compare(*first, *second)
+                                              : std::nullopt;
+    ImGui::BeginChild(
+        "comparison", ImVec2(0.0f, -ImGui::GetFrameHeightWithSpacing()),
+        ImGuiChildFlags_None, ImGuiWindowFlags_HorizontalScrollbar);
+    if (!comparison) {
+      ImGui::TextUnformatted(hanoi::COMPARE_SAME_DISC_COUNT);
+    } else {
+      for (const std::vector<hanoi::Segment> &line :
+           hanoi::comparison_segments(*comparison)) {
+        for (std::size_t i = 0; i < line.size(); ++i) {
+          if (i > 0) {
+            ImGui::SameLine(0.0f, 0.0f);
+          }
+          const hanoi::Segment &segment = line[i];
+          if (segment.colour_label == 0) {
+            ImGui::TextUnformatted(segment.text.c_str());
+          } else {
+            ImGui::PushStyleColor(ImGuiCol_Text,
+                                  kLabelColors[static_cast<std::size_t>(
+                                      segment.colour_label - 1)]);
+            ImGui::TextUnformatted(segment.text.c_str());
+            ImGui::PopStyleColor();
+          }
+        }
+      }
+    }
+    ImGui::EndChild();
+  }
+  if (ImGui::Button("Close")) {
+    ImGui::CloseCurrentPopup();
+  }
+  ImGui::EndPopup();
 }
 
 void draw_help_modal(App &app) {
@@ -957,6 +1046,7 @@ void draw_frame(App &app) {
   draw_win_modal(app);
   draw_discard_save_modal(app);
   draw_help_modal(app);
+  draw_compare_modal(app);
   draw_illegal_modal(app);
   draw_continue_modal(app);
 
