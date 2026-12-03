@@ -1,5 +1,5 @@
 ;; Emacs config for the hanoi Python subproject: helm, Python editing with lsp-mode +
-;; pyright (lsp-pyright). pyright-langserver is installed globally (npm) in the image.
+;; basedpyright (lsp-pyright). basedpyright-langserver is pip-installed in the image.
 ;; Layout: github.com/billsix/runClaudeInContainer tasks/reference/emacs-container-contract.md.
 (package-initialize)
 ;; Byte-compile each vendored package that has no .elc yet, through package.el's own
@@ -40,7 +40,7 @@
 ;; Pin the lsp project root. The Python subproject is ALWAYS mounted at /hanoi-python in
 ;; the container (REPO_MOUNT in the Makefile), and pyproject.toml / setup.py / src/ live
 ;; there -- so pin the root explicitly instead of letting lsp prompt "Import project
-;; root?" or guess. pyright then reads pyproject.toml and treats src/ as the project.
+;; root?" or guess. basedpyright then reads pyproject.toml and treats src/ as the project.
 (setq lsp-auto-guess-root nil)
 (defun hanoi-python-lsp-root (&rest _)
   "The fixed in-container project root for the hanoi Python subproject."
@@ -68,9 +68,11 @@
 (use-package yasnippet
   :config (yas-global-mode 1))
 
-;; Python is lsp-mode's (pyright); eglot serves only emacs-lisp (preferences.el), so one
+;; Python is lsp-mode's (basedpyright); eglot serves only emacs-lisp (preferences.el), so one
 ;; client attaches to a Python buffer.
 (use-package lsp-pyright
+  :init
+  (setq lsp-pyright-langserver-command "basedpyright")
   :hook (python-mode . (lambda ()
                          (require 'lsp-pyright)
                          (lsp-deferred)))

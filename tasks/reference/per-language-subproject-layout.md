@@ -122,12 +122,12 @@ language's packages.
    (setq lsp-inlay-hint-enable t)
    (setq lsp-rust-analyzer-display-parameter-hints t)
    ```
-   rust-analyzer and clangd send parameter names; npm `pyright` sends no inlay hints, so
-   the Python subproject's config sets the lines for uniformity but shows none.
+   rust-analyzer, clangd and basedpyright (Python) send parameter names.
 
-The language server itself: Python → `lsp-pyright` (pyright via npm, installed under
-`USE_EMACS`); Rust → `rust-mode` + `lsp-mode` with `rust-analyzer` (dnf, on PATH); C++ →
-`lsp-mode` + `clangd` (reads `compile_commands.json` from the cmake `build/`).
+The language server itself: Python → `lsp-pyright` driving basedpyright (pip, its own
+venv, `entrypoint/install-basedpyright.sh`, installed under `USE_EMACS`); Rust →
+`rust-mode` + `lsp-mode` with `rust-analyzer` (dnf, on PATH); C++ → `lsp-mode` +
+`clangd` (reads `compile_commands.json` from the cmake `build/`).
 
 ## CI — a thin wrapper over the gates
 
