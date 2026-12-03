@@ -55,9 +55,10 @@ targets (gated on the `EMSCRIPTEN` variable).
   test; the GUI/wasm binaries compile them out with `-DDOCTEST_CONFIG_DISABLE` (set
   per-target in `CMakeLists.txt`), and a separate native-only `hanoi-tests` executable
   (runner at `tests/run_tests.cpp`) builds them in.
-- `make format` (clang-format, never the vendored `imgui/` or `doctest/`),
-  `make shell`/`shell-exec`, `make image-export`/`image-import`,
-  `make update-emacs-packages`.
+- `make format` (clang-format in the fleet style, `.clang-format`: Google, one argument
+  per line when a call does not fit; never the vendored `imgui/` or `doctest/`, whose
+  `.clang-format` files hold `DisableFormat: true`), `make shell`/`shell-exec`,
+  `make image-export`/`image-import`, `make update-emacs-packages`.
 - `make update-doctest DOCTEST_REF=<tag>` — re-vendor the doctest single header
   (`doctest/doctest.h`, pinned **v2.5.3**), like `make update-imgui`.
 
