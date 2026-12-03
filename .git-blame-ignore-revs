@@ -6,3 +6,6 @@
 
 # Markdown: rewrap to 88 columns with mdformat
 f81f8b3a431c4e10267f414adc092a7bf9381bd1
+
+# cpp: reformat with the fleet clang-format (2026-12-03)
+e43381147ab5b78be0cf65adaf7d7224244cc853
