@@ -44,9 +44,6 @@ class KotlinHanoiEngine(discCount: Int) : HanoiEngine {
     override val goalText: String
         get() = formatGoal(discCount, session.game.startPeg, session.game.goalPeg)
 
-    override val canSaveRecipe: Boolean
-        get() = session.canSaveRecipe()
-
     override val labelling: Labelling
         get() = session.labelling
 
@@ -78,7 +75,6 @@ class KotlinHanoiEngine(discCount: Int) : HanoiEngine {
                         moveCount,
                         optimalMoveCount,
                         firstWin,
-                        session.canSaveRecipe(),
                     ),
             )
         }
@@ -95,7 +91,7 @@ class KotlinHanoiEngine(discCount: Int) : HanoiEngine {
         get() = registry.names().mapNotNull(registry::get)
 
     override val defaultRecipeName: String
-        get() = defaultRecipeName(discCount)
+        get() = defaultRecipeName(discCount, session.game.startPeg + 1, session.game.goalPeg + 1)
 
     override val howToPlayText: String
         get() = HOWTO_TEXT
@@ -149,7 +145,6 @@ class KotlinHanoiEngine(discCount: Int) : HanoiEngine {
     }
 
     override fun saveRecipe(name: String): SaveResult {
-        check(session.canSaveRecipe()) { RECIPES_ONLY_ONE_TO_THREE }
         val (recipe: Recipe, overwrote: Boolean) = session.saveRecipe(name)
         return SaveResult(recipe, overwrote, session.saveMessage(name, overwrote))
     }

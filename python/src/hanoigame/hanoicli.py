@@ -195,10 +195,10 @@ def run(in_: TextIO, out: TextIO) -> int:
         ) -> None:
             """After a win, offer to save this solution as a recipe.
 
-            Pressing Enter accepts the default name ``solve-<n>-<start>to<goal>``
-            (matching the
-            GUI, so the user needn't invent one); typing a name saves under it;
-            typing ``-`` (or EOF) skips saving.
+            Pressing Enter accepts the default name
+            ``solve-<n>-<start>to<goal>`` (matching the GUI, so the user needn't
+            invent one); typing a name saves under it; typing ``-`` (or EOF)
+            skips saving.
 
             Args:
                 session: The won session whose solution may be saved.

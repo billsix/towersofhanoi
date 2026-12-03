@@ -8,8 +8,17 @@ package com.github.billsix.hanoi.engine
  * @property moves the moves in physical peg numbers, whatever labelling was active when they
  *   were made. When the recipe is applied, the same numbers are read as labels under the
  *   labelling current at that time.
+ * @property startPeg the physical peg (1 to 3) the solved game started on.
+ * @property goalPeg the physical peg (1 to 3) the solved game ended on. Both are shown with
+ *   the recipe; applying it never uses them.
  */
-data class Recipe(val name: String, val discCount: Int, val moves: List<Move>)
+data class Recipe(
+    val name: String,
+    val discCount: Int,
+    val moves: List<Move>,
+    val startPeg: Int = 1,
+    val goalPeg: Int = 3,
+)
 
 /**
  * The outcome of [HanoiEngine.saveRecipe].

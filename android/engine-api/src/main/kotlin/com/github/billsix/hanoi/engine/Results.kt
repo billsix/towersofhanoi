@@ -12,9 +12,7 @@ sealed interface WinState {
      * @property optimalMoveCount the fewest moves possible, `2^discCount - 1`.
      * @property firstWinOfSession whether this is the first win since the engine was created.
      * @property celebrationLines the congratulation and the result against the optimum; on
-     *   the first win of the session also the lines that teach what recipes are; in a game
-     *   that is not from peg 1 to peg 3, instead of those, the line saying recipes are saved
-     *   only from such a game.
+     *   the first win of the session also the lines that teach what recipes are.
      */
     data class Won(
         val moveCount: Int,

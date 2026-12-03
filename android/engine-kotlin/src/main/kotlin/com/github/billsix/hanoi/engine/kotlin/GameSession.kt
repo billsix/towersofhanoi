@@ -62,9 +62,6 @@ internal class GameSession(
     var game: HanoiGame = HanoiGame(discCount, startPeg, goalPeg)
         private set
 
-    /** Whether this game's solution may be saved: only a game from tower 0 to tower 2. */
-    fun canSaveRecipe(): Boolean = game.startPeg == 0 && game.goalPeg == 2
-
     /** The labelling the pegs currently wear. */
     var labelling: Labelling = Labelling.ONE_TWO_THREE
 
@@ -142,7 +139,7 @@ internal class GameSession(
      */
     fun saveRecipe(name: String): Pair<Recipe, Boolean> {
         val overwrote: Boolean = name in registry
-        val recipe: Recipe = recorder.toRecipe(name, discCount)
+        val recipe: Recipe = recorder.toRecipe(name, discCount, game.startPeg + 1, game.goalPeg + 1)
         registry.save(recipe)
         return Pair(recipe, overwrote)
     }
@@ -281,7 +278,8 @@ internal class GameSession(
         val plural: String = if (recipe.moves.size == 1) "" else "s"
         val header: String =
             "Recipe ${pythonRepr(recipe.name)} " +
-                "(${recipe.discCount} discs, ${recipe.moves.size} move$plural):"
+                "(${recipe.discCount} discs, peg ${recipe.startPeg} to peg ${recipe.goalPeg}, " +
+                "${recipe.moves.size} move$plural):"
         return listOf(header) +
             recipe.moves.mapIndexed { index: Int, move: Move ->
                 "  step ${index + 1}: ${move.from} -> ${move.to}"
@@ -298,7 +296,8 @@ internal class GameSession(
         return listOf("Saved recipes:") +
             names.mapNotNull(registry::get).map { recipe: Recipe ->
                 "  ${recipe.name.leftJustified(width)}  " +
-                    "(${recipe.discCount} discs, ${recipe.moves.size} moves)"
+                    "(${recipe.discCount} discs, peg ${recipe.startPeg} to peg ${recipe.goalPeg}, " +
+                    "${recipe.moves.size} moves)"
             }
     }
 

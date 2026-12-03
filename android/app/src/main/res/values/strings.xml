@@ -65,7 +65,7 @@
         <item quantity="one">%d move</item>
         <item quantity="other">%d moves</item>
     </plurals>
-    <string name="recipe_summary">%1$s, %2$s</string>
+    <string name="recipe_summary">%1$s, peg %3$d to peg %4$d, %2$s</string>
     <string name="recipe_view">View</string>
     <string name="recipe_apply">Apply</string>
     <string name="recipe_view_description">View recipe %s</string>
@@ -102,7 +102,7 @@
     <string name="dialog_new_game_message">How many discs?</string>
     <string name="dialog_new_game_start">Start</string>
     <string name="dialog_new_game_start_peg">Start peg</string>
-    <string name="dialog_new_game_goal_peg">Goal peg (only a peg 1 to peg 3 game can be saved as a recipe)</string>
+    <string name="dialog_new_game_goal_peg">Goal peg</string>
     <string name="peg_1">Peg 1</string>
     <string name="peg_2">Peg 2</string>
     <string name="peg_3">Peg 3</string>

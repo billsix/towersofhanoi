@@ -86,6 +86,8 @@ class RecipeAdapter(
                 R.string.recipe_summary,
                 resources.getQuantityString(R.plurals.recipe_discs, recipe.discCount, recipe.discCount),
                 resources.getQuantityString(R.plurals.recipe_moves, recipe.moves.size, recipe.moves.size),
+                recipe.startPeg,
+                recipe.goalPeg,
             )
         binding.recipeView.isEnabled = item.isEnabled
         binding.recipeApply.isEnabled = item.isEnabled

@@ -30,6 +30,7 @@ class SavedGameCodecTest {
                         Recipe("solve-1", 1, listOf(Move(1, 3))),
                         Recipe("two words, a \\ and\na line break", 2, solution(2)),
                         Recipe("recipe 3 13 x", 1, emptyList()),
+                        Recipe("from the centre", 1, listOf(Move(2, 1)), 2, 1),
                     ),
                 hasWon = true,
                 reviewCount = 2,
@@ -92,7 +93,8 @@ class RestoreByReplayTest {
         assertTrue(restored.state.recipes.isEmpty())
         assertTrue(restored.state.history.isEmpty())
         restored.play(solution(1))
-        assertNull(restored.state.dialog)
+        val dialog: DialogState? = restored.state.dialog
+        assertTrue(dialog is DialogState.Win && dialog.lines.size == 2) // no re-teaching
         assertTrue(restored.state.status is Status.EngineMessage)
     }
 

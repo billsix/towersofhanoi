@@ -139,7 +139,8 @@ class PresenterTest {
 
     @Test
     fun winCelebration() {
-        assertEquals("solve-3", defaultRecipeName(3))
+        assertEquals("solve-3-1to3", defaultRecipeName(3, 1, 3))
+        assertEquals("solve-1-2to1", defaultRecipeName(1, 2, 1))
         assertEquals(7, minMoves(3))
         assertEquals(
             listOf(

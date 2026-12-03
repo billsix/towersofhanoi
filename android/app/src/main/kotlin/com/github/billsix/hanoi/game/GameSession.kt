@@ -389,9 +389,8 @@ class GameSession(private val engine: HanoiEngine) {
     private fun isSolved(board: BoardState): Boolean =
         board.pegs.getOrNull(engine.goalPeg - 1)?.discs?.size == board.discCount
 
-    /** Only a won game from peg 1 to peg 3 can be saved (feature-spec §4.1). */
-    private fun canSave(): Boolean =
-        reviewCount == null && engine.winState is WinState.Won && engine.canSaveRecipe
+    /** A won game from any pegs can be saved (feature-spec §4.1), except while reviewing. */
+    private fun canSave(): Boolean = reviewCount == null && engine.winState is WinState.Won
 
     /** The pegs the disc on the picked peg may go to; empty with no pick or in review. */
     private fun targetPegs(shown: BoardState): Set<Int> {
@@ -509,7 +508,7 @@ class GameSession(private val engine: HanoiEngine) {
     /** Offers the save when it is due, else starts the new game [next]. */
     private fun leaveForNewGame(next: NewGame) {
         val saveIsDue: Boolean =
-            engine.winState is WinState.Won && engine.canSaveRecipe && !wonViaApply && !solutionSaved
+            engine.winState is WinState.Won && !wonViaApply && !solutionSaved
         if (saveIsDue) {
             dialog = DialogState.OfferSave(next)
         } else {

@@ -51,26 +51,22 @@ abstract class HanoiEngineContract {
         val engine: HanoiEngine = createEngine(discCount = 3)
         assertEquals(Pair(1, 3), Pair(engine.startPeg, engine.goalPeg))
         assertEquals("Goal: move all 3 discs from peg 1 to peg 3", engine.goalText)
-        assertTrue(engine.canSaveRecipe)
         engine.newGame(2, startPeg = 2, goalPeg = 1)
         assertEquals(Pair(2, 1), Pair(engine.startPeg, engine.goalPeg))
         assertEquals("Goal: move all 2 discs from peg 2 to peg 1", engine.goalText)
-        assertFalse(engine.canSaveRecipe)
         // The pegs keep their places: the tower stands on the centre peg.
         assertEquals(listOf(2, 1), engine.board.pegs[1].discs)
         for (move: String in listOf("2 3", "2 1", "3 1")) {
             engine.runCommand(move)
         }
-        val won: WinState.Won = wonState(engine)
+        wonState(engine)
+        // A game from any pegs is saved; the recipe and its default name carry the pegs.
+        assertEquals("solve-2-2to1", engine.defaultRecipeName)
+        val saved: SaveResult = engine.saveRecipe(engine.defaultRecipeName)
         assertEquals(
-            "Recipes are saved only from a game from peg 1 to peg 3; start a new game with " +
-                "the default pegs to save a solution.",
-            won.celebrationLines.last(),
+            Recipe("solve-2-2to1", 2, listOf(Move(2, 3), Move(2, 1), Move(3, 1)), 2, 1),
+            saved.recipe,
         )
-        val refused: IllegalStateException =
-            assertFailsWith<IllegalStateException> { engine.saveRecipe("centre") }
-        assertEquals(won.celebrationLines.last(), refused.message)
-        assertEquals(emptyList(), engine.recipes)
         val same: IllegalArgumentException =
             assertFailsWith<IllegalArgumentException> { engine.newGame(1, startPeg = 1, goalPeg = 1) }
         assertEquals("The start and goal pegs must be different pegs.", same.message)
@@ -88,7 +84,7 @@ abstract class HanoiEngineContract {
         assertFalse(engine.hasWonThisSession)
         assertEquals(emptyList(), engine.history)
         assertEquals(emptyList(), engine.recipes)
-        assertEquals("solve-3", engine.defaultRecipeName)
+        assertEquals("solve-3-1to3", engine.defaultRecipeName)
         assertTrue("Never place a larger disc on a smaller one." in engine.howToPlayText)
         assertEquals(listOf(Move(1, 2), Move(1, 3)), engine.validMoves)
         assertEquals("Valid moves: 1 -> 2, 1 -> 3", engine.validMovesText)
@@ -301,23 +297,23 @@ abstract class HanoiEngineContract {
             engine.saveRecipe("win-2"),
         )
         assertEquals(
-            "Saved recipe 'solve-2'.",
+            "Saved recipe 'solve-2-1to3'.",
             engine.saveRecipe(engine.defaultRecipeName).message,
         )
         assertEquals(expected, engine.recipe("win-2"))
         assertNull(engine.recipe("ghost"))
-        assertEquals(listOf("solve-2", "win-2"), engine.recipes.map { recipe: Recipe -> recipe.name })
+        assertEquals(listOf("solve-2-1to3", "win-2"), engine.recipes.map { recipe: Recipe -> recipe.name })
         assertEquals(
             listOf(
                 "Saved recipes:",
-                "  solve-2  (2 discs, 3 moves)",
-                "  win-2    (2 discs, 3 moves)",
+                "  solve-2-1to3  (2 discs, peg 1 to peg 3, 3 moves)",
+                "  win-2         (2 discs, peg 1 to peg 3, 3 moves)",
             ),
             drive(engine, listOf("list")),
         )
         assertEquals(
             listOf(
-                "Recipe 'win-2' (2 discs, 3 moves):",
+                "Recipe 'win-2' (2 discs, peg 1 to peg 3, 3 moves):",
                 "  step 1: 1 -> 2",
                 "  step 2: 1 -> 3",
                 "  step 3: 2 -> 3",

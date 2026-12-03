@@ -55,7 +55,8 @@ data class SavedGame(
             )
         val recipeLines: List<String> =
             recipes.map { recipe: Recipe ->
-                "recipe ${recipe.discCount} ${encodeMoves(recipe.moves)} ${escape(recipe.name)}"
+                "recipe ${recipe.discCount}@${recipe.startPeg}${recipe.goalPeg} " +
+                    "${encodeMoves(recipe.moves)} ${escape(recipe.name)}"
             }
         return (fields + recipeLines).joinToString("\n")
     }
@@ -128,10 +129,20 @@ data class SavedGame(
             if (parts.size != 4) {
                 return null
             }
+            // `<discs>@<start><goal>`; a save from before recipes kept their pegs has only
+            // `<discs>`: peg 1 to peg 3.
+            val pegs: String = parts[1].substringAfter("@", "13")
+            val startPeg: Int = pegs.getOrNull(0)?.digitToIntOrNull() ?: return null
+            val goalPeg: Int = pegs.getOrNull(1)?.digitToIntOrNull() ?: return null
+            if (pegs.length != 2 || startPeg !in 1..3 || goalPeg !in 1..3 || startPeg == goalPeg) {
+                return null
+            }
             return Recipe(
                 name = unescape(parts[3]),
-                discCount = parts[1].toIntOrNull() ?: return null,
+                discCount = parts[1].substringBefore("@").toIntOrNull() ?: return null,
                 moves = decodeMoves(parts[2]) ?: return null,
+                startPeg = startPeg,
+                goalPeg = goalPeg,
             )
         }
 
@@ -173,7 +184,7 @@ data class SavedGame(
 /**
  * Rebuilds a session from [saved] in a fresh engine made by [engineFactory].
  *
- * Each recipe is replayed in a game of its own disc count and saved under its name; a past
+ * Each recipe is replayed in a game of its own disc count and pegs and saved under its name; a past
  * win is made known to the engine by winning a one-disc game when no recipe replay did; then
  * the current game is replayed and the labelling set. A recipe or a game whose moves the
  * engine refuses is replayed up to the refused move.
@@ -183,7 +194,7 @@ fun restoreSession(saved: SavedGame, engineFactory: (Int) -> HanoiEngine): GameS
     val discCount: Int = saved.discCount.coerceIn(discRange)
     val engine: HanoiEngine = engineFactory(discCount)
     saved.recipes.filter { it.discCount in discRange }.forEach { recipe: Recipe ->
-        engine.newGame(recipe.discCount)
+        engine.newGame(recipe.discCount, recipe.startPeg, recipe.goalPeg)
         if (replay(engine, recipe.moves)) {
             engine.saveRecipe(recipe.name)
         }

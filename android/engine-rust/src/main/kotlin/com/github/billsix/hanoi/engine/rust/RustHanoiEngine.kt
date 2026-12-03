@@ -62,9 +62,6 @@ class RustHanoiEngine(discCount: Int) : HanoiEngine {
     override val goalText: String
         get() = native.goalText()
 
-    override val canSaveRecipe: Boolean
-        get() = native.canSaveRecipe()
-
     override val labelling: Labelling
         get() = native.labelling().toApi()
 
@@ -115,12 +112,7 @@ class RustHanoiEngine(discCount: Int) : HanoiEngine {
         native.truncateTo(moveCount)
     }
 
-    override fun saveRecipe(name: String): SaveResult =
-        try {
-            native.saveRecipe(name).toApi()
-        } catch (refusal: FfiEngineException.RecipeNotAllowed) {
-            throw IllegalStateException(refusal.reason, refusal)
-        }
+    override fun saveRecipe(name: String): SaveResult = native.saveRecipe(name).toApi()
 
     override fun recipe(name: String): Recipe? = native.recipe(name)?.toApi()
 
@@ -181,7 +173,7 @@ private fun FfiBoardState.toApi(): BoardState =
 
 private fun FfiHistoryEntry.toApi(): HistoryEntry = HistoryEntry(number, physicalMove.toApi(), text)
 
-private fun FfiRecipe.toApi(): Recipe = Recipe(name, discCount, moves.toApiMoves())
+private fun FfiRecipe.toApi(): Recipe = Recipe(name, discCount, moves.toApiMoves(), startPeg, goalPeg)
 
 private fun FfiSaveResult.toApi(): SaveResult = SaveResult(recipe.toApi(), overwrote, message)
 

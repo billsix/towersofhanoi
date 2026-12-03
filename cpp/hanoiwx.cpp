@@ -1423,7 +1423,7 @@ private:
     if (recipe_menu_pos_ >= 0) {
       mb->EnableTop(static_cast<std::size_t>(recipe_menu_pos_), won_once_);
     }
-    // Only a won game from peg 1 to peg 3 can be saved (feature-spec §4.1).
+    // A won game from any pegs can be saved (feature-spec §4.1).
     recipe_save_item_->Enable(won());
     // Keep the Recipe menu's submenus in sync with the registry; recipes
     // change only on save, so rebuild only when the set differs.
