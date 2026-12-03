@@ -90,3 +90,44 @@ sealed interface ApplyResult {
         val winState: WinState,
     ) : ApplyResult
 }
+
+/**
+ * One piece of a comparison line (feature-spec §4.12).
+ *
+ * @property text the text of the piece.
+ * @property colourLabel the colour label (1, 2 or 3) it is drawn in, or 0 for the default
+ *   colour. A peg of the first recipe and its image in the second share a colour label.
+ */
+data class ComparisonSegment(val text: String, val colourLabel: Int)
+
+/** The outcome of [HanoiEngine.compareRecipes]. */
+sealed interface CompareResult {
+    /** The text lines, as a text interface prints them. */
+    val lines: List<String>
+
+    /**
+     * No recipe has that name.
+     *
+     * @property name the name that was asked for.
+     */
+    data class NotFound(val name: String, override val lines: List<String>) : CompareResult
+
+    /** The two recipes have different disc counts and cannot be compared. */
+    data class Refused(override val lines: List<String>) : CompareResult
+
+    /**
+     * The two recipes side by side under the peg renaming that maps start to start, goal to
+     * goal and the third peg to the third peg.
+     *
+     * @property renaming `renaming[p - 1]` is the peg that peg `p` of the first recipe becomes.
+     * @property segments the comparison as lines of coloured segments; joining each line's texts
+     *   gives the matching line of [lines] before its trailing spaces are trimmed.
+     * @property differing how many steps differ (each is marked `*`).
+     */
+    data class Compared(
+        val renaming: List<Int>,
+        val segments: List<List<ComparisonSegment>>,
+        val differing: Int,
+        override val lines: List<String>,
+    ) : CompareResult
+}

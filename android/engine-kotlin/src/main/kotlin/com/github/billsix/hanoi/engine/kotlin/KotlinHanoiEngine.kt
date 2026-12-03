@@ -3,6 +3,7 @@ package com.github.billsix.hanoi.engine.kotlin
 import com.github.billsix.hanoi.engine.ApplyResult
 import com.github.billsix.hanoi.engine.BoardState
 import com.github.billsix.hanoi.engine.CommandResult
+import com.github.billsix.hanoi.engine.CompareResult
 import com.github.billsix.hanoi.engine.HanoiEngine
 import com.github.billsix.hanoi.engine.HistoryEntry
 import com.github.billsix.hanoi.engine.Labelling
@@ -150,6 +151,9 @@ class KotlinHanoiEngine(discCount: Int) : HanoiEngine {
     }
 
     override fun recipe(name: String): Recipe? = registry.get(name)
+
+    override fun compareRecipes(first: String, second: String): CompareResult =
+        session.compareRecipes(first, second)
 
     override fun applyRecipe(name: String): ApplyResult {
         val outcome: ApplyOutcome = session.applyRecipe(name)

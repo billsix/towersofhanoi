@@ -13,13 +13,27 @@
         android:id="@+id/recipesHint"
         style="@style/PaneHint" />
 
-    <Button
-        android:id="@+id/recipesSave"
-        android:layout_width="wrap_content"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:minHeight="@dimen/touch_target"
-        android:text="@string/recipes_save"
-        android:textAllCaps="false" />
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/recipesSave"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/touch_target"
+            android:text="@string/recipes_save"
+            android:textAllCaps="false" />
+
+        <Button
+            android:id="@+id/recipesCompare"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/touch_target"
+            android:text="@string/recipes_compare"
+            android:textAllCaps="false" />
+    </LinearLayout>
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recipesList"

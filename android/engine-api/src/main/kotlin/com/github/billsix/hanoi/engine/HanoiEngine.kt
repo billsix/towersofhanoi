@@ -130,15 +130,26 @@ interface HanoiEngine {
     fun applyRecipe(name: String): ApplyResult
 
     /**
+     * Sets the recipes named [first] and [second] side by side (feature-spec §4.12): the first
+     * recipe's moves, the same moves with the pegs renamed so its start and goal pegs become the
+     * second recipe's, and the second recipe's moves, marking each step that differs.
+     *
+     * @return [CompareResult.Compared], or [CompareResult.NotFound] for a name that is not
+     *   saved, or [CompareResult.Refused] when the disc counts differ.
+     */
+    fun compareRecipes(first: String, second: String): CompareResult
+
+    /**
      * Parses one line of the text command grammar (`1 -> 3`, `relabel 1 3 2`, `apply <name>`,
-     * `show <name>`, `list`, `history`, `help`, `quit`, ...) and runs it. Never throws: input
-     * that does not parse comes back as a message line.
+     * `show <name>`, `compare <a> <b>`, `list`, `history`, `help`, `quit`, ...) and runs it.
+     * Never throws: input that does not parse comes back as a message line.
      */
     fun runCommand(line: String): CommandResult
 
     /**
      * Tab-completion candidates for the word [text] within the whole input line [buffer]:
-     * command verbs on the first word, saved recipe names after `apply ` or `show `.
+     * command verbs on the first word, saved recipe names after `apply `, `show ` or
+     * `compare `.
      */
     fun completions(buffer: String, text: String): List<String>
 }

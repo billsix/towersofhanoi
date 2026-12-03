@@ -405,6 +405,27 @@ SCENARIOS: dict[str, tuple[str, list[str]]] = {
             *SOLVE_2,
         ],
     ),
+    "compare-recipes": (
+        "two recipes of one disc count side by side under the peg renaming,"
+        " a refusal for different disc counts, and names that are not saved",
+        [
+            "!new 2",
+            *SOLVE_2,
+            "!save from-1",
+            "!new 2 2 1",
+            "2 3",
+            "2 1",
+            "3 1",
+            "!save from-2",
+            "compare from-1 from-2",
+            "!new 1",
+            "1 3",
+            "!save one",
+            "compare from-1 one",
+            "compare from-1",
+            "compare from-1 ghost",
+        ],
+    ),
     "captured-under-a-relabelling": (
         "a recipe recorded under a relabelling holds physical moves and"
         " replays under the default labelling; the teaching shows once",

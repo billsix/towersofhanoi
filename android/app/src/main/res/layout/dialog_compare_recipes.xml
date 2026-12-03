@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Recipe comparison (feature-spec §4.12): two recipe choosers over the comparison text. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingHorizontal="24dp"
+    android:paddingTop="@dimen/gap">
+
+    <Spinner
+        android:id="@+id/compareFirst"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:contentDescription="@string/compare_first"
+        android:minHeight="@dimen/touch_target" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/compare_with" />
+
+    <Spinner
+        android:id="@+id/compareSecond"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:contentDescription="@string/compare_second"
+        android:minHeight="@dimen/touch_target" />
+
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/gap">
+
+        <TextView
+            android:id="@+id/compareText"
+            style="@style/Mono"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textIsSelectable="true" />
+    </HorizontalScrollView>
+</LinearLayout>

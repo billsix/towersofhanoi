@@ -21,6 +21,12 @@ internal data class ApplyCmd(val name: String) : Command
 /** Print the moves of the recipe [name]. */
 internal data class ShowCmd(val name: String) : Command
 
+/**
+ * Set two saved recipes side by side. [names] holds every word after `compare`; the session
+ * splits it into two saved names, since a name may hold spaces.
+ */
+internal data class CompareCmd(val names: String) : Command
+
 /** List the saved recipes. */
 internal data object ListCmd : Command
 
@@ -41,7 +47,7 @@ internal data class ParseError(val message: String) : Command
 
 /** The keyword commands, in help order; the source of verb completion. */
 internal val COMMAND_VERBS: List<String> =
-    listOf("relabel", "save", "apply", "show", "list", "history", "help", "quit")
+    listOf("relabel", "save", "apply", "show", "compare", "list", "history", "help", "quit")
 
 /** The command reference the `help` command prints. */
 internal const val HELP_TEXT: String =
@@ -52,6 +58,7 @@ internal const val HELP_TEXT: String =
         "  save <name>      save the just-won solution as a recipe\n" +
         "  apply <name>     replay a saved recipe under the current labelling\n" +
         "  show <name>      print the moves in a saved recipe\n" +
+        "  compare <a> <b>  set two saved recipes side by side, with the peg renaming\n" +
         "  list             list saved recipes\n" +
         "  history          show the running move list this game (also: 'moves')\n" +
         "  help             show this help\n" +
@@ -90,7 +97,7 @@ internal fun String.leftJustified(width: Int): String =
 private fun String.isDigits(): Boolean = isNotEmpty() && all { char: Char -> char in '0'..'9' }
 
 /** The string split on runs of whitespace, with no empty parts. */
-private fun String.words(): List<String> =
+internal fun String.words(): List<String> =
     map { char: Char -> if (char.isWhitespace()) ' ' else char }
         .joinToString("")
         .split(' ')
@@ -162,8 +169,8 @@ private fun parseNamed(verb: String, parts: List<String>, build: (String) -> Com
  * Parses one line of input. Never throws.
  *
  * Accepted: `quit`/`q`/`exit`, `help`/`h`/`?`, `list`, `history`/`moves` (any case); a move
- * as `1 -> 3` (any spacing), `1 3` or `13`; `relabel a b c`; `save|apply|show <name>`.
- * Anything else is a [ParseError].
+ * as `1 -> 3` (any spacing), `1 3` or `13`; `relabel a b c`; `save|apply|show <name>`;
+ * `compare <a> <b>`. Anything else is a [ParseError].
  */
 internal fun parse(line: String): Command {
     val text: String = line.trim()
@@ -201,6 +208,14 @@ internal fun parse(line: String): Command {
         "save" -> parseNamed("save", parts, ::SaveCmd)
         "apply" -> parseNamed("apply", parts, ::ApplyCmd)
         "show" -> parseNamed("show", parts, ::ShowCmd)
+        "compare" ->
+            if (parts.size < 3) {
+                ParseError(
+                    "compare needs two recipe names, e.g. 'compare solve-3-1to3 solve-3-2to1'",
+                )
+            } else {
+                CompareCmd(parts.drop(1).joinToString(" "))
+            }
         else ->
             ParseError(
                 "unrecognised command: ${pythonRepr(text)}. Type 'help' for the command list.",
@@ -210,13 +225,13 @@ internal fun parse(line: String): Command {
 
 /**
  * Tab-completion candidates for the word [text], given the whole line [buffer]: command verbs
- * while on the first word, the recipe [names] after `apply ` or `show `, and nothing after any
- * other verb (so `save ` never suggests overwriting a recipe).
+ * while on the first word, the recipe [names] after `apply `, `show ` or `compare `, and
+ * nothing after any other verb (so `save ` never suggests overwriting a recipe).
  */
 internal fun completions(buffer: String, text: String, names: List<String>): List<String> {
     val line: String = buffer.trimStart()
     return when {
-        line.startsWith("apply ") || line.startsWith("show ") ->
+        line.startsWith("apply ") || line.startsWith("show ") || line.startsWith("compare ") ->
             names.filter { name: String -> name.startsWith(text) }
         ' ' in line -> emptyList()
         else -> COMMAND_VERBS.filter { verb: String -> verb.startsWith(text) }

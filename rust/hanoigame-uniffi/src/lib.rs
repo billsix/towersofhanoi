@@ -25,7 +25,10 @@ use hanoigame::presenter::{
     change_labels_on_pegs, default_recipe_name, format_goal, format_move_tally,
     format_win_celebration, labels_to_towers, render, start_goal_error,
 };
-use hanoigame::recipe::{apply, format_rebinding_table, rebinding, rebound_moves, StepResult};
+use hanoigame::recipe::{
+    apply, compare, comparison_segments, format_comparison, format_rebinding_table, rebinding,
+    rebound_moves, StepResult,
+};
 use hanoigame::{Command, DispatchResult, GameSession, HanoiGame, RecipeRegistry, Recorder};
 
 uniffi::setup_scaffolding!();
@@ -342,6 +345,43 @@ pub enum ApplyResult {
         lines: Vec<String>,
         /// The win state after the replay.
         win_state: WinState,
+    },
+}
+
+/// One piece of a comparison line (feature-spec §4.12).
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct ComparisonSegment {
+    /// The text of the piece.
+    pub text: String,
+    /// The colour label (1, 2 or 3) it is drawn in, or 0 for the default colour.
+    pub colour_label: i32,
+}
+
+/// The outcome of [`Engine::compare_recipes`].
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum CompareResult {
+    /// No recipe has that name.
+    NotFound {
+        /// The name that was asked for.
+        name: String,
+        /// The message line.
+        lines: Vec<String>,
+    },
+    /// The two recipes have different disc counts.
+    Refused {
+        /// The message line.
+        lines: Vec<String>,
+    },
+    /// The two recipes side by side under the peg renaming.
+    Compared {
+        /// `renaming[p - 1]` is the peg that peg `p` of the first recipe becomes.
+        renaming: Vec<i32>,
+        /// The comparison as lines of coloured segments.
+        segments: Vec<Vec<ComparisonSegment>>,
+        /// How many steps differ.
+        differing: i32,
+        /// The comparison as plain text lines.
+        lines: Vec<String>,
     },
 }
 
@@ -852,6 +892,51 @@ impl Engine {
     /// first illegal move. Every move made is recorded in the history.
     pub fn apply_recipe(&self, name: String) -> ApplyResult {
         self.session().apply_recipe(name)
+    }
+
+    /// Sets the recipes named `first` and `second` side by side under the peg renaming
+    /// that maps start to start, goal to goal and the third peg to the third peg.
+    pub fn compare_recipes(&self, first: String, second: String) -> CompareResult {
+        let session: MutexGuard<'_, Session> = self.session();
+        let missing = |name: String| -> CompareResult {
+            CompareResult::NotFound {
+                lines: vec![format!(
+                    "No recipe named '{name}'. Try 'list' to see saved recipes."
+                )],
+                name,
+            }
+        };
+        let Some(a) = session.registry.get(&first) else {
+            return missing(first);
+        };
+        let Some(b) = session.registry.get(&second) else {
+            return missing(second);
+        };
+        match compare(a, b) {
+            Ok(comparison) => CompareResult::Compared {
+                renaming: comparison
+                    .renaming
+                    .iter()
+                    .map(|&peg| i32::try_from(peg).unwrap_or(0))
+                    .collect(),
+                segments: comparison_segments(&comparison)
+                    .into_iter()
+                    .map(|line| {
+                        line.into_iter()
+                            .map(|(text, label)| ComparisonSegment {
+                                text,
+                                colour_label: i32::try_from(label).unwrap_or(0),
+                            })
+                            .collect()
+                    })
+                    .collect(),
+                differing: i32::try_from(comparison.differing()).unwrap_or(i32::MAX),
+                lines: format_comparison(&comparison),
+            },
+            Err(refusal) => CompareResult::Refused {
+                lines: vec![refusal.to_string()],
+            },
+        }
     }
 
     /// Parses one line of the text command grammar and runs it. Input that does not

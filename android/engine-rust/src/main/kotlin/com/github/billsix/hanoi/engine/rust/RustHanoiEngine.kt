@@ -4,6 +4,8 @@ import com.github.billsix.hanoi.engine.ApplyResult
 import com.github.billsix.hanoi.engine.Binding
 import com.github.billsix.hanoi.engine.BoardState
 import com.github.billsix.hanoi.engine.CommandResult
+import com.github.billsix.hanoi.engine.CompareResult
+import com.github.billsix.hanoi.engine.ComparisonSegment
 import com.github.billsix.hanoi.engine.HanoiEngine
 import com.github.billsix.hanoi.engine.HistoryEntry
 import com.github.billsix.hanoi.engine.Labelling
@@ -19,6 +21,8 @@ import com.github.billsix.hanoi.engine.rust.ffi.ApplyResult as FfiApplyResult
 import com.github.billsix.hanoi.engine.rust.ffi.Binding as FfiBinding
 import com.github.billsix.hanoi.engine.rust.ffi.BoardState as FfiBoardState
 import com.github.billsix.hanoi.engine.rust.ffi.CommandResult as FfiCommandResult
+import com.github.billsix.hanoi.engine.rust.ffi.CompareResult as FfiCompareResult
+import com.github.billsix.hanoi.engine.rust.ffi.ComparisonSegment as FfiComparisonSegment
 import com.github.billsix.hanoi.engine.rust.ffi.Engine as FfiEngine
 import com.github.billsix.hanoi.engine.rust.ffi.EngineException as FfiEngineException
 import com.github.billsix.hanoi.engine.rust.ffi.HistoryEntry as FfiHistoryEntry
@@ -118,6 +122,9 @@ class RustHanoiEngine(discCount: Int) : HanoiEngine {
 
     override fun applyRecipe(name: String): ApplyResult = native.applyRecipe(name).toApi()
 
+    override fun compareRecipes(first: String, second: String): CompareResult =
+        native.compareRecipes(first, second).toApi()
+
     override fun runCommand(line: String): CommandResult = native.runCommand(line).toApi()
 
     override fun completions(buffer: String, text: String): List<String> = native.completions(buffer, text)
@@ -134,6 +141,21 @@ private fun <T> rejectingBadDiscCounts(call: () -> T): T =
         throw IllegalArgumentException("discCount must be from 1 to 30, got ${refusal.discCount}", refusal)
     } catch (refusal: FfiEngineException.PegsRefused) {
         throw IllegalArgumentException(refusal.reason, refusal)
+    }
+
+private fun FfiComparisonSegment.toApi(): ComparisonSegment = ComparisonSegment(text, colourLabel)
+
+private fun FfiCompareResult.toApi(): CompareResult =
+    when (this) {
+        is FfiCompareResult.NotFound -> CompareResult.NotFound(name, lines)
+        is FfiCompareResult.Refused -> CompareResult.Refused(lines)
+        is FfiCompareResult.Compared ->
+            CompareResult.Compared(
+                renaming,
+                segments.map { line: List<FfiComparisonSegment> -> line.map { it.toApi() } },
+                differing,
+                lines,
+            )
     }
 
 private fun FfiLabelling.toApi(): Labelling =

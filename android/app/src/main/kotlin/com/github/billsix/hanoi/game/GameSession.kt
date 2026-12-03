@@ -57,6 +57,7 @@ class GameSession(private val engine: HanoiEngine) {
                 labelling = engine.labelling,
                 tierTwoUnlocked = engine.hasWonThisSession,
                 canSave = canSave(),
+                canCompare = canCompare(),
                 recipes = engine.recipes,
                 status = status,
                 detail = detail,
@@ -219,6 +220,28 @@ class GameSession(private val engine: HanoiEngine) {
         }
         changed()
     }
+
+    /** Opens the comparison of the first two saved recipes, when two are saved. */
+    fun openCompare() {
+        if (dialog == null && canCompare()) {
+            val names: List<String> = engine.recipes.map { recipe: Recipe -> recipe.name }
+            dialog = compareDialog(names, names[0], names[1])
+            changed()
+        }
+    }
+
+    /** Sets the recipes [first] and [second] side by side in the open comparison. */
+    fun chooseCompared(first: String, second: String) {
+        val open: DialogState.CompareRecipes = dialog as? DialogState.CompareRecipes ?: return
+        if (open.first != first || open.second != second) {
+            dialog = compareDialog(open.names, first, second)
+            changed()
+        }
+    }
+
+    /** The comparison dialog of [first] and [second], chosen from [names]. */
+    private fun compareDialog(names: List<String>, first: String, second: String): DialogState.CompareRecipes =
+        DialogState.CompareRecipes(names, first, second, engine.compareRecipes(first, second))
 
     /** Opens the recipe-name prompt for the game on screen, when it can be saved. */
     fun requestSave() {
@@ -391,6 +414,8 @@ class GameSession(private val engine: HanoiEngine) {
 
     /** A won game from any pegs can be saved (feature-spec §4.1), except while reviewing. */
     private fun canSave(): Boolean = reviewCount == null && engine.winState is WinState.Won
+
+    private fun canCompare(): Boolean = engine.hasWonThisSession && engine.recipes.size >= 2
 
     /** The pegs the disc on the picked peg may go to; empty with no pick or in review. */
     private fun targetPegs(shown: BoardState): Set<Int> {

@@ -238,6 +238,7 @@ abstract class GoldenTranscriptContract {
             listOf(
                 "apply-stops",
                 "captured-under-a-relabelling",
+                "compare-recipes",
                 "history-review-and-truncate",
                 "illegal-moves",
                 "recipe-record-and-apply",

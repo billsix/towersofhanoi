@@ -3,18 +3,26 @@ package com.github.billsix.hanoi
 import android.content.Context
 import android.content.SharedPreferences
 import android.content.res.Configuration
+import android.graphics.Typeface
 import android.os.Bundle
+import android.text.SpannableStringBuilder
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
 import android.view.KeyEvent
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
 import android.widget.Button
+import android.widget.Spinner
 import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.core.graphics.Insets
+import androidx.core.text.inSpans
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -22,11 +30,14 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.github.billsix.hanoi.databinding.ActivityMainBinding
+import com.github.billsix.hanoi.databinding.DialogCompareRecipesBinding
 import com.github.billsix.hanoi.databinding.DialogDiscCountBinding
 import com.github.billsix.hanoi.databinding.DialogHowToPlayBinding
 import com.github.billsix.hanoi.databinding.DialogRecipeNameBinding
 import com.github.billsix.hanoi.databinding.PartTabsBinding
 import com.github.billsix.hanoi.engine.Binding
+import com.github.billsix.hanoi.engine.CompareResult
+import com.github.billsix.hanoi.engine.ComparisonSegment
 import com.github.billsix.hanoi.engine.HistoryEntry
 import com.github.billsix.hanoi.engine.Labelling
 import com.github.billsix.hanoi.engine.Recipe
@@ -114,6 +125,7 @@ class MainActivity : AppCompatActivity() {
         binding.recipesPane.recipesList.layoutManager = LinearLayoutManager(this)
         binding.recipesPane.recipesList.adapter = recipeAdapter
         binding.recipesPane.recipesSave.setOnClickListener { session.requestSave() }
+        binding.recipesPane.recipesCompare.setOnClickListener { session.openCompare() }
 
         detailAdapter = DetailAdapter { index: Int -> session.selectRebindingRow(index) }
         binding.rebindingPane.rebindingList.layoutManager = LinearLayoutManager(this)
@@ -319,6 +331,7 @@ class MainActivity : AppCompatActivity() {
             },
         )
         binding.recipesPane.recipesSave.isEnabled = state.canSave
+        binding.recipesPane.recipesCompare.isEnabled = state.canCompare
         recipeAdapter.submitList(
             state.recipes.map { recipe: Recipe -> RecipeItem(recipe, state.tierTwoUnlocked) },
         )
@@ -434,6 +447,7 @@ class MainActivity : AppCompatActivity() {
                     .setTitle(R.string.dialog_win_title)
                     .setMessage(state.lines.joinToString("\n"))
                     .setPositiveButton(R.string.dialog_got_it) { _, _ -> session.dismissDialog() }
+            is DialogState.CompareRecipes -> buildCompareRecipes(builder, state)
         }
         return builder.create()
     }
@@ -493,6 +507,71 @@ class MainActivity : AppCompatActivity() {
                 session.confirmRecipeName(content.recipeNameField.text.toString())
             }
             .setNegativeButton(R.string.dialog_cancel) { _, _ -> session.dismissDialog() }
+    }
+
+    /**
+     * The recipe comparison: two choosers over the comparison text, each peg number in the
+     * colour of its colour label, so a peg of the first recipe and its image share a colour.
+     */
+    private fun buildCompareRecipes(builder: AlertDialog.Builder, state: DialogState.CompareRecipes) {
+        val content: DialogCompareRecipesBinding = DialogCompareRecipesBinding.inflate(layoutInflater)
+        val choosers: List<Spinner> = listOf(content.compareFirst, content.compareSecond)
+        for (chooser: Spinner in choosers) {
+            chooser.adapter =
+                ArrayAdapter(this, android.R.layout.simple_spinner_item, state.names).also {
+                    it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+                }
+        }
+        content.compareFirst.setSelection(state.names.indexOf(state.first))
+        content.compareSecond.setSelection(state.names.indexOf(state.second))
+        val onChoose: AdapterView.OnItemSelectedListener =
+            object : AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                    session.chooseCompared(
+                        state.names[content.compareFirst.selectedItemPosition],
+                        state.names[content.compareSecond.selectedItemPosition],
+                    )
+                }
+
+                override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+            }
+        for (chooser: Spinner in choosers) {
+            chooser.onItemSelectedListener = onChoose
+        }
+        content.compareText.text = comparisonText(state.result)
+        builder
+            .setTitle(R.string.dialog_compare_title)
+            .setView(content.root)
+            .setPositiveButton(R.string.dialog_close) { _, _ -> session.dismissDialog() }
+    }
+
+    /** The comparison's lines with each peg number coloured and bold, or the engine's message. */
+    private fun comparisonText(result: CompareResult): CharSequence {
+        val compared: CompareResult.Compared =
+            result as? CompareResult.Compared ?: return result.lines.joinToString("\n")
+        val labelColours: List<Int> =
+            listOf(R.color.label_1, R.color.label_2, R.color.label_3).map { id: Int ->
+                ContextCompat.getColor(this, id)
+            }
+        val text: SpannableStringBuilder = SpannableStringBuilder()
+        compared.segments.forEachIndexed { index: Int, line: List<ComparisonSegment> ->
+            if (index > 0) {
+                text.append("\n")
+            }
+            for (segment: ComparisonSegment in line) {
+                if (segment.colourLabel == 0) {
+                    text.append(segment.text)
+                } else {
+                    text.inSpans(
+                        ForegroundColorSpan(labelColours[segment.colourLabel - 1]),
+                        StyleSpan(Typeface.BOLD),
+                    ) {
+                        append(segment.text)
+                    }
+                }
+            }
+        }
+        return text
     }
 
     private fun truncateMessage(state: DialogState.ConfirmTruncate): String =

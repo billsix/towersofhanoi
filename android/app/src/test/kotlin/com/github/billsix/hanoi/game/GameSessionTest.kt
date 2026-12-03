@@ -2,6 +2,7 @@ package com.github.billsix.hanoi.game
 
 import com.github.billsix.hanoi.engine.ApplyResult
 import com.github.billsix.hanoi.engine.Binding
+import com.github.billsix.hanoi.engine.CompareResult
 import com.github.billsix.hanoi.engine.HanoiEngine
 import com.github.billsix.hanoi.engine.Labelling
 import com.github.billsix.hanoi.engine.Move
@@ -574,5 +575,42 @@ class HistoryReviewTest {
         session.restartSameSize()
         assertNull(session.state.reviewCount)
         assertTrue(session.state.history.isEmpty())
+    }
+}
+
+class CompareTest {
+    @Test
+    fun compareOpensOnTheFirstTwoRecipesAndFollowsTheChoosers() {
+        val session: GameSession = sessionWithRecipe(1)
+        assertFalse(session.state.canCompare)
+        session.openCompare()
+        assertNull(session.state.dialog)
+
+        session.requestNewGame()
+        session.chooseDiscCount(1, startPeg = 2, goalPeg = 1)
+        session.play(solution(1, from = 2, to = 1))
+        session.dismissDialog()
+        session.requestSave()
+        session.confirmRecipeName("solve-1-2to1")
+        assertTrue(session.state.canCompare)
+
+        session.openCompare()
+        val open: DialogState? = session.state.dialog
+        assertTrue(open is DialogState.CompareRecipes)
+        open as DialogState.CompareRecipes
+        assertEquals(listOf("solve-1", "solve-1-2to1"), open.names)
+        assertEquals("solve-1" to "solve-1-2to1", open.first to open.second)
+        val compared: CompareResult = open.result
+        assertTrue(compared is CompareResult.Compared && compared.differing == 0)
+
+        session.chooseCompared("solve-1-2to1", "solve-1")
+        val swapped: DialogState.CompareRecipes = session.state.dialog as DialogState.CompareRecipes
+        assertEquals("solve-1-2to1" to "solve-1", swapped.first to swapped.second)
+        assertEquals(
+            "Comparing 'solve-1-2to1' (peg 2 to peg 1) with 'solve-1' (peg 1 to peg 3), 1 discs:",
+            swapped.result.lines.first(),
+        )
+        session.dismissDialog()
+        assertNull(session.state.dialog)
     }
 }
