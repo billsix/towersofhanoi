@@ -1,65 +1,57 @@
 # Save recipes from any start and goal peg
 
-**Status:** ready — questions answered 2026-12-03
+**Created:** 2026-12-03 (William Emerison Six <billsix@gmail.com>) — **done**
+2026-12-03.
 
-**Priority:** 3
+**Next:** `tasks/compare-recipes-side-by-side.md` (it uses the pegs a recipe now
+records).
 
-**Difficulty:** 7
+## What changed and why
 
-**Created:** 2026-12-03 (William Emerison Six <billsix@gmail.com>)
+On 2026-12-02 (`tasks/archive/2026/12/02/choose-start-and-goal-pegs.md`) only a won game
+from peg 1 to peg 3 could be saved, so that the student would relabel to reuse a recipe.
+The maintainer reversed that on 2026-12-03: saving solves from other pegs lets the
+student set two of them side by side and see that one is a renaming of the other.
+Decisions (William Emerison Six <billsix@gmail.com>, 2026-12-03): the default name is
+`solve-<N>-<start>to<goal>` for every game, peg 1 → peg 3 included (`solve-3-1to3`); and
+apply is unchanged, so a recipe's pegs are shown, never used to remap. The rule and its
+reason are in `tasks/reference/feature-spec.md` §4.1 and §4.5–§4.7.
 
-**Next:** `tasks/compare-recipes-side-by-side.md`.
+## What was done
 
-## BLUF
+- **Every implementation:** a recipe records its 1-indexed start and goal pegs (default
+  1 and 3); the refusal (`RECIPES_ONLY_ONE_TO_THREE`, `can_save_recipe`, the
+  `recipe_allowed` celebration argument, UniFFI's `RecipeNotAllowed`) is gone; the
+  default name comes from `default_recipe_name(N, start, goal)`; list and show print
+  `peg S to peg G`; the How-to-Play text says any pegs can be saved. Covered: the Python
+  oracle and its four front-ends, the Rust library and its five front-ends, the UniFFI
+  wrapper, the C++ engine and both GUIs, the Kotlin engine, the Android wrapper over the
+  Rust engine, and the Android app.
+- **Persistence:** only the Android app stores recipes (across the end of its process).
+  A recipe line is now `recipe <discs>@<start><goal> <moves> <name>`; a line without the
+  pegs reads as peg 1 to peg 3, and `restoreSession` replays each recipe from its own
+  pegs.
+- **Docs:** the spec, `win-celebration-and-recipe-discovery-ux.md`,
+  `learner-knowledge-states.md`, `architecture-overview.md` and the workbook's grown-ups
+  page use the new default name. The spec checklist rows 01 and 10 were corrected with
+  the Compare spec change.
+- Android golden transcripts were regenerated from the Python oracle; the
+  `start-and-goal-pegs` scenario now saves its recipe and records both pegs.
 
-The maintainer is reversing a decision made 2026-12-02: a won game from any start peg to
-any goal peg (say peg 2 to peg 3) can now be **saved** as a recipe, not only a peg 1 →
-peg 3 game. The default recipe name changes to carry the start and goal pegs. Done = the
-spec (`tasks/reference/feature-spec.md` §3.5 and §4.5) says so with the reason, the
-Python oracle saves such recipes with the new default name, every port and front-end
-follows it (parity), and each language's tests and the format gate pass.
+Commits on branch `overnight-2026-12-03`: `81ab5af` (spec, Python, Rust, C++), `1b7125d`
+(Android, plus three stale remnants of the old rule), `5cbbeb8` (docs).
 
-## Context
+## Verification
 
-- **The decision being reversed:**
-  `tasks/archive/2026/12/02/choose-start-and-goal-pegs.md` (spec commit `731fc45`,
-  "Start and goal pegs on New Game"). The spec's §3.5 bullet "Recipes are only for peg 1
-  → peg 3" says a won game with another start or goal offers no save
-  (`presenter.RECIPES_ONLY_ONE_TO_THREE`; `GameSession.save_recipe` refuses). The reason
-  given then was to make the student relabel to reuse a recipe. The new reason (the
-  maintainer, 2026-12-03): saving recipes from other pegs lets the student put two of
-  them side by side and see that one is a renaming of the other (the next task).
-- **Storage:** recipes are stored as physical peg moves ("default-label space", spec §2)
-  and replayed through the current labelling. That stays (`CLAUDE.md`: "Preserve it"). A
-  recipe now also needs its start and goal pegs recorded, so the UI can name and compare
-  it.
-- **Default name today:** `solve-<N>` (spec §4.5, "required of every UI"), from
-  `presenter.default_recipe_name` (Python) and its twins: `cpp/src/presenter.hpp`
-  `default_recipe_name`, `rust/hanoigame/src/presenter.rs`, the Kotlin engine
-  (`android/engine-kotlin/.../Presenter.kt`).
-- **Where the refusal lives (all go):** `RECIPES_ONLY_ONE_TO_THREE` in Python
-  `presenter.py`/`engine.py`, the Rust presenter, `cpp/src/presenter.hpp`, the Kotlin
-  `Presenter.kt`/`KotlinHanoiEngine.kt`; the dimmed save controls in each GUI.
-  `git grep -n RECIPES_ONLY_ONE_TO_THREE` lists every site.
-- Python is the behaviour oracle; ports follow it (`CLAUDE.md`).
+- Python: 162 tests, `gui_smoke.py` and `gl_smoke.py` under Xvfb, type-check.
+- Rust: `cargo check --workspace --all-targets`; the workspace tests; the UniFFI crate's
+  6 tests; egui and Tauri `cargo check`; the Deno gate.
+- C++: 104 doctests.
+- Android: `make test` and `make lint` on a `MINIMAL_IMAGE=1` image (Kotlin engine). The
+  `rustEngine` flavour was not built: that needs a `USE_RUST_ENGINE=1` image.
 
-## Plan
-
-1. Spec first: rewrite §3.5's bullet and §4.5's default-name rule with the new reason;
-   record the reversal in this task.
-2. Python: recipe carries start/goal; drop the refusal; new
-   `default_recipe_name(N, start, goal)`; doctests; every Python front-end (cli, tui,
-   wx, gl).
-3. Ports in turn: Rust (library + its front-ends), C++ (presenter + wx + the ImGui app),
-   Kotlin engine + Android UI, the UniFFI binding; each with its tests.
-4. Saved-recipe files (if any front-end persists recipes): read old recipes without
-   start/goal as peg 1 → peg 3.
-
-## Decisions
-
-Both as recommended (William Emerison Six <billsix@gmail.com>, 2026-12-03):
-
-1. Default name `solve-<N>-<start>to<goal>` for **every** game, including peg 1 → peg 3
-   (`solve-3-1to3`).
-2. Apply is unchanged: the moves replay through the current labelling; the recipe's
-   start and goal are shown, not used to remap.
+Under `make shell-exec`, pyGLFW loads its Wayland-only libglfw when
+`XDG_SESSION_TYPE=wayland` is passed through, and importing `hanoigl` then fails during
+pytest collection. `make test` does not pass that variable, so it is unaffected; unset
+it (`env -u XDG_SESSION_TYPE -u WAYLAND_DISPLAY`) when running pytest through
+`shell-exec`.
