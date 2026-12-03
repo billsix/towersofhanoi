@@ -1,6 +1,6 @@
 # Save recipes from any start and goal peg
 
-**Status:** proposed — needs go-ahead (open questions below)
+**Status:** ready — questions answered 2026-12-03
 
 **Priority:** 3
 
@@ -55,13 +55,11 @@ follows it (parity), and each language's tests and the format gate pass.
 4. Saved-recipe files (if any front-end persists recipes): read old recipes without
    start/goal as peg 1 → peg 3.
 
-## Open questions
+## Decisions
 
-1. Default name format. Recommendation: `solve-<N>-<start>to<goal>`, e.g.
-   `solve-3-2to3`, used for **every** game including peg 1 → peg 3 (`solve-3-1to3`), so
-   all names line up when listed. Alternative: keep plain `solve-3` for peg 1 → peg 3
-   and add the pegs only for other games. Which?
-2. Applying a recipe saved from peg 2 → peg 3 in a game whose start and goal differ:
-   recommendation is to keep apply exactly as it is (the moves replay through the
-   current labelling; the student relabels first), so the recipe's start and goal are
-   only shown, not used to remap. Agree?
+Both as recommended (William Emerison Six <billsix@gmail.com>, 2026-12-03):
+
+1. Default name `solve-<N>-<start>to<goal>` for **every** game, including peg 1 → peg 3
+   (`solve-3-1to3`).
+2. Apply is unchanged: the moves replay through the current labelling; the recipe's
+   start and goal are shown, not used to remap.

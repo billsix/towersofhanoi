@@ -1,6 +1,6 @@
 # Compare two recipes side by side, with the peg renaming shown
 
-**Status:** proposed — needs go-ahead (open question below)
+**Status:** ready — questions answered 2026-12-03
 
 **Priority:** 3
 
@@ -51,9 +51,7 @@ the comparison, with parity across languages.
    doctests; the four Python front-ends.
 3. Ports, in the same order as the save task.
 
-## Open questions
+## Decisions
 
-1. Recipes of **different** disc counts (N and N+1): N+1 is "N renamed, move the big
-   disc, N renamed again", so Compare could show the smaller recipe twice against the
-   bigger one, with two mappings. Recommendation: do same-N comparison in this task and
-   park N vs N+1 as a follow-up task. Agree, or include it now?
+1. Same disc count only in this task (William Emerison Six <billsix@gmail.com>,
+   2026-12-03); N against N+1 is parked in `tasks/compare-recipes-of-n-and-n-plus-1.md`.
