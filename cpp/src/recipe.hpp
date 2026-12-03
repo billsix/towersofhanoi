@@ -34,8 +34,9 @@ struct Recipe {
 
 // The default name for saving `game`'s solution (feature-spec §4.5): its disk
 // count and its 1-indexed start and goal pegs.
-inline std::string default_recipe_name(const Game &game) {
-  return default_recipe_name(game.num_disks(), game.start_peg() + 1,
+inline std::string default_recipe_name(const Game& game) {
+  return default_recipe_name(game.num_disks(),
+                             game.start_peg() + 1,
                              game.goal_peg() + 1);
 }
 
@@ -46,7 +47,7 @@ TEST_CASE("default_recipe_name(game) names the game's pegs") {
 
 // Frontend-side log of moves, in default-label space (1-indexed physical pegs).
 class Recorder {
-public:
+ public:
   void record(int from_default, int to_default) {
     moves_.push_back({from_default, to_default});
   }
@@ -57,22 +58,25 @@ public:
       moves_.resize(count);
     }
   }
-  [[nodiscard]] const std::vector<std::array<int, 2>> &moves() const {
+  [[nodiscard]] const std::vector<std::array<int, 2>>& moves() const {
     return moves_;
   }
-  [[nodiscard]] Recipe to_recipe(const std::string &name,
+  [[nodiscard]] Recipe to_recipe(const std::string& name,
                                  int disk_count) const {
     return Recipe{name, disk_count, moves_};
   }
   // Freeze the moves of `game` into a recipe that records its disk count and
   // its start and goal pegs.
-  [[nodiscard]] Recipe to_recipe(const std::string &name,
-                                 const Game &game) const {
-    return Recipe{name, game.num_disks(), moves_, game.start_peg() + 1,
+  [[nodiscard]] Recipe to_recipe(const std::string& name,
+                                 const Game& game) const {
+    return Recipe{name,
+                  game.num_disks(),
+                  moves_,
+                  game.start_peg() + 1,
                   game.goal_peg() + 1};
   }
 
-private:
+ private:
   std::vector<std::array<int, 2>> moves_;
 };
 
@@ -92,7 +96,7 @@ TEST_CASE("Recorder logs default-space moves and freezes them into a recipe") {
   const Recipe centre = rec.to_recipe("centre", *Game::with_pegs(2, 1, 0));
   CHECK(centre.start_peg == 2);
   CHECK(centre.goal_peg == 1);
-  rec.reset(); // the recorder empties; the frozen recipe keeps its moves
+  rec.reset();  // the recorder empties; the frozen recipe keeps its moves
   CHECK(rec.moves().empty());
   CHECK(recipe.default_moves ==
         std::vector<std::array<int, 2>>{{1, 3}, {1, 2}});
@@ -105,7 +109,7 @@ TEST_CASE("Recorder::truncate keeps only the first moves") {
   rec.record(3, 2);
   rec.truncate(1);
   CHECK(rec.moves() == std::vector<std::array<int, 2>>{{1, 3}});
-  rec.truncate(5); // more than recorded: unchanged
+  rec.truncate(5);  // more than recorded: unchanged
   CHECK(rec.moves().size() == 1);
 }
 
@@ -116,19 +120,21 @@ TEST_CASE("Recorder::truncate keeps only the first moves") {
 // replay.
 // `start_peg`/`goal_peg` are the game's own (0-indexed); empty also if they are
 // not a valid pair.
-inline std::optional<Game>
-replay_default_moves(int num_disks, int start_peg, int goal_peg,
-                     const std::vector<std::array<int, 2>> &moves) {
+inline std::optional<Game> replay_default_moves(
+    int num_disks,
+    int start_peg,
+    int goal_peg,
+    const std::vector<std::array<int, 2>>& moves) {
   std::optional<Game> fresh = Game::with_pegs(num_disks, start_peg, goal_peg);
   if (!fresh) {
     return std::nullopt;
   }
   Game game = *fresh;
-  for (const std::array<int, 2> &m : moves) {
+  for (const std::array<int, 2>& m : moves) {
     const Move physical{m[0] - 1, m[1] - 1};
     const std::vector<Move> legal = game.move_options();
     const bool ok =
-        std::any_of(legal.begin(), legal.end(), [&](const Move &option) {
+        std::any_of(legal.begin(), legal.end(), [&](const Move& option) {
           return option.from_peg == physical.from_peg &&
                  option.to_peg == physical.to_peg;
         });
@@ -147,31 +153,31 @@ TEST_CASE("replay_default_moves rebuilds the board after the given moves") {
   CHECK(game->towers()[1] == std::vector<int>{1});
   CHECK(game->towers()[2] == std::vector<int>{2});
   CHECK(game->current_moves() == 2);
-  CHECK_FALSE(replay_default_moves(2, 0, 2, {{2, 3}}).has_value()); // empty
+  CHECK_FALSE(replay_default_moves(2, 0, 2, {{2, 3}}).has_value());  // empty
   const std::optional<Game> centre = replay_default_moves(1, 1, 0, {{2, 1}});
   REQUIRE(centre.has_value());
-  CHECK(centre->check_win_condition()); // started on peg 2, won on peg 1
+  CHECK(centre->check_win_condition());  // started on peg 2, won on peg 1
 }
 
 // In-memory recipe store keyed by name (std::map keeps names() sorted, like the
 // Python).
 class RecipeRegistry {
-public:
-  void save(const Recipe &r) { by_name_[r.name] = r; }
-  [[nodiscard]] const Recipe *get(const std::string &name) const {
+ public:
+  void save(const Recipe& r) { by_name_[r.name] = r; }
+  [[nodiscard]] const Recipe* get(const std::string& name) const {
     const auto it = by_name_.find(name);
     return it == by_name_.end() ? nullptr : &it->second;
   }
   [[nodiscard]] std::vector<std::string> names() const {
     std::vector<std::string> out;
-    for (const auto &kv : by_name_) {
+    for (const auto& kv : by_name_) {
       out.push_back(kv.first);
     }
     return out;
   }
   [[nodiscard]] std::size_t size() const { return by_name_.size(); }
 
-private:
+ private:
   std::map<std::string, Recipe> by_name_;
 };
 
@@ -181,14 +187,14 @@ TEST_CASE("RecipeRegistry stores by name, sorted, replacing on re-save") {
   CHECK(reg.get("foo") != nullptr);
   CHECK(reg.get("bar") == nullptr);
   CHECK(reg.size() == 1);
-  reg.save(Recipe{"foo", 3, {{1, 2}}}); // same name overwrites
+  reg.save(Recipe{"foo", 3, {{1, 2}}});  // same name overwrites
   CHECK(reg.get("foo")->default_moves ==
         std::vector<std::array<int, 2>>{{1, 2}});
   CHECK(reg.size() == 1);
   reg.save(Recipe{"zebra", 2, {}});
   reg.save(Recipe{"alpha", 2, {}});
   CHECK(reg.names() ==
-        std::vector<std::string>{"alpha", "foo", "zebra"}); // std::map sorts
+        std::vector<std::string>{"alpha", "foo", "zebra"});  // std::map sorts
 }
 
 // One replayed move's outcome.
@@ -202,8 +208,11 @@ struct StepResult {
 };
 
 namespace detail {
-inline std::string explain_illegal(const Game &game, int from_peg, int to_peg,
-                                   int from_label, int to_label) {
+inline std::string explain_illegal(const Game& game,
+                                   int from_peg,
+                                   int to_peg,
+                                   int from_label,
+                                   int to_label) {
   const std::string step = "recipe move '" + std::to_string(from_label) +
                            " -> " + std::to_string(to_label) + "'";
   if (game.towers()[from_peg].empty()) {
@@ -216,22 +225,26 @@ inline std::string explain_illegal(const Game &game, int from_peg, int to_peg,
   }
   return step + ": illegal in current state.";
 }
-} // namespace detail
+}  // namespace detail
 
 // Replay `recipe` against `game` under `labelling`, reinterpreting the stored
 // default-space values as labels under `labelling`. Stops after the first
 // failure (like the Python). No disk-count check -- a small recipe may
 // legitimately apply to a larger game.
-inline std::vector<StepResult> apply(const Recipe &recipe, Game &game,
+inline std::vector<StepResult> apply(const Recipe& recipe,
+                                     Game& game,
                                      Labelling labelling) {
   std::vector<StepResult> results;
-  for (const std::array<int, 2> &mv : recipe.default_moves) {
+  for (const std::array<int, 2>& mv : recipe.default_moves) {
     const int from_label = mv[0];
     const int to_label = mv[1];
     const std::optional<std::array<int, 2>> physical =
         labels_to_towers(labelling, from_label, to_label);
     if (!physical) {
-      results.push_back({from_label, to_label, std::nullopt, std::nullopt,
+      results.push_back({from_label,
+                         to_label,
+                         std::nullopt,
+                         std::nullopt,
                          "Recipe move '" + std::to_string(from_label) + " -> " +
                              std::to_string(to_label) +
                              "' uses a label that doesn't exist under the "
@@ -241,7 +254,7 @@ inline std::vector<StepResult> apply(const Recipe &recipe, Game &game,
     const int fp = (*physical)[0];
     const int tp = (*physical)[1];
     bool legal = false;
-    for (const Move &m : game.move_options()) {
+    for (const Move& m : game.move_options()) {
       if (m.from_peg == fp && m.to_peg == tp) {
         legal = true;
         break;
@@ -249,7 +262,10 @@ inline std::vector<StepResult> apply(const Recipe &recipe, Game &game,
     }
     if (!legal) {
       results.push_back(
-          {from_label, to_label, fp, tp,
+          {from_label,
+           to_label,
+           fp,
+           tp,
            detail::explain_illegal(game, fp, tp, from_label, to_label)});
       return results;
     }
@@ -259,29 +275,31 @@ inline std::vector<StepResult> apply(const Recipe &recipe, Game &game,
   return results;
 }
 
-TEST_CASE("apply replays a default-space recipe and wins under the default "
-          "labelling") {
+TEST_CASE(
+    "apply replays a default-space recipe and wins under the default "
+    "labelling") {
   const Recipe recipe{"solve2", 2, {{1, 2}, {1, 3}, {2, 3}}};
   Game game{2};
   const std::vector<StepResult> results =
       apply(recipe, game, Labelling::OneTwoThree);
   CHECK(results.size() == 3);
-  for (const StepResult &r : results) {
+  for (const StepResult& r : results) {
     CHECK(r.ok());
   }
   CHECK(game.check_win_condition());
   CHECK(game.towers()[2] == std::vector<int>{2, 1});
 }
 
-TEST_CASE("apply through a relabelling solves the sub-problem (the teaching "
-          "moment)") {
+TEST_CASE(
+    "apply through a relabelling solves the sub-problem (the teaching "
+    "moment)") {
   // A 2-disk solution captured in default space, replayed onto a 3-disk game
   // under OneThreeTwo: it moves the top two disks off peg 0 onto peg 1.
   const Recipe recipe{"solve2", 2, {{1, 2}, {1, 3}, {2, 3}}};
   Game game{3};
   const std::vector<StepResult> results =
       apply(recipe, game, Labelling::OneThreeTwo);
-  for (const StepResult &r : results) {
+  for (const StepResult& r : results) {
     CHECK(r.ok());
   }
   CHECK(game.towers()[0] == std::vector<int>{3});
@@ -291,7 +309,7 @@ TEST_CASE("apply through a relabelling solves the sub-problem (the teaching "
 
 TEST_CASE("apply stops at the first illegal move with an explanation") {
   const Recipe recipe{"too-big", 2, {{1, 2}, {1, 3}, {2, 3}}};
-  Game game{1}; // only one disk: the second move has an empty source
+  Game game{1};  // only one disk: the second move has an empty source
   const std::vector<StepResult> results =
       apply(recipe, game, Labelling::OneTwoThree);
   REQUIRE(results.size() == 2);
@@ -327,12 +345,12 @@ TEST_CASE(
 // The C++ port of the Python `rebound_moves` -- the right-hand panel of the
 // three-panel rebinding view (both the recipe's stored moves and a single typed
 // move).
-inline std::vector<std::array<int, 2>>
-rebound_moves(const std::vector<std::array<int, 2>> &moves,
-              Labelling labelling) {
+inline std::vector<std::array<int, 2>> rebound_moves(
+    const std::vector<std::array<int, 2>>& moves,
+    Labelling labelling) {
   std::vector<std::array<int, 2>> out;
   out.reserve(moves.size());
-  for (const std::array<int, 2> &mv : moves) {
+  for (const std::array<int, 2>& mv : moves) {
     // The physical peg each label sits on, 1-based: {from, to}. Labels are
     // 1..3, so they always resolve.
     out.push_back({*label_to_tower(labelling, mv[0]) + 1,
@@ -341,8 +359,9 @@ rebound_moves(const std::vector<std::array<int, 2>> &moves,
   return out;
 }
 
-TEST_CASE("rebound_moves rewrites label moves onto current pegs (identity by "
-          "default)") {
+TEST_CASE(
+    "rebound_moves rewrites label moves onto current pegs (identity by "
+    "default)") {
   const std::vector<std::array<int, 2>> moves{{1, 2}, {1, 3}, {2, 3}};
   CHECK(rebound_moves(moves, Labelling::OneTwoThree) == moves);
   CHECK(rebound_moves(moves, Labelling::OneThreeTwo) ==
@@ -355,10 +374,10 @@ TEST_CASE("rebound_moves rewrites label moves onto current pegs (identity by "
 // Empty under the default labelling. The GUIs build their own widget columns
 // from rebinding()/rebound_moves(); this text form matches the oracle and is
 // available to any text/CLI front-end.
-inline std::vector<std::string>
-format_rebinding_table(const std::vector<std::array<int, 2>> &moves,
-                       Labelling labelling,
-                       const std::string &left_header = "Recipe (its labels)") {
+inline std::vector<std::string> format_rebinding_table(
+    const std::vector<std::array<int, 2>>& moves,
+    Labelling labelling,
+    const std::string& left_header = "Recipe (its labels)") {
   std::vector<std::string> lines;
   if (labelling == Labelling::OneTwoThree) {
     return lines;
@@ -370,7 +389,7 @@ format_rebinding_table(const std::vector<std::array<int, 2>> &moves,
     left.push_back(std::to_string(i + 1) + ": " + std::to_string(moves[i][0]) +
                    " -> " + std::to_string(moves[i][1]));
   }
-  for (const std::array<int, 2> &p : rebinding(labelling)) {
+  for (const std::array<int, 2>& p : rebinding(labelling)) {
     mid.push_back("label " + std::to_string(p[0]) + " -> peg " +
                   std::to_string(p[1]));
   }
@@ -383,21 +402,21 @@ format_rebinding_table(const std::vector<std::array<int, 2>> &moves,
   const std::string mhdr = "Rebinding";
   const std::string rhdr = "Rebound (pegs)";
   std::size_t lw = lhdr.size();
-  for (const std::string &s : left) {
+  for (const std::string& s : left) {
     lw = std::max(lw, s.size());
   }
   std::size_t mw = mhdr.size();
-  for (const std::string &s : mid) {
+  for (const std::string& s : mid) {
     mw = std::max(mw, s.size());
   }
   const std::size_t rows = std::max({left.size(), mid.size(), right.size()});
-  const auto ljust = [](const std::string &s, std::size_t w) {
+  const auto ljust = [](const std::string& s, std::size_t w) {
     return s.size() >= w ? s : s + std::string(w - s.size(), ' ');
   };
-  const auto cell = [&](const std::vector<std::string> &col, std::size_t i,
-                        std::size_t w) {
-    return ljust(i < col.size() ? col[i] : std::string(), w);
-  };
+  const auto cell =
+      [&](const std::vector<std::string>& col, std::size_t i, std::size_t w) {
+        return ljust(i < col.size() ? col[i] : std::string(), w);
+      };
   lines.push_back("  " + ljust(lhdr, lw) + "   " + ljust(mhdr, mw) + "   " +
                   rhdr);
   lines.push_back("  " + std::string(lw, '-') + "   " + std::string(mw, '-') +
@@ -409,13 +428,14 @@ format_rebinding_table(const std::vector<std::array<int, 2>> &moves,
   return lines;
 }
 
-TEST_CASE("format_rebinding_table is empty by default, three panels when "
-          "relabelled") {
+TEST_CASE(
+    "format_rebinding_table is empty by default, three panels when "
+    "relabelled") {
   const std::vector<std::array<int, 2>> moves{{1, 2}, {1, 3}, {2, 3}};
   CHECK(format_rebinding_table(moves, Labelling::OneTwoThree).empty());
 
   std::string joined;
-  for (const std::string &line :
+  for (const std::string& line :
        format_rebinding_table(moves, Labelling::OneThreeTwo)) {
     joined += line + "\n";
   }
@@ -464,15 +484,18 @@ struct Comparison {
   // The number of rows whose moves do not match.
   std::size_t differing() const {
     return static_cast<std::size_t>(
-        std::count_if(rows.begin(), rows.end(),
-                      [](const ComparisonRow &row) { return !row.matches; }));
+        std::count_if(rows.begin(), rows.end(), [](const ComparisonRow& row) {
+          return !row.matches;
+        }));
   }
 };
 
 // The renaming that turns the first recipe's start and goal pegs into the
 // second's: `renaming[p - 1]` for each peg `p` = 1, 2, 3.
-inline std::array<int, 3> peg_renaming(int first_start, int first_goal,
-                                       int second_start, int second_goal) {
+inline std::array<int, 3> peg_renaming(int first_start,
+                                       int first_goal,
+                                       int second_start,
+                                       int second_goal) {
   std::array<int, 3> renaming{};
   renaming[static_cast<std::size_t>(first_start - 1)] = second_start;
   renaming[static_cast<std::size_t>(first_goal - 1)] = second_goal;
@@ -487,18 +510,20 @@ TEST_CASE("peg_renaming maps start to start, goal to goal, third to third") {
 }
 
 // Refusal of compare() for two recipes of different disc counts.
-inline const char *const COMPARE_SAME_DISC_COUNT =
+inline const char* const COMPARE_SAME_DISC_COUNT =
     "Only recipes of the same disc count can be compared.";
 
 // Set two recipes of the same disc count side by side; empty when the disc
 // counts differ (show COMPARE_SAME_DISC_COUNT then).
-inline std::optional<Comparison> compare(const Recipe &first,
-                                         const Recipe &second) {
+inline std::optional<Comparison> compare(const Recipe& first,
+                                         const Recipe& second) {
   if (first.disk_count != second.disk_count) {
     return std::nullopt;
   }
-  const std::array<int, 3> renaming = peg_renaming(
-      first.start_peg, first.goal_peg, second.start_peg, second.goal_peg);
+  const std::array<int, 3> renaming = peg_renaming(first.start_peg,
+                                                   first.goal_peg,
+                                                   second.start_peg,
+                                                   second.goal_peg);
   const auto rename = [&](int peg) {
     return renaming[static_cast<std::size_t>(peg - 1)];
   };
@@ -532,11 +557,12 @@ struct Segment {
 // column headings, one line per step (a differing one ends in `  *`), and a
 // summary. Every front-end draws these; one without colour joins the texts
 // (format_comparison).
-inline std::vector<std::vector<Segment>>
-comparison_segments(const Comparison &comparison) {
+inline std::vector<std::vector<Segment>> comparison_segments(
+    const Comparison& comparison) {
   using Cell = std::vector<Segment>;
-  const auto move_cell = [&](const std::optional<std::array<int, 2>> &mv,
-                             std::size_t step, bool renamed) -> Cell {
+  const auto move_cell = [&](const std::optional<std::array<int, 2>>& mv,
+                             std::size_t step,
+                             bool renamed) -> Cell {
     if (!mv) {
       return {};
     }
@@ -547,18 +573,18 @@ comparison_segments(const Comparison &comparison) {
             {" -> ", 0},
             {std::to_string(to), comparison.colour_of(to, renamed)}};
   };
-  const auto width_of = [](const Cell &cell) {
+  const auto width_of = [](const Cell& cell) {
     std::size_t width = 0;
-    for (const Segment &segment : cell) {
+    for (const Segment& segment : cell) {
       width += segment.text.size();
     }
     return width;
   };
-  const Recipe &first = comparison.first;
-  const Recipe &second = comparison.second;
+  const Recipe& first = comparison.first;
+  const Recipe& second = comparison.second;
   const std::array<std::string, 3> headers{first.name, "Renamed", second.name};
   std::vector<std::array<Cell, 3>> cells;
-  for (const ComparisonRow &row : comparison.rows) {
+  for (const ComparisonRow& row : comparison.rows) {
     cells.push_back({move_cell(row.first, row.step, false),
                      move_cell(row.renamed, row.step, true),
                      move_cell(row.second, row.step, true)});
@@ -566,11 +592,11 @@ comparison_segments(const Comparison &comparison) {
   std::array<std::size_t, 3> widths{};
   for (std::size_t column = 0; column < 3; ++column) {
     widths[column] = headers[column].size();
-    for (const std::array<Cell, 3> &cell : cells) {
+    for (const std::array<Cell, 3>& cell : cells) {
       widths[column] = std::max(widths[column], width_of(cell[column]));
     }
   }
-  const auto pad = [](const std::string &text, std::size_t width) {
+  const auto pad = [](const std::string& text, std::size_t width) {
     return text.size() >= width ? text
                                 : text + std::string(width - text.size(), ' ');
   };
@@ -610,7 +636,7 @@ comparison_segments(const Comparison &comparison) {
       if (column > 0) {
         line.push_back({"   ", 0});
       }
-      const Cell &cell = cells[i][column];
+      const Cell& cell = cells[i][column];
       line.insert(line.end(), cell.begin(), cell.end());
       line.push_back({std::string(widths[column] - width_of(cell), ' '), 0});
     }
@@ -632,12 +658,12 @@ comparison_segments(const Comparison &comparison) {
 
 // The comparison as plain text lines (trailing spaces trimmed), for a
 // front-end without colour: the lines of comparison_segments(), joined.
-inline std::vector<std::string>
-format_comparison(const Comparison &comparison) {
+inline std::vector<std::string> format_comparison(
+    const Comparison& comparison) {
   std::vector<std::string> lines;
-  for (const std::vector<Segment> &line : comparison_segments(comparison)) {
+  for (const std::vector<Segment>& line : comparison_segments(comparison)) {
     std::string text;
-    for (const Segment &segment : line) {
+    for (const Segment& segment : line) {
       text += segment.text;
     }
     text.erase(text.find_last_not_of(' ') + 1);
@@ -646,8 +672,9 @@ format_comparison(const Comparison &comparison) {
   return lines;
 }
 
-TEST_CASE("format_comparison sets two recipes side by side under the "
-          "renaming") {
+TEST_CASE(
+    "format_comparison sets two recipes side by side under the "
+    "renaming") {
   const Recipe first{"solve-2-1to3", 2, {{1, 2}, {1, 3}, {2, 3}}, 1, 3};
   const Recipe second{"solve-2-2to1", 2, {{2, 3}, {2, 1}, {3, 2}}, 2, 1};
   const std::optional<Comparison> comparison = compare(first, second);
@@ -673,4 +700,4 @@ TEST_CASE("compare refuses recipes of different disc counts") {
   CHECK_FALSE(compare(one, two).has_value());
 }
 
-} // namespace hanoi
+}  // namespace hanoi

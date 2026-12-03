@@ -11,8 +11,8 @@
 
 #include <array>
 #include <optional>
-#include <string> // for the labelling_name doctest
-#include <vector> // for format_win_celebration
+#include <string>  // for the labelling_name doctest
+#include <vector>  // for format_win_celebration
 
 // Tests live beside the code (doctest), each right after the function it tests;
 // -DDOCTEST_CONFIG_DISABLE compiles them out of the GUI/wasm binaries. Mirrors
@@ -34,44 +34,48 @@ enum class Labelling {
 };
 
 inline constexpr std::array<Labelling, 6> kAllLabellings{
-    Labelling::OneTwoThree, Labelling::OneThreeTwo, Labelling::TwoOneThree,
-    Labelling::TwoThreeOne, Labelling::ThreeOneTwo, Labelling::ThreeTwoOne};
+    Labelling::OneTwoThree,
+    Labelling::OneThreeTwo,
+    Labelling::TwoOneThree,
+    Labelling::TwoThreeOne,
+    Labelling::ThreeOneTwo,
+    Labelling::ThreeTwoOne};
 
 // The 0-indexed label on each physical peg 0,1,2 under a labelling (mirrors
 // _LABEL_ORDER).
 inline constexpr std::array<int, 3> label_order(Labelling l) {
   switch (l) {
-  case Labelling::OneTwoThree:
-    return {0, 1, 2};
-  case Labelling::OneThreeTwo:
-    return {0, 2, 1};
-  case Labelling::TwoOneThree:
-    return {1, 0, 2};
-  case Labelling::TwoThreeOne:
-    return {1, 2, 0};
-  case Labelling::ThreeOneTwo:
-    return {2, 0, 1};
-  case Labelling::ThreeTwoOne:
-    return {2, 1, 0};
+    case Labelling::OneTwoThree:
+      return {0, 1, 2};
+    case Labelling::OneThreeTwo:
+      return {0, 2, 1};
+    case Labelling::TwoOneThree:
+      return {1, 0, 2};
+    case Labelling::TwoThreeOne:
+      return {1, 2, 0};
+    case Labelling::ThreeOneTwo:
+      return {2, 0, 1};
+    case Labelling::ThreeTwoOne:
+      return {2, 1, 0};
   }
   return {0, 1, 2};
 }
 
 // A short human label for menus, e.g. "1 2 3" / "1 3 2".
-inline const char *labelling_name(Labelling l) {
+inline const char* labelling_name(Labelling l) {
   switch (l) {
-  case Labelling::OneTwoThree:
-    return "1 2 3";
-  case Labelling::OneThreeTwo:
-    return "1 3 2";
-  case Labelling::TwoOneThree:
-    return "2 1 3";
-  case Labelling::TwoThreeOne:
-    return "2 3 1";
-  case Labelling::ThreeOneTwo:
-    return "3 1 2";
-  case Labelling::ThreeTwoOne:
-    return "3 2 1";
+    case Labelling::OneTwoThree:
+      return "1 2 3";
+    case Labelling::OneThreeTwo:
+      return "1 3 2";
+    case Labelling::TwoOneThree:
+      return "2 1 3";
+    case Labelling::TwoThreeOne:
+      return "2 3 1";
+    case Labelling::ThreeOneTwo:
+      return "3 1 2";
+    case Labelling::ThreeTwoOne:
+      return "3 2 1";
   }
   return "1 2 3";
 }
@@ -121,8 +125,9 @@ TEST_CASE("label_to_tower inverts the labelling; out-of-range is nullopt") {
 
 // Translate a typed (from_label, to_label) 1-indexed label pair into physical
 // peg indices under `l`, or nullopt if either label is out of range.
-inline std::optional<std::array<int, 2>>
-labels_to_towers(Labelling l, int from_label, int to_label) {
+inline std::optional<std::array<int, 2>> labels_to_towers(Labelling l,
+                                                          int from_label,
+                                                          int to_label) {
   const std::optional<int> fp = label_to_tower(l, from_label);
   const std::optional<int> tp = label_to_tower(l, to_label);
   if (!fp || !tp) {
@@ -186,7 +191,8 @@ TEST_CASE("start_goal_error refuses the same peg and a missing peg") {
 // ("solve-<N>-<start>to<goal>", the pegs 1-indexed), the prefill every
 // front-end uses (feature-spec §4.5). Mirrors the Python oracle's
 // presenter.default_recipe_name.
-inline std::string default_recipe_name(int num_disks, int start_peg,
+inline std::string default_recipe_name(int num_disks,
+                                       int start_peg,
                                        int goal_peg) {
   return "solve-" + std::to_string(num_disks) + "-" +
          std::to_string(start_peg) + "to" + std::to_string(goal_peg);
@@ -203,7 +209,8 @@ TEST_CASE("default_recipe_name is solve-<N>-<start>to<goal>") {
 // control is each GUI's to present (prefilled with default_recipe_name); this
 // is the shared wording, mirroring the Python oracle's format_win_celebration
 // string-for-string (the doctest asserts the exact lines).
-inline std::vector<std::string> format_win_celebration(int num_disks, int moves,
+inline std::vector<std::string> format_win_celebration(int num_disks,
+                                                       int moves,
                                                        int min_moves,
                                                        bool first_win) {
   std::vector<std::string> lines;
@@ -236,4 +243,4 @@ TEST_CASE("format_win_celebration mirrors the Python oracle's wording") {
   CHECK(later[1] == "That is 2 more than the optimal 7 for 3 discs.");
 }
 
-} // namespace hanoi
+}  // namespace hanoi
