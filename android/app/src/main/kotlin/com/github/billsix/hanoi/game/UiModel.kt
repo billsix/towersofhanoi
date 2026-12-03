@@ -193,8 +193,11 @@ sealed interface DialogState {
         val pending: PendingAction,
     ) : DialogState
 
-    /** The first win of the session: the congratulation and what recipes are. */
-    data class FirstWin(val lines: List<String>) : DialogState
+    /**
+     * A win: the congratulation and the result, plus what recipes are on the first win
+     * of the session.
+     */
+    data class Win(val lines: List<String>) : DialogState
 }
 
 /**

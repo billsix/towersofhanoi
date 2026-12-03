@@ -478,17 +478,18 @@ function render(s) {
   }
 
   /**
-   * Show the first-win teaching as a modal <dialog> (the teaching hinge): the
-   * shared wording from the backend `win_celebration` command (so the webview
-   * reads identically to the other front-ends), with a single "Got it" dismiss
-   * and NO Save button. Shown only on the first win (always a clean default-label
-   * solve), so it never collides with the inline rebinding view; the save is
-   * offered at the New Game boundary instead (`maybeOfferSaveBeforeDiscard`).
+   * Show the win pop-up as a modal <dialog> (the teaching hinge), on every win:
+   * the shared wording from the backend `win_celebration` command (so the webview
+   * reads identically to the other front-ends; the recipe teaching on the first
+   * win only), with a single "Got it" dismiss and NO Save button. The inline
+   * rebinding view of a relabelled winning apply stays on the page behind it;
+   * the save is offered at the New Game boundary (`maybeOfferSaveBeforeDiscard`).
+   * @param {boolean} firstWin
    * @returns {Promise<void>}
    */
-  async function showWinTeaching() {
+  async function showWinPopup(firstWin) {
     const lines = /** @type {string[]} */ (
-      await invoke("win_celebration", { firstWin: true })
+      await invoke("win_celebration", { firstWin })
     );
     const dialog = document.createElement("dialog");
     dialog.className = "howto";
@@ -536,14 +537,13 @@ function render(s) {
   const firstWin = s.won && !wonOnce;
   wonOnce = wonOnce || s.won;
 
-  // Win celebration (the teaching hinge): the teaching modal shows on the FIRST
-  // win only (never collides with the rebinding view); later wins are the status
-  // line below, and the save is offered at New Game.
+  // Win celebration (the teaching hinge): the pop-up shows once per win, on
+  // every win; the save is offered at New Game.
   if (!s.won) {
     winCelebrated = false;
   } else if (!winCelebrated) {
     winCelebrated = true;
-    if (firstWin) void showWinTeaching();
+    void showWinPopup(firstWin);
   }
 
   drawBoard(s);

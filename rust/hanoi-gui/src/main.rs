@@ -447,14 +447,14 @@ impl GuiState {
     }
 }
 
-/// On a win (the teaching hinge, feature-spec §4.9): unlock Tier 2 and note the
-/// result in the status bar; on the FIRST win of the session show a teaching
-/// modal explaining recipes. Later wins are a status line only (no modal: a
-/// second window would collide with the §4.8 rebinding view on a relabelled
-/// winning move/apply). The save is offered at the new-game boundary (see
-/// `maybe_offer_save_before_discard`). No-op when the game is not won.
+/// On a win (the teaching hinge, feature-spec §4.9): unlock Tier 2, note the
+/// result in the status bar, and show the win pop-up on EVERY win (the recipe
+/// teaching in it on the first win only). Callers show the modal §4.8 rebinding
+/// view first, so the pop-up follows it. The save is offered at the new-game
+/// boundary (see `maybe_offer_save_before_discard`). No-op when the game is not
+/// won.
 fn celebrate_win(state: &Rc<RefCell<GuiState>>) {
-    let (frame, lines, first_win): (Frame, Vec<String>, bool) = {
+    let (frame, lines): (Frame, Vec<String>) = {
         let mut st: std::cell::RefMut<'_, GuiState> = state.borrow_mut();
         if !st.is_won() {
             return;
@@ -472,11 +472,8 @@ fn celebrate_win(state: &Rc<RefCell<GuiState>>) {
         if let Some(first) = lines.first() {
             st.set_feedback(first, false);
         }
-        (st.frame.clone(), lines, first_win)
+        (st.frame.clone(), lines)
     };
-    if !first_win {
-        return; // later wins: status line only, no competing window
-    }
 
     let dlg: Dialog = Dialog::builder(&frame, "You solved it!").build();
     let heading: StaticText = StaticText::builder(&dlg).with_label(&lines[0]).build();
@@ -716,7 +713,6 @@ fn on_move(state: &Rc<RefCell<GuiState>>, from_label: u32, to_label: u32) {
         st.refresh();
         moves
     };
-    celebrate_win(state);
     if let Some(moves) = moves_for_dialog {
         let (frame, labelling): (Frame, Labelling) = {
             let st: std::cell::Ref<'_, GuiState> = state.borrow();
@@ -724,6 +720,7 @@ fn on_move(state: &Rc<RefCell<GuiState>>, from_label: u32, to_label: u32) {
         };
         show_rebinding(&frame, "Rebinding for your move", &moves, labelling);
     }
+    celebrate_win(state);
 }
 
 /// The fixed-width font every text view that shows aligned columns uses (the
@@ -1223,7 +1220,6 @@ fn main() {
             }
             st.labelling
         };
-        celebrate_win(state);
         if relabelled {
             if let Some(moves) = moves {
                 show_rebinding(
@@ -1234,6 +1230,7 @@ fn main() {
                 );
             }
         }
+        celebrate_win(state);
     }
 
     /// Draw the board. `drag_src`/`drag_size`/`drag_x`/`drag_y` describe the disc

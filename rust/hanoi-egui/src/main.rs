@@ -95,6 +95,9 @@ struct HanoiApp {
     /// The win-celebration lines to show in a modal window (None = no dialog);
     /// set by `check_win`, cleared when the player dismisses or saves.
     win_dialog: Option<Vec<String>>,
+    /// Win-celebration lines held while the rebinding detail the winning action
+    /// opened is still on screen; moved to `win_dialog` when it is cleared.
+    win_after_view: Option<Vec<String>>,
     /// Save-on-discard (feature-spec §4.9; the win-celebration UX doc): whether
     /// the current won solution was reached by replaying a recipe and whether it
     /// was already saved (both reset per game), and a pending New Game (disc
@@ -161,6 +164,7 @@ impl HanoiApp {
             refused_status: String::new(),
             won_once: false,
             win_dialog: None,
+            win_after_view: None,
             won_via_apply: false,
             saved_current: false,
             pending_new_game: None,
@@ -224,6 +228,7 @@ impl HanoiApp {
         self.review = None;
         self.pending_continue = None;
         self.win_dialog = None;
+        self.win_after_view = None;
         self.won_via_apply = false;
         self.saved_current = false;
         self.pending_new_game = None;
@@ -303,6 +308,7 @@ impl HanoiApp {
             from_label,
             to_label,
         });
+        let opened_view: bool = result.lines.is_empty() && relabelled;
         if let Some(line) = result.lines.first() {
             self.status = line.clone();
             self.refused_status = line.clone();
@@ -312,7 +318,7 @@ impl HanoiApp {
                 self.show_rebinding("Rebinding for your move", &[(from_label, to_label)]);
             }
         }
-        self.check_win();
+        self.check_win(opened_view);
     }
 
     fn do_relabel(&mut self, perm: [u32; 3]) {
@@ -350,14 +356,15 @@ impl HanoiApp {
         } else if let Some(last) = result.lines.last() {
             self.status = last.clone();
         }
-        self.check_win();
-        if self.is_won() {
-            self.won_via_apply = true;
-        }
+        let opened_view: bool = relabelled && moves.is_some();
         if relabelled {
             if let Some(moves) = moves {
                 self.show_rebinding(&format!("Rebinding for '{name}'"), &moves);
             }
+        }
+        self.check_win(opened_view);
+        if self.is_won() {
+            self.won_via_apply = true;
         }
     }
 
@@ -367,6 +374,9 @@ impl HanoiApp {
         self.detail_title = format!("Recipe '{name}'");
         self.detail = lines;
         self.rebind = None;
+        if let Some(lines) = self.win_after_view.take() {
+            self.win_dialog = Some(lines);
+        }
     }
 
     fn show_rebinding(&mut self, title: &str, moves: &[(u32, u32)]) {
@@ -382,7 +392,11 @@ impl HanoiApp {
         });
     }
 
-    fn check_win(&mut self) {
+    /// On a win, request the win-celebration window -- on EVERY win (the recipe
+    /// teaching in it on the first win only). When the winning action opened the
+    /// rebinding detail (`opened_view`), the window waits until that detail is
+    /// cleared, so the two never compete. No-op when not won.
+    fn check_win(&mut self, opened_view: bool) {
         if !self.is_won() {
             return;
         }
@@ -397,9 +411,9 @@ impl HanoiApp {
         if let Some(first) = lines.first() {
             self.status = first.clone();
         }
-        // Later wins: status line only (a window would collide with the §4.8
-        // rebinding detail). The teaching modal shows on the first win only.
-        if first_win {
+        if opened_view {
+            self.win_after_view = Some(lines);
+        } else {
             self.win_dialog = Some(lines);
         }
     }
@@ -835,6 +849,10 @@ impl eframe::App for HanoiApp {
                     .show(ui, |ui| view.show(ui));
                 if ui.button("Clear").clicked() {
                     self.rebind = None;
+                    // A win window that waited for this detail.
+                    if let Some(lines) = self.win_after_view.take() {
+                        self.win_dialog = Some(lines);
+                    }
                 }
             } else if !self.detail.is_empty() {
                 ui.separator();
@@ -926,9 +944,9 @@ impl eframe::App for HanoiApp {
             });
         self.open_help = open && !dismiss;
 
-        // The win celebration (teaching hinge): shown only on the FIRST win
-        // (teaching), so it never collides with the rebinding detail; later wins
-        // are a status line. Save is offered at the New Game boundary below.
+        // The win celebration (teaching hinge), on every win: after the rebinding
+        // detail is cleared when the winning action opened it. Save is offered
+        // at the New Game boundary below.
         if let Some(lines) = self.win_dialog.clone() {
             let mut keep_open: bool = true;
             let mut dismiss: bool = false;

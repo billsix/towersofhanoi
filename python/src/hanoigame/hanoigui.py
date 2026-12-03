@@ -179,6 +179,9 @@ class HanoiFrame(wx.Frame):
         # Tier-2 gating (feature-spec §3.5): relabel + recipes unlock at the
         # first win and stay unlocked for the rest of the session.
         self._won_once: bool = False
+        # Win pop-up lines held while a rebinding dialog opened by the winning
+        # move/apply is still up; shown when it closes (None: nothing held).
+        self._pending_win_lines: list[str] | None = None
         # Save-on-discard (feature-spec §4.9; the win-celebration UX doc):
         # whether the current won solution was already saved, and whether it was
         # reached by replaying a recipe (then there is nothing new to save).
@@ -767,7 +770,9 @@ class HanoiFrame(wx.Frame):
                 )
         self._refresh()
         if self.session.is_won():
-            self._on_win()
+            # A winning move is legal, so under a relabelling it opened the
+            # rebinding dialog.
+            self._on_win(opened_view=relabelled)
 
     def _on_relabel_menu(self, labels: tuple[int, int, int]) -> None:
         """Apply a relabel chosen from the menu and refresh the board."""
@@ -815,7 +820,7 @@ class HanoiFrame(wx.Frame):
         self._refresh()
         if self.session.is_won():
             self._won_via_apply = True
-            self._on_win()
+            self._on_win(opened_view=relabelled and recipe is not None)
 
     def _show_rebinding_dialog(
         self,
@@ -950,9 +955,14 @@ class HanoiFrame(wx.Frame):
         dlg.Bind(wx.EVT_WINDOW_DESTROY, _stop_timer)
 
         def _close(_evt: wx.Event) -> None:
-            """Forget and destroy the reusable rebinding dialog."""
+            """Forget and destroy the reusable rebinding dialog, then show a
+            win pop-up that waited for it."""
             self._rebinding_dlg = None
             dlg.Destroy()
+            if self._pending_win_lines is not None:
+                lines: list[str] = self._pending_win_lines
+                self._pending_win_lines = None
+                self._show_win_dialog(lines)
 
         dlg.Bind(wx.EVT_BUTTON, _close, id=wx.ID_CLOSE)
         dlg.Bind(wx.EVT_CLOSE, _close)
@@ -1118,18 +1128,24 @@ class HanoiFrame(wx.Frame):
         self._review_count = None
         self._solution_saved = False
         self._won_via_apply = False
+        self._pending_win_lines = None  # a held pop-up belongs to the old game
         self._refresh()
 
-    def _on_win(self) -> None:
+    def _on_win(self, opened_view: bool) -> None:
         """Handle a win (the teaching hinge, feature-spec §3.5/§4.9): unlock
-        Tier 2, note the result in the status bar, and — on the FIRST win of the
-        session — show a teaching modal explaining recipes. Later wins are a
-        status line only (no modal: a second window would collide with the
-        §4.8 rebinding view on a relabelled winning move/apply). The save is
-        offered later, at the new-game boundary
+        Tier 2, note the result in the status bar, and show the win pop-up on
+        EVERY win (the recipe teaching in it on the first win only). When a
+        relabelled winning move/apply opens the §4.8 rebinding dialog, the
+        pop-up waits until that dialog closes, so the two never compete. The
+        save is offered later, at the new-game boundary
         (`_maybe_offer_save_before_discard`); the rationale is in the UX doc
         `win-celebration-and-recipe-discovery-ux.md`. `_refresh` sets the
-        drag and menu state (dragging off, Tier-2 on)."""
+        drag and menu state (dragging off, Tier-2 on).
+
+        Args:
+            opened_view: The winning move/apply just opened the rebinding
+                dialog; the pop-up then waits for it to close.
+        """
         first_win: bool = not self._won_once
         self._won_once = True
         self._refresh()  # unlock the Tier-2 menus
@@ -1142,15 +1158,16 @@ class HanoiFrame(wx.Frame):
         )
         if lines:
             self._set_status(lines[0])
-        if first_win:
-            self._show_win_teaching_dialog(lines)
+        if opened_view:
+            self._pending_win_lines = lines
+        else:
+            self._show_win_dialog(lines)
 
-    def _show_win_teaching_dialog(self, lines: list[str]) -> None:
-        """Show the first-win teaching as a centered modal: the first line as a
-        bold heading, the recipe-teaching lines as body, and a single 'Got it'
-        button. No Save here — the save is offered at the new-game boundary,
-        and this is shown only on the first win (always a clean default-label
-        solve), so it never collides with the §4.8 rebinding view."""
+    def _show_win_dialog(self, lines: list[str]) -> None:
+        """Show the win pop-up as a centered modal: the first line as a bold
+        heading, the rest (the result, plus the recipe teaching on the first
+        win) as body, and a single 'Got it' button. No Save here — the save is
+        offered at the new-game boundary."""
         dlg: wx.Dialog = wx.Dialog(
             self, title="You solved it!", style=wx.DEFAULT_DIALOG_STYLE
         )

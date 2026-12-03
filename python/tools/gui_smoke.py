@@ -15,7 +15,7 @@ Prints "SMOKE OK <history-count>" on success. Exercises the hidden recipe
 sidebar, the programmatic Recipe/View menus, the Tier-2 win-unlock, the
 always-visible history panel, the status-bar goal line, the board drop ->
 engine-dispatch path, and the rebinding dialog's linked lists. Modal dialogs
-(How-to-Play, the first-win teaching dialog) are stubbed to return OK at
+(How-to-Play, the win pop-up) are stubbed to return OK at
 once, since ShowModal would block this no-loop harness.
 """
 
@@ -26,7 +26,7 @@ from hanoigame.board_renderers import GraphicsBoardRenderer
 from hanoigame.hanoigui import HanoiFrame
 
 # This harness runs no event loop, so a modal dialog (the first-run
-# How-to-Play, the first-win teaching dialog) would block it forever. Make
+# How-to-Play, the win pop-up) would block it forever. Make
 # every modal return OK at once; the maintainer's on-display run checks them.
 wx.Dialog.ShowModal = lambda self: wx.ID_OK  # type: ignore[method-assign]
 wx.MessageDialog.ShowModal = lambda self: wx.ID_OK  # type: ignore[method-assign]
@@ -154,6 +154,9 @@ assert frame._history_list is not None
 # from peg 1 to peg 3 offers no recipe save.
 frame.start_peg_value, frame.goal_peg_value = 1, 0
 frame._new_game(1)
+# Every win shows the pop-up, whatever the pegs (count the calls).
+win_popups: list[list[str]] = []
+frame._show_win_dialog = win_popups.append  # type: ignore[method-assign]
 assert frame.session.game.towers == [[], [1], []], frame.session.game.towers
 assert frame.GetStatusBar().GetStatusText(0) == (
     "Goal: move the disc from peg 2 to peg 1"
@@ -169,5 +172,6 @@ assert frame.feedback.GetForegroundColour() != refused_colour
 assert frame.feedback.GetLabel().strip(), "the win line is shown"
 assert frame.session.is_won()
 assert not frame._recipe_save_item.IsEnabled(), "no save outside 1 -> 3"
+assert len(win_popups) == 1, win_popups  # a later win, other pegs
 
 print("SMOKE OK", frame._history_list.GetCount())

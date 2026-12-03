@@ -188,9 +188,9 @@ grounded in the Apple HIG).
 ## Cross-links
 
 - `tasks/reference/win-celebration-and-recipe-discovery-ux.md` — how the **win moment**
-  teaches recipes and offers the save (first-win teaching modal; later wins lightweight;
-  GUI save deferred to the new-game boundary to avoid colliding with the rebinding
-  view), and why.
+  teaches recipes and offers the save (a win pop-up on every win, the recipe teaching in
+  it on the first win, after the rebinding view when the winning action opened one; GUI
+  save deferred to the new-game boundary), and why.
 - `tasks/reference/learner-knowledge-states.md` — the journey as a **state machine over
   the learner's knowledge** (what each step assumes vs. teaches, and the branches), the
   audit lens behind these tiers.

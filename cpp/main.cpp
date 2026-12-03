@@ -71,15 +71,16 @@ struct App {
   // The last refusal's text: the feedback line is drawn in the error colour
   // while it still shows it (ui-design-principles ruling 8).
   std::string refused_status;
-  RecipeView view;           // the three-panel rebinding snapshot
-  bool open_save = false;    // request to open the save-recipe modal
-  bool open_help = false;    // request to open the help popup
-  std::string illegal_msg;   // pending illegal-move reason (-> popup)
-  bool open_illegal = false; // request to open the illegal-move popup
-  bool want_quit = false;    // native: exit the loop
-  bool won_once = false;     // Tier-2 unlock: latched at the first win, kept
-  bool help_shown = false;   // first-run "How to Play" shown once
-  bool open_win = false;     // request to open the first-win teaching modal
+  RecipeView view;             // the three-panel rebinding snapshot
+  bool open_save = false;      // request to open the save-recipe modal
+  bool open_help = false;      // request to open the help popup
+  std::string illegal_msg;     // pending illegal-move reason (-> popup)
+  bool open_illegal = false;   // request to open the illegal-move popup
+  bool want_quit = false;      // native: exit the loop
+  bool won_once = false;       // Tier-2 unlock: latched at the first win, kept
+  bool help_shown = false;     // first-run "How to Play" shown once
+  bool open_win = false;       // request to open the win modal (every win)
+  bool win_after_view = false; // open the win modal when the view is dismissed
   std::vector<std::string> win_lines; // shared celebration lines (per win)
   // Save-on-discard (feature-spec §4.9; the win-celebration UX doc): whether
   // the current won solution was reached by replaying a recipe and whether it
@@ -121,6 +122,7 @@ struct App {
     status.clear();
     view.active = false;
     open_win = false;
+    win_after_view = false;
     win_lines.clear();
     won_via_apply = false;
     saved_current = false;
@@ -188,10 +190,13 @@ struct App {
   }
 };
 
-// On a win, capture the shared celebration lines and request the modal (shown
-// once per win by draw_win_modal). The recipe teaching (first_win) keys off the
-// won_once latch, read before the frame's draw latches it. No-op when not won.
-void trigger_win(App &app) {
+// On a win, capture the shared celebration lines and request the win modal
+// (shown once per win by draw_win_modal) -- on EVERY win. When the winning move
+// or apply opened the rebinding view (`opened_view`), the modal waits until
+// that view is dismissed, so the two never compete. The recipe teaching
+// (first_win) keys off the won_once latch, read before the frame's draw latches
+// it. No-op when not won.
+void trigger_win(App &app, bool opened_view) {
   if (!app.won()) {
     return;
   }
@@ -203,10 +208,10 @@ void trigger_win(App &app) {
   if (!app.win_lines.empty()) {
     app.status = app.win_lines.front();
   }
-  // First win: a teaching modal (never collides with the §4.8 rebinding view,
-  // as the first win is always a clean default-label solve). Later wins: the
-  // status line above only; the save is offered at the New Game boundary.
-  if (first_win) {
+  // The save is offered at the New Game boundary, not here.
+  if (opened_view) {
+    app.win_after_view = true;
+  } else {
     app.open_win = true;
   }
 }
@@ -438,6 +443,10 @@ void draw_recipe_view(App &app) {
   }
   if (ImGui::SmallButton("Dismiss##view")) {
     app.view.active = false;
+    if (app.win_after_view) { // a win modal that waited for the view
+      app.win_after_view = false;
+      app.open_win = true;
+    }
   }
 }
 
@@ -494,7 +503,7 @@ void do_board_move(App &app, int fp, int tp) {
     open_view(app, "Rebinding for your move", "Your move",
               {{{from_label, to_label}}});
   }
-  trigger_win(app);
+  trigger_win(app, relabelled);
 }
 
 // View a saved recipe (Recipe menu -> <name> -> View): under a relabelling the
@@ -541,7 +550,7 @@ void apply_recipe(App &app, const std::string &name) {
     open_view(app, "Rebinding for '" + name + "'", "Recipe moves",
               r->default_moves);
   }
-  trigger_win(app);
+  trigger_win(app, relabelled);
   if (app.won()) {
     app.won_via_apply = true;
   }
@@ -687,11 +696,11 @@ void draw_save_modal(App &app) {
   }
 }
 
-// The first-win teaching modal (the teaching hinge, feature-spec §4.9): the
-// shared lines (congrats + result + the recipe teaching), dismissed with "Got
-// it". No Save here -- the save is offered at the New Game boundary. Shown only
-// on the first win, which is always a clean default-label solve, so it never
-// collides with the §4.8 rebinding view. Requested by trigger_win().
+// The win modal (the teaching hinge, feature-spec §4.9), shown on every win:
+// the shared lines (congrats + result, plus the recipe teaching on the first
+// win), dismissed with "Got it". No Save here -- the save is offered at the New
+// Game boundary. Requested by trigger_win(), after the rebinding view is
+// dismissed when the winning action opened it.
 void draw_win_modal(App &app) {
   if (app.open_win) {
     ImGui::OpenPopup("You solved it!");

@@ -489,8 +489,10 @@ class GameSession(private val engine: HanoiEngine) {
     }
 
     /**
-     * On a game that has just become won: the result goes to the status line, and the
-     * first win of the session opens the teaching dialog.
+     * On a game that has just become won: the result goes to the status line, and every
+     * win opens the win dialog (the recipe teaching in it on the first win of the
+     * session only). The rebinding pane of a relabelled winning move stays on screen
+     * behind it.
      */
     private fun celebrate(winState: WinState, wasWon: Boolean) {
         when (winState) {
@@ -499,9 +501,7 @@ class GameSession(private val engine: HanoiEngine) {
                 if (!wasWon) {
                     val lines: List<String> = winState.celebrationLines
                     status = Status.EngineMessage(lines.take(2).joinToString(" "), isError = false)
-                    if (winState.firstWinOfSession) {
-                        dialog = DialogState.FirstWin(lines)
-                    }
+                    dialog = DialogState.Win(lines)
                 }
         }
     }

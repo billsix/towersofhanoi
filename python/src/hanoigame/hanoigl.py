@@ -839,6 +839,8 @@ class HanoiGL:
         won_once: Tier-2 gating (feature-spec §3.5): relabel and recipes
             unlock at the first win and stay unlocked for the session.
         win_lines: The win celebration's shared lines (§4.9).
+        win_after_view: Open the win popup when the rebinding view is
+            dismissed (the winning action opened it).
         won_via_apply: The win came from replaying a recipe.
         saved_current: The current hand-won solution was saved.
         pending_new_game: A New Game held behind the "Save solution?" question.
@@ -881,6 +883,7 @@ class HanoiGL:
     refused_status: str = ""
     won_once: bool = False
     win_lines: list[str] = dataclasses.field(default_factory=list)
+    win_after_view: bool = False
     won_via_apply: bool = False
     saved_current: bool = False
     pending_new_game: int | None = None
@@ -958,6 +961,7 @@ class HanoiGL:
         self.status = ""
         self.view = None
         self.win_lines = []
+        self.win_after_view = False
         self.won_via_apply = False
         self.saved_current = False
         self.pending_new_game = None
@@ -1003,7 +1007,7 @@ class HanoiGL:
                 moves=[(from_label, to_label)],
                 labelling=self.session.labelling,
             )
-        self._check_win()
+        self._check_win(opened_view=relabelled)
 
     def relabel(self, labels: tuple[int, int, int]) -> None:
         """Relabel the pegs so physical pegs 1, 2, 3 show `labels`."""
@@ -1057,11 +1061,18 @@ class HanoiGL:
             )
         if self.session.is_won():
             self.won_via_apply = True
-        self._check_win()
+        self._check_win(opened_view=relabelled)
 
-    def _check_win(self) -> None:
+    def _check_win(self, opened_view: bool) -> None:
         """On a win: unlock Tier 2, put the result in the status line, and
-        on the first win of the session show the recipe teaching (§4.9)."""
+        open the win popup on every win, with the recipe teaching on the first
+        win of the session (§4.9). When the winning move/apply opened the
+        rebinding view (`opened_view`), the popup waits until that view is
+        dismissed, so the two never compete.
+
+        Args:
+            opened_view: The winning action just opened the rebinding view.
+        """
         if not self.session.is_won():
             return
         first_win: bool = not self.won_once
@@ -1078,7 +1089,9 @@ class HanoiGL:
         ]
         if self.win_lines:
             self.status = self.win_lines[0]
-        if first_win:
+        if opened_view:
+            self.win_after_view = True
+        else:
             self.popups_to_open.append("You solved it!")
 
     def review_move(self, count: int) -> None:
@@ -1841,10 +1854,13 @@ class HanoiGL:
             imgui.end_table()
         if imgui.button("Dismiss"):
             self.view = None
+            if self.win_after_view:  # a win popup that waited for the view
+                self.win_after_view = False
+                self.popups_to_open.append("You solved it!")
 
     def _popups(self) -> None:
         """Open the popups requested since the last frame, then draw each
-        modal: illegal move, save recipe, first win, save before discard,
+        modal: illegal move, save recipe, the win popup, save before discard,
         How to Play, and continue-from-here."""
         name: str
         for name in self.popups_to_open:

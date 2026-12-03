@@ -103,7 +103,7 @@ class RestoreByReplayTest {
         val restored: GameSession = roundTrip(session)
         assertFalse(restored.state.tierTwoUnlocked)
         restored.play(listOf(Move(1, 3), Move(2, 3)))
-        assertTrue(restored.state.dialog is DialogState.FirstWin)
+        assertTrue(restored.state.dialog is DialogState.Win)
     }
 
     @Test

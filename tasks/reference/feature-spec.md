@@ -247,16 +247,19 @@ Each feature lists *what it does*, what the UI must let the user **see**/**do**,
   congratulates and reports the result (optimal, or how many over the minimum); **on the
   player's first win of the session** it additionally **teaches what recipes are**
   ("solve small, relabel, replay"), so a novice discovers the method instead of missing
-  the quietly unlocked menu. The player is **offered the chance to save the solution as
-  a recipe** (prefilled `solve-<N>`, §4.5) — **where** that offer appears is per UI
-  category: a **text UI** shows it inline at the win; a **GUI** defers it to the
-  **new-game / discard boundary** ("save before starting over?") so it does not compete
-  with the rebinding view (§4.8) on a relabelled winning move/apply. The wording is a
-  **single shared core helper** per implementation (Python
-  `presenter.format_win_celebration`). Full UX rationale + the shared mechanism:
+  the quietly unlocked menu. A **GUI** shows this as a **pop-up on every win** (any
+  start and goal peg, after any New Game); when the winning action is a relabelled move
+  or a recipe apply that opens the rebinding view (§4.8), the rebinding view comes first
+  and the pop-up follows when it is closed, so the two never compete. The player is
+  **offered the chance to save the solution as a recipe** (prefilled `solve-<N>`, §4.5)
+  — **where** that offer appears is per UI category: a **text UI** shows it inline at
+  the win; a **GUI** defers it to the **new-game / discard boundary** ("save before
+  starting over?") so it does not compete with the rebinding view (§4.8) on a relabelled
+  winning move/apply. The wording is a **single shared core helper** per implementation
+  (Python `presenter.format_win_celebration`). Full UX rationale + the shared mechanism:
   `tasks/reference/win-celebration-and-recipe-discovery-ux.md`.
-- **See:** that the game is won + the counts; the save affordance; on a first win, the
-  recipe teaching.
+- **See:** that the game is won + the counts (a GUI: in a pop-up, every win); the save
+  affordance; on a first win, the recipe teaching.
 - **Why:** the **win is the teaching hinge** (§3.5) — where recipes/relabelling first
   become meaningful; surfacing it is how the learner discovers the program's core
   method, rather than a silent menu-enable.
@@ -420,11 +423,13 @@ script).
 19. **Onboarding for the non-knower** (§3.5): an always-present goal line + a
     dismissible "How to play".
 20. **Win celebration + recipe discovery** (§4.9): every win surfaces an explicit
-    congratulation + result; the first win of the session additionally teaches what
-    recipes are; the player is offered the save-as-recipe (prefilled `solve-<N>`) — a
-    **text UI** inline at the win, a **GUI** at the new-game / discard boundary (so it
-    doesn't compete with the §4.8 rebinding view). Shared wording via a core helper. UX
-    rationale: `tasks/reference/win-celebration-and-recipe-discovery-ux.md`.
+    congratulation + result (a GUI: a pop-up on every win, after the §4.8 rebinding view
+    when the winning action opened it); the first win of the session additionally
+    teaches what recipes are; the player is offered the save-as-recipe (prefilled
+    `solve-<N>`) — a **text UI** inline at the win, a **GUI** at the new-game / discard
+    boundary (so it doesn't compete with the §4.8 rebinding view). Shared wording via a
+    core helper. UX rationale:
+    `tasks/reference/win-celebration-and-recipe-discovery-ux.md`.
 21. **History review** (§4.11, GUIs): clicking a history move shows the board after it;
     a move while reviewing asks to continue from there, deleting the later moves.
 22. **Fixed-width text views** (§6.2, GUIs): the text board, move history, recipe view

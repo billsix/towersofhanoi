@@ -892,6 +892,7 @@ private:
     labelling_ = hanoi::Labelling::OneTwoThree;
     won_via_apply_ = false;
     saved_current_ = false;
+    pending_win_lines_.clear(); // a held pop-up belongs to the old game
     refresh();
   }
 
@@ -1057,7 +1058,7 @@ private:
     }
     refresh();
     if (won()) {
-      on_win();
+      on_win(relabelled);
     }
   }
 
@@ -1114,7 +1115,7 @@ private:
     refresh();
     if (won()) {
       won_via_apply_ = true;
-      on_win();
+      on_win(relabelled);
     }
   }
 
@@ -1179,11 +1180,13 @@ private:
     refresh();
   }
 
-  void on_win() {
-    // The teaching hinge (feature-spec §4.9): unlock Tier 2 and note the result
-    // in the status bar; on the FIRST win of the session show a teaching modal
-    // explaining recipes. Later wins are a status line only. The save is
-    // offered at the new-game boundary (maybe_offer_save_before_discard).
+  void on_win(bool opened_view) {
+    // The teaching hinge (feature-spec §4.9): unlock Tier 2, note the result in
+    // the status bar, and show the win pop-up on EVERY win (the recipe teaching
+    // in it on the first win only). When the winning move or apply opened the
+    // rebinding dialog (`opened_view`), the pop-up waits until that dialog
+    // closes, so the two never compete. The save is offered at the new-game
+    // boundary (maybe_offer_save_before_discard).
     const bool first_win = !won_once_;
     won_once_ = true;
     refresh();
@@ -1193,11 +1196,15 @@ private:
     if (!lines.empty()) {
       set_status(wxString::FromUTF8(lines.front()));
     }
-    // Later wins: status line only -- a second window would collide with the
-    // §4.8 rebinding dialog. The teaching modal shows on the first win only.
-    if (!first_win) {
+    if (opened_view) {
+      pending_win_lines_ = lines; // shown when the rebinding dialog closes
       return;
     }
+    show_win_popup(lines);
+  }
+
+  // The win pop-up: the shared celebration lines (format_win_celebration).
+  void show_win_popup(const std::vector<std::string> &lines) {
     std::string body;
     for (std::size_t i = 0; i < lines.size(); ++i) {
       body += lines[i];
@@ -1208,6 +1215,17 @@ private:
     wxMessageDialog dlg(this, wxString::FromUTF8(body), "You solved it!",
                         wxOK | wxICON_INFORMATION);
     dlg.ShowModal();
+  }
+
+  // Close the rebinding dialog, then show a win pop-up that waited for it.
+  void close_rebinding(wxDialog *dlg) {
+    rebinding_dlg_ = nullptr;
+    dlg->Destroy();
+    if (!pending_win_lines_.empty()) {
+      const std::vector<std::string> lines = pending_win_lines_;
+      pending_win_lines_.clear();
+      show_win_popup(lines);
+    }
   }
 
   // --- Three-panel rebinding dialog (RebindingDialog in the XRC) -------
@@ -1306,16 +1324,10 @@ private:
     });
 
     dlg->Bind(
-        wxEVT_BUTTON,
-        [this, dlg](wxCommandEvent &) {
-          rebinding_dlg_ = nullptr;
-          dlg->Destroy();
-        },
+        wxEVT_BUTTON, [this, dlg](wxCommandEvent &) { close_rebinding(dlg); },
         wxID_CLOSE);
-    dlg->Bind(wxEVT_CLOSE_WINDOW, [this, dlg](wxCloseEvent &) {
-      rebinding_dlg_ = nullptr;
-      dlg->Destroy();
-    });
+    dlg->Bind(wxEVT_CLOSE_WINDOW,
+              [this, dlg](wxCloseEvent &) { close_rebinding(dlg); });
     dlg->Fit();
     dlg->Show();
     rebinding_dlg_ = dlg;
@@ -1518,6 +1530,8 @@ private:
   int pending_from_ = 0;             // the typed from-peg label, 0 when none
   std::vector<RelabelItem> relabel_items_;
   wxDialog *rebinding_dlg_ = nullptr;
+  // Win pop-up lines held while the rebinding dialog is open (empty: none).
+  std::vector<std::string> pending_win_lines_;
 
   // Recipe menu (Tier 3) built in code; the shared XRC has no Recipe menu.
   wxMenu *recipe_menu_ = nullptr;

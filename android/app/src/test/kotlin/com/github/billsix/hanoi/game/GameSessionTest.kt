@@ -173,7 +173,7 @@ class DisclosureTest {
         session.play(solution(2))
         val state: UiState = session.state
         val dialog: DialogState? = state.dialog
-        assertTrue(dialog is DialogState.FirstWin && dialog.lines.size == 5)
+        assertTrue(dialog is DialogState.Win && dialog.lines.size == 5)
         assertTrue(state.tierTwoUnlocked)
         assertTrue(state.canSave)
         assertTrue(state.boardSolved)
@@ -187,12 +187,13 @@ class DisclosureTest {
     }
 
     @Test
-    fun laterWinsAreAStatusLineOnlyAndTierTwoStaysUnlocked() {
+    fun laterWinsShowTheWinDialogWithoutTheTeachingAndTierTwoStaysUnlocked() {
         val session: GameSession = sessionWithRecipe(2)
         assertTrue(session.state.tierTwoUnlocked)
         assertFalse(session.state.canSave)
         session.play(solution(2))
-        assertNull(session.state.dialog)
+        val dialog: DialogState? = session.state.dialog
+        assertTrue(dialog is DialogState.Win && dialog.lines.size == 2)
         assertTrue(session.state.status is Status.EngineMessage)
         assertTrue(session.state.canSave)
     }
@@ -276,6 +277,7 @@ class RecipeFlowTest {
         session.play(listOf(Move(2, 1)))
         assertTrue(session.state.boardSolved)
         assertFalse(session.state.canSave)
+        assertTrue(session.state.dialog is DialogState.Win) // every win, any pegs
         session.dismissDialog()
         session.restartSameSize() // no save offer outside peg 1 to peg 3
         assertNull(session.state.dialog)

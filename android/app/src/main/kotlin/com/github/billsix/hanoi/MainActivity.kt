@@ -429,9 +429,9 @@ class MainActivity : AppCompatActivity() {
                     .setMessage(truncateMessage(state))
                     .setPositiveButton(R.string.dialog_yes) { _, _ -> session.confirmTruncate() }
                     .setNegativeButton(R.string.dialog_no) { _, _ -> session.dismissDialog() }
-            is DialogState.FirstWin ->
+            is DialogState.Win ->
                 builder
-                    .setTitle(R.string.dialog_first_win_title)
+                    .setTitle(R.string.dialog_win_title)
                     .setMessage(state.lines.joinToString("\n"))
                     .setPositiveButton(R.string.dialog_got_it) { _, _ -> session.dismissDialog() }
         }
