@@ -560,6 +560,7 @@ class MainActivity : AppCompatActivity() {
         val shown: Boolean = compared != null
         content.compareRenamingLabel.isVisible = shown
         content.compareRenaming.isVisible = shown
+        content.compareVariables.isVisible = shown
         content.compareMoves.isVisible = shown
         content.compareStep.isVisible = shown
         content.compareSummary.isVisible = shown
@@ -584,6 +585,13 @@ class MainActivity : AppCompatActivity() {
         headerRow(content.compareRenaming)
         for (row: List<ComparisonSegment> in compared.renamingRows) {
             content.compareRenaming.addView(
+                TableRow(this).apply { row.forEach { segment: ComparisonSegment -> addView(cell(coloured(listOf(segment)))) } },
+            )
+        }
+        content.compareBindings.removeAllViews()
+        headerRow(content.compareBindings)
+        for (row: List<ComparisonSegment> in compared.bindingRows) {
+            content.compareBindings.addView(
                 TableRow(this).apply { row.forEach { segment: ComparisonSegment -> addView(cell(coloured(listOf(segment)))) } },
             )
         }

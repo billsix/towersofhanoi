@@ -124,6 +124,12 @@
 =|    peg 1    peg 2|
 =|    peg 2    peg 3|
 =|    peg 3    peg 1|
+=|  Variables (I = initial, T = temporary, G = goal):|
+=|    from-1   from-2|
+=|    ------   ------|
+=|    I = 1    I = 2|
+=|    T = 2    T = 3|
+=|    G = 3    G = 1|
 =|  from-1      from-2|
 =|  ---------   ---------|
 =|  1: 1 -> 2   1: 2 -> 3|

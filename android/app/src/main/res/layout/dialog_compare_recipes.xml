@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Recipe comparison (feature-spec §4.12): two recipe choosers, the renaming as a table, the
-     two recipes' moves as the two columns of one table (a tap selects the step in both, and
-     they scroll together), and the selected step renamed with the summary. -->
+<!-- Recipe comparison (feature-spec §4.12): two recipe choosers, the renaming as a table with
+     the roles I, T and G as variables to its right (each recipe's peg for each, with the
+     legend), the two recipes' moves as the two columns of one table (a tap selects the step in
+     both, and they scroll together), and the selected step renamed with the summary. On a
+     phone-width dialog the variables sit beside the renaming table rather than beside the
+     whole comparison, so the move columns keep the full width. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -34,16 +37,51 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/gap" />
 
-    <TextView
-        android:id="@+id/compareRenamingLabel"
-        android:layout_width="wrap_content"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/compare_renaming" />
+        android:orientation="horizontal">
 
-    <TableLayout
-        android:id="@+id/compareRenaming"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content" />
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/compareRenamingLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/compare_renaming" />
+
+            <TableLayout
+                android:id="@+id/compareRenaming"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/compareVariables"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="24dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/compare_variables" />
+
+            <TableLayout
+                android:id="@+id/compareBindings"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/compare_role_legend" />
+        </LinearLayout>
+    </LinearLayout>
 
     <ScrollView
         android:layout_width="match_parent"

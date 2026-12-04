@@ -154,6 +154,7 @@ private fun FfiCompareResult.toApi(): CompareResult =
                 renaming,
                 heading,
                 renamingRows.map { row: List<FfiComparisonSegment> -> row.map { it.toApi() } },
+                bindingRows.map { row: List<FfiComparisonSegment> -> row.map { it.toApi() } },
                 firstMoves.map { row: List<FfiComparisonSegment> -> row.map { it.toApi() } },
                 secondMoves.map { row: List<FfiComparisonSegment> -> row.map { it.toApi() } },
                 steps.map { line: List<FfiComparisonSegment> -> line.map { it.toApi() } },

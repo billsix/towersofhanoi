@@ -39,16 +39,28 @@ internal data class Comparison(
     val rows: List<ComparisonRow>,
 ) {
     /**
-     * The colour label (1, 2 or 3) of [peg]: its own number in the first column, and in the
-     * renamed or second column the first-recipe peg that renames to it, so a peg and its image
-     * share a colour.
+     * The colour label (1, 2 or 3) of [peg]: its role's colour. A peg's role in its recipe is I
+     * (initial, the start peg), T (temporary, the third peg) or G (goal), coloured 1, 2 and 3 in
+     * every comparison; [renamed] says the peg is named in the second recipe. The renaming maps
+     * each role of the first recipe to the same role of the second, so a peg and its image share
+     * a colour.
      */
     fun colourOf(peg: Int, renamed: Boolean): Int =
-        if (renamed) renaming.indexOf(peg) + 1 else peg
+        rolePegs(if (renamed) second else first).indexOf(peg) + 1
 
     /** The number of rows whose moves do not match. */
     fun differing(): Int = rows.count { row: ComparisonRow -> !row.matches }
 }
+
+/** The roles of the three pegs in a recipe, in colour order: I (initial), T (temporary), G (goal). */
+internal val ROLES: List<String> = listOf("I", "T", "G")
+
+/** What the role letters stand for. */
+internal const val ROLE_LEGEND: String = "I = initial, T = temporary, G = goal"
+
+/** The pegs bound to the roles I, T and G by [recipe]: its start, third and goal pegs. */
+internal fun rolePegs(recipe: Recipe): List<Int> =
+    listOf(recipe.startPeg, 6 - recipe.startPeg - recipe.goalPeg, recipe.goalPeg)
 
 /** The renaming that turns the first recipe's start and goal pegs into the second's. */
 internal fun pegRenaming(
@@ -98,15 +110,31 @@ internal fun comparisonHeading(comparison: Comparison): String {
 
 /**
  * The renaming as a table: one row per peg `p` of the first recipe, `peg p` beside the peg it
- * becomes in the second, both in the colour of `p`.
+ * becomes in the second, both in the colour of `p`'s role.
  */
 internal fun renamingRows(comparison: Comparison): List<List<ComparisonSegment>> =
     (1..3).map { peg: Int ->
         listOf(
-            ComparisonSegment("peg $peg", peg),
-            ComparisonSegment("peg ${comparison.renaming[peg - 1]}", peg),
+            ComparisonSegment("peg $peg", comparison.colourOf(peg, renamed = false)),
+            ComparisonSegment("peg ${comparison.renaming[peg - 1]}", comparison.colourOf(peg, renamed = false)),
         )
     }
+
+/**
+ * The roles as variables: one row per role, `I = <peg>` for the first recipe beside the same
+ * for the second, both in the role's colour, so a reader sees the colours as the variables I, T
+ * and G, bound to different pegs by each recipe.
+ */
+internal fun bindingRows(comparison: Comparison): List<List<ComparisonSegment>> {
+    val firsts: List<Int> = rolePegs(comparison.first)
+    val seconds: List<Int> = rolePegs(comparison.second)
+    return ROLES.mapIndexed { k: Int, role: String ->
+        listOf(
+            ComparisonSegment("$role = ${firsts[k]}", k + 1),
+            ComparisonSegment("$role = ${seconds[k]}", k + 1),
+        )
+    }
+}
 
 /**
  * One recipe's moves as coloured list rows, one per step of the comparison:
@@ -215,6 +243,12 @@ internal fun formatComparison(comparison: Comparison): List<String> {
         columns(
             renaming.map { row: List<ComparisonSegment> -> row[0].text },
             renaming.map { row: List<ComparisonSegment> -> row[1].text },
+            "    ",
+        ) +
+        listOf("  Variables ($ROLE_LEGEND):") +
+        columns(
+            bindingRows(comparison).map { row: List<ComparisonSegment> -> row[0].text },
+            bindingRows(comparison).map { row: List<ComparisonSegment> -> row[1].text },
             "    ",
         ) +
         columns(

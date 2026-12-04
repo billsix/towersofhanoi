@@ -122,7 +122,9 @@ sealed interface CompareResult {
      * @property renaming `renaming[p - 1]` is the peg that peg `p` of the first recipe becomes.
      * @property heading the line naming both recipes, their pegs and the disc count.
      * @property renamingRows the renaming as a table: one row per peg `p` of the first recipe,
-     *   two segments each (`peg p`, and the peg it becomes), both in the colour of `p`.
+     *   two segments each (`peg p`, and the peg it becomes), both in the colour of `p`'s role.
+     * @property bindingRows the roles I, T and G as variables: one row per role, two segments
+     *   each (`I = <peg>` for each recipe), both in the role's colour.
      * @property firstMoves the first recipe's moves, one row per step (`<step>: <from> -> <to>`,
      *   empty past its end), as segments with each peg number in its colour.
      * @property secondMoves the second recipe's moves, one row per step, as coloured segments; a
@@ -136,6 +138,7 @@ sealed interface CompareResult {
         val renaming: List<Int>,
         val heading: String,
         val renamingRows: List<List<ComparisonSegment>>,
+        val bindingRows: List<List<ComparisonSegment>>,
         val firstMoves: List<List<ComparisonSegment>>,
         val secondMoves: List<List<ComparisonSegment>>,
         val steps: List<List<ComparisonSegment>>,

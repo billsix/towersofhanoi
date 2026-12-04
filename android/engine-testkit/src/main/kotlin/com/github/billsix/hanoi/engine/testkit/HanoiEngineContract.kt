@@ -363,6 +363,12 @@ abstract class HanoiEngineContract {
                 "    peg 1   peg 2",
                 "    peg 2   peg 3",
                 "    peg 3   peg 1",
+                "  Variables (I = initial, T = temporary, G = goal):",
+                "    a       b",
+                "    -----   -----",
+                "    I = 1   I = 2",
+                "    T = 2   T = 3",
+                "    G = 3   G = 1",
                 "  a           b",
                 "  ---------   ---------",
                 "  1: 1 -> 3   1: 2 -> 1",
@@ -373,7 +379,7 @@ abstract class HanoiEngineContract {
         assertEquals(listOf(2, 3, 1), compared.renaming)
         assertEquals(0, compared.differing)
         assertEquals(expected, compared.lines)
-        // Each peg number in its colour: peg 2 of b renames from peg 1 of a, peg 1 from peg 3.
+        // Each peg number in its role's colour: I (peg 1 of a, peg 2 of b) is 1, G (3 and 1) is 3.
         assertEquals(
             listOf(
                 listOf(
@@ -397,6 +403,8 @@ abstract class HanoiEngineContract {
             compared.secondMoves,
         )
         assertEquals(listOf(ComparisonSegment("peg 3", 3), ComparisonSegment("peg 1", 3)), compared.renamingRows[2])
+        // The roles as variables, each in its role's colour: T is peg 2 of a and peg 3 of b.
+        assertEquals(listOf(ComparisonSegment("T = 2", 2), ComparisonSegment("T = 3", 2)), compared.bindingRows[1])
         assertEquals("Every move matches under the renaming.", compared.summary)
         val step: List<ComparisonSegment> = compared.steps[0]
         assertEquals(
