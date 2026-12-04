@@ -142,3 +142,28 @@ Take :ref:`solution from "I" to "G" <2-ItoG>`.  Substitute 2 for "I", 1 for "T",
      Peg 1      Peg 2      Peg 3           Peg 1      Peg 2      Peg 3
 
 
+
+
+.. _2-variables-in-the-game:
+
+The Variables in the Game
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Each solve above is the solution from "I" to "G" with the variables given values. The
+game shows this. Solve two discs from peg 1 to peg 3 and save it as a recipe, then solve
+them from peg 2 to peg 3 and save that too. Choose Recipe, then Compare Recipes, and pick
+the two. To the right of everything, the Variables table shows each solve's values:
+
++--------+--------+
+| 1 to 3 | 2 to 3 |
++========+========+
+| I = 1  | I = 2  |
++--------+--------+
+| T = 2  | T = 1  |
++--------+--------+
+| G = 3  | G = 3  |
++--------+--------+
+
+Each variable has a colour: "I" is blue, "T" is yellow, and "G" is red. Every peg number
+in the two lists of moves has the colour of its variable, so the two lists have the same
+colours step by step: they are the same solution with different values.

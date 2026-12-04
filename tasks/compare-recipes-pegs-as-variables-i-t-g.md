@@ -1,77 +1,73 @@
 # Compare recipes: teach the pegs as variables I, T, G bound to peg numbers
 
-**Status:** ready (questions answered 2026-12-04) the coloured-lists task is done)
-
-**Priority:** 5
-
-**Difficulty:** 6
-
 **Created:** 2026-12-04 (William Emerison Six <billsix@gmail.com>)
 
-**Depends on:** `tasks/archive/2026/12/04/compare-recipes-coloured-move-lists.md` (the
-colours this builds on)
+**Done:** 2026-12-04, in the overnight batch, on branch `wx-resize-and-compare-table`.
 
-## BLUF
+**Built on:** `tasks/archive/2026/12/04/compare-recipes-coloured-move-lists.md` (the
+coloured move lists).
 
-In the comparison, show each peg by its role as a symbol: **I** (initial), **T**
-(temporary), **G** (goal). Each symbol keeps its colour, so the comparison teaches that
-a recipe is written over variables and that a solve from particular pegs binds those
-variables to peg numbers (for example I = 2, T = 3, G = 1). The maintainer asked for it
-to be written down now and done after the coloured move lists (William Emerison Six
-<billsix@gmail.com>, 2026-12-04). Done means the open questions are answered and §4.12
-of `tasks/reference/feature-spec.md` says how the symbols and the bindings appear.
+**Follow-up:** `tasks/variables-i-t-g-in-recipe-and-rebinding-views.md` (the recipe and
+rebinding views; proposed, three open questions).
 
-## Context
+## What was done
 
-- **The idea as I understand it** (see Decisions 1 and 3 for what was chosen): a
-  recipe's moves read the same in every solve once written in roles: `1: I -> T`,
-  `2: I -> G`, `3: T -> G`. The peg numbers are values bound to I, T and G. The renaming
-  table that the comparison shows today (`peg 1 -> peg 2`, ...) then becomes two binding
-  tables, one per recipe (`I = 1, T = 2, G = 3` and `I = 2, T = 3, G = 1`), and the two
-  recipes' moves, written in symbols, are the same list.
-- The roles follow from data the comparison already has: each `Recipe` stores its
-  `start_peg` and `goal_peg`, and the third peg is `6 - start - goal` (`peg_renaming` in
-  `python/src/hanoigame/recipe.py`). Today's colour label of a peg
-  (`Comparison.colour_of`) is already its role: colour 1 is the first recipe's start peg
-  and its image, and so on, when the first recipe goes from peg 1 to peg 3.
-- The project already has a different "label" idea: the six peg **labellings**
-  (`presenter.py`, feature-spec §4.3), where the learner renames the physical pegs. The
-  symbols here are roles of a recipe, not a labelling of the board. The two must not be
-  confused in the UI or the book (question 5).
-- The book (`docs/`, `byhand1..5`) teaches "solve small, relabel, replay"; the variables
-  framing may belong there too (question 6).
-- The comparison widgets after the parent tasks:
-  `tasks/archive/2026/12/04/compare-recipes-coloured-move-lists.md` "Context" lists
-  every front-end's compare view.
+The comparison now shows the roles of the pegs as variables: **I** (initial, the start
+peg), **T** (temporary, the third peg) and **G** (goal). A Variables table to the right
+of everything gives each recipe's peg for each role (`I = 1` beside `I = 2`), under the
+legend `I = initial, T = temporary, G = goal`. Every peg number in the comparison is
+coloured by its role in its own recipe (I colour 1, T colour 2, G colour 3), so the
+colours are the variables. The behaviour is specified in
+`tasks/reference/feature-spec.md` §4.12 ("The variables", "Colour follows the role").
+
+- **Python oracle** (`python/src/hanoigame/recipe.py`): `ROLES`, `ROLE_LEGEND`,
+  `role_pegs(recipe)`, `binding_rows(comparison)`, and `Comparison.colour_of` by role;
+  `format_comparison` prints the Variables table, so the CLI and TUI show it. wxPython
+  and GL draw the table to the right of the dialog. `tools/gui_smoke.py` checks the
+  bindings.
+- **Rust** (`rust/hanoigame/src/recipe.rs`): the same functions; wxDragon, egui and
+  Tauri draw the table on the right; the uniffi `Compared` result carries
+  `binding_rows`.
+- **C++** (`cpp/src/recipe.hpp`): the same functions with doctest cases; ImGui (two
+  child windows side by side) and wx draw the table on the right. The wx renaming cells
+  took their colour from their position; they now take it from their segment.
+- **Android**: the Kotlin engine mirrors the oracle; `CompareResult.Compared` gained
+  `bindingRows` (both engines); the dialog shows the table to the right of the renaming
+  table, not of the whole dialog, so on a phone the move columns keep the full width
+  (the agent's judgment call, recorded in the layout's comment and §4.12). The
+  `compare-recipes` golden transcript was regenerated from the oracle.
+- **Book**: `docs/source/byhand2.rst` already taught the variables ("From I to G"). A
+  section "The Variables in the Game" was added, pointing at the Variables table and its
+  colours.
 
 ## Decisions
 
-All eight questions answered (William Emerison Six <billsix@gmail.com>, 2026-12-04).
+All eight questions were answered by the maintainer (William Emerison Six
+<billsix@gmail.com>, 2026-12-04):
 
-1. **Symbols appear once, to the right of everything:** one binding panel beside the
-   comparison, each symbol in its colour, with each recipe's value (`I = 1` beside
-   `I = 2`, and so on), so the learner sees that the colours are the variables. The move
-   lists keep their (coloured) peg numbers. (The agent's reading of "just once on the
-   comparison, with the colors, to the right of everything" together with answer 3.)
-2. **Letters: I, T, G** (initial, temporary, goal).
-3. **Beside the numbers**, not replacing them and no toggle: the panel of decision 1.
-4. **Compare Recipes only for now.** When this task is done, file a follow-up task for
-   the recipe view and the rebinding view.
-5. **Roles vs board labels** (the agent's recommendation, accepted): roles are only ever
-   letters, never digits, and the panel has a one-line legend
-   (`I = initial, T = temporary, G = goal`).
-6. **The book teaches the framing too**, in whatever form fits (the agent's discretion):
-   a short section on reading a recipe as moves over the variables I, T, G, bound to
-   pegs by each solve.
-7. **Text front-ends:** `compare` (CLI, TUI, `format_comparison`) prints the binding
-   panel too; the letters are their own marker where there is no colour.
-8. **Colour follows the role** (the agent's recommendation, accepted): I is colour 1
-   (blue), T colour 2 (yellow), G colour 3 (red) in every comparison. The move lists'
-   peg colours change to match: a peg is coloured by its role in its own recipe, which
-   for the second recipe is the same as today's rule (the colour of the first-recipe peg
-   that renames to it) and for the first recipe differs only when it does not go from
-   peg 1 to peg 3.
+1. The symbols appear once, in a table to the right of everything, each in its colour,
+   with each recipe's value; the move lists keep their coloured peg numbers.
+2. The letters are I, T, G.
+3. Beside the numbers, not replacing them, and no toggle.
+4. Compare Recipes only; the recipe and rebinding views are the follow-up task.
+5. Roles are only ever letters, never digits, with the one-line legend, so they are not
+   confused with the board labellings (§4.3).
+6. The book teaches the framing too (the agent's discretion: one section in byhand2).
+7. The text front-ends print the Variables table; the letters are their own marker.
+8. Colour follows the role. For the second recipe this is the old rule (the colour of
+   the first-recipe peg that renames to it); for the first recipe it differs only when
+   that recipe does not go from peg 1 to peg 3.
 
-## Plan
+## Verification
 
-To be written once the questions are answered.
+- Python: `ruff`, `ty`, 162 tests with the doctests, `gui_smoke.py` and `gl_smoke.py`
+  under Xvfb, run by an ad-hoc gate script per language (removed at archive; they are in
+  git history under `tasks/adhoc/compare-recipes-pegs-as-variables-i-t-g/`).
+- Rust: format, `cargo check --workspace --all-targets`, `cargo test --workspace`, the
+  egui, Tauri and uniffi crates, and the Tauri frontend's Deno gate.
+- C++: clang-format, a fresh build of the ImGui, wx and test targets, and the doctest
+  runner.
+- Android: `make test` (205 JVM tests, both engines, the goldens included), `make lint`
+  and `make build`.
+- Not checked: any dialog on a real display or device (the display checks are listed for
+  the maintainer in the batch report).
