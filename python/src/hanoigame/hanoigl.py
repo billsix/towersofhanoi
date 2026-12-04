@@ -73,7 +73,7 @@ from .recipe import (
     Segment,
     compare,
     comparison_heading,
-    comparison_list,
+    comparison_list_segments,
     comparison_summary,
     rebinding,
     rebound_moves,
@@ -1887,8 +1887,13 @@ class HanoiGL:
                             imgui.table_set_column_index(column)
                             coloured([row[column]])
                     imgui.end_table()
-                lefts: list[str] = comparison_list(comparison, False)
-                rights: list[str] = comparison_list(comparison, True)
+                lefts: list[list[Segment]] = [
+                    [segment for segment in cells if segment != ("  *", 0)]
+                    for cells in comparison_list_segments(comparison, False)
+                ]
+                rights: list[list[Segment]] = comparison_list_segments(
+                    comparison, True
+                )
                 if imgui.begin_table(
                     "compare",
                     2,
@@ -1904,16 +1909,21 @@ class HanoiGL:
                     for step in range(len(lefts)):
                         imgui.table_next_row()
                         imgui.table_set_column_index(0)
+                        # An empty selectable spans the row; the coloured
+                        # cells are drawn over it.
                         clicked: bool
                         clicked, _selected = imgui.selectable(
-                            f"{lefts[step]}##compare{step}",
+                            f"##compare{step}",
                             self.compare_step == step,
-                            imgui.SelectableFlags_.span_all_columns,
+                            imgui.SelectableFlags_.span_all_columns
+                            | imgui.SelectableFlags_.allow_overlap,
                         )
                         if clicked:
                             self.compare_step = step
+                        imgui.same_line(0, 0)
+                        coloured(lefts[step] or [(" ", 0)])
                         imgui.table_set_column_index(1)
-                        imgui.text(rights[step])
+                        coloured(rights[step] or [(" ", 0)])
                     imgui.end_table()
                 coloured(
                     renamed_step_segments(
