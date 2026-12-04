@@ -6,6 +6,7 @@ llvmpipe in Xvfb is enough). Run it from the Python subproject:
 
     cd python
     podman run --rm --entrypoint /bin/bash \
+      -e PYGLFW_LIBRARY=/usr/lib64/libglfw.so.3 \
       -v "$PWD":/hanoi-python:Z hanoi-python \
       -c 'dnf install -y xorg-x11-server-Xvfb >/dev/null 2>&1; \
           cd /hanoi-python && xvfb-run -a -s "-screen 0 1280x800x24" \
