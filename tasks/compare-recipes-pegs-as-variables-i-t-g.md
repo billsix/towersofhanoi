@@ -1,6 +1,6 @@
 # Compare recipes: teach the pegs as variables I, T, G bound to peg numbers
 
-**Status:** proposed — needs go-ahead (open questions for the maintainer; not before
+**Status:** ready (questions answered 2026-12-04)
 the coloured-lists task is done)
 
 **Priority:** 5
@@ -24,7 +24,7 @@ of `tasks/reference/feature-spec.md` says how the symbols and the bindings appea
 
 ## Context
 
-- **The idea as I understand it** (to be confirmed, question 1): a recipe's moves read
+- **The idea as I understand it** (see Decisions 1 and 3 for what was chosen): a recipe's moves read
   the same in every solve once written in roles: `1: I -> T`, `2: I -> G`,
   `3: T -> G`. The peg numbers are values bound to I, T and G. The renaming table that
   the comparison shows today (`peg 1 -> peg 2`, ...) then becomes two binding tables,
@@ -44,24 +44,34 @@ of `tasks/reference/feature-spec.md` says how the symbols and the bindings appea
 - The comparison widgets after the parent tasks: `tasks/compare-recipes-coloured-move-lists.md`
   "Context" lists every front-end's compare view.
 
-## Open questions
+## Decisions
 
-1. Is the reading in "Context" right: the moves are shown in symbols, and the peg
-   numbers appear only as each recipe's bindings?
-2. Which letters: I, T, G (initial, temporary, goal) as you wrote, or another set (S, A,
-   G; source, auxiliary, goal)?
-3. Do the symbols replace the numbers in the compare view, or sit beside them (for
-   example `1: I -> T  (2 -> 3)`), or is there a toggle between numbers and symbols?
-4. Where else should symbols appear: only Compare Recipes, or also the recipe view and
-   the rebinding view (§4.8)?
-5. How should the UI tell roles (I, T, G) apart from the board labels (1, 2, 3 under a
-   relabelling), so a learner does not mix them up?
-6. Should the book or the workbook teach the variables framing too, or is this a GUI
-   feature only?
-7. Text front-ends (CLI, TUI): should `compare` print the symbol form, and with which
-   colours or markers where there is no colour?
-8. Colours: does I keep today's colour 1 (blue), T colour 2 (yellow), G colour 3 (red),
-   in every comparison, whatever the first recipe's start and goal pegs are?
+All eight questions answered (William Emerison Six <billsix@gmail.com>, 2026-12-04).
+
+1. **Symbols appear once, to the right of everything:** one binding panel beside the
+   comparison, each symbol in its colour, with each recipe's value (`I = 1` beside
+   `I = 2`, and so on), so the learner sees that the colours are the variables. The
+   move lists keep their (coloured) peg numbers. (The agent's reading of "just once
+   on the comparison, with the colors, to the right of everything" together with
+   answer 3.)
+2. **Letters: I, T, G** (initial, temporary, goal).
+3. **Beside the numbers**, not replacing them and no toggle: the panel of decision 1.
+4. **Compare Recipes only for now.** When this task is done, file a follow-up task for
+   the recipe view and the rebinding view.
+5. **Roles vs board labels** (the agent's recommendation, accepted): roles are only
+   ever letters, never digits, and the panel has a one-line legend
+   (`I = initial, T = temporary, G = goal`).
+6. **The book teaches the framing too**, in whatever form fits (the agent's
+   discretion): a short section on reading a recipe as moves over the variables I, T,
+   G, bound to pegs by each solve.
+7. **Text front-ends:** `compare` (CLI, TUI, `format_comparison`) prints the binding
+   panel too; the letters are their own marker where there is no colour.
+8. **Colour follows the role** (the agent's recommendation, accepted): I is colour 1
+   (blue), T colour 2 (yellow), G colour 3 (red) in every comparison. The move lists'
+   peg colours change to match: a peg is coloured by its role in its own recipe, which
+   for the second recipe is the same as today's rule (the colour of the first-recipe
+   peg that renames to it) and for the first recipe differs only when it does not go
+   from peg 1 to peg 3.
 
 ## Plan
 
