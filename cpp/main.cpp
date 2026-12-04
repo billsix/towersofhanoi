@@ -903,18 +903,17 @@ void draw_compare_modal(App& app) {
         }
         ImGui::EndTable();
       }
-      const std::vector<std::string> lefts =
-          hanoi::comparison_list(*comparison, false);
-      const std::vector<std::string> rights =
-          hanoi::comparison_list(*comparison, true);
-      app.compare_step = std::clamp(
-          app.compare_step, 0, static_cast<int>(lefts.size()) - 1);
+      const std::vector<std::vector<hanoi::Segment>> lefts =
+          hanoi::comparison_list_segments(*comparison, false);
+      const std::vector<std::vector<hanoi::Segment>> rights =
+          hanoi::comparison_list_segments(*comparison, true);
+      app.compare_step =
+          std::clamp(app.compare_step, 0, static_cast<int>(lefts.size()) - 1);
       const float below = 3.0f * ImGui::GetTextLineHeightWithSpacing() +
                           ImGui::GetFrameHeightWithSpacing();
       if (ImGui::BeginTable("moves",
                             2,
-                            ImGuiTableFlags_ScrollY |
-                                ImGuiTableFlags_RowBg |
+                            ImGuiTableFlags_ScrollY | ImGuiTableFlags_RowBg |
                                 ImGuiTableFlags_SizingStretchSame,
                             ImVec2(0.0f, -below))) {
         ImGui::TableSetupScrollFreeze(0, 1);
@@ -924,20 +923,25 @@ void draw_compare_modal(App& app) {
         for (std::size_t i = 0; i < lefts.size(); ++i) {
           ImGui::TableNextRow();
           ImGui::TableNextColumn();
-          const std::string id = hanoi::without_mark(lefts[i]) + "##step" +
-                                 std::to_string(i);
+          // An empty selectable spans the row; the coloured cells are
+          // drawn over it.
+          const std::string id = "##step" + std::to_string(i);
           if (ImGui::Selectable(id.c_str(),
                                 static_cast<int>(i) == app.compare_step,
-                                ImGuiSelectableFlags_SpanAllColumns)) {
+                                ImGuiSelectableFlags_SpanAllColumns |
+                                    ImGuiSelectableFlags_AllowOverlap)) {
             app.compare_step = static_cast<int>(i);
           }
+          ImGui::SameLine(0.0f, 0.0f);
+          draw_segments(hanoi::without_mark(lefts[i]));
           ImGui::TableNextColumn();
-          ImGui::TextUnformatted(rights[i].c_str());
+          draw_segments(rights[i]);
         }
         ImGui::EndTable();
       }
       draw_segments(hanoi::renamed_step_segments(
-          *comparison, static_cast<std::size_t>(app.compare_step) + 1));
+          *comparison,
+          static_cast<std::size_t>(app.compare_step) + 1));
       ImGui::TextUnformatted(hanoi::comparison_summary(*comparison).c_str());
     }
   }

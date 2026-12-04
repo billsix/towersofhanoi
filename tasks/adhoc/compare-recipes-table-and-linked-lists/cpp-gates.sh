@@ -1,6 +1,6 @@
 #!/bin/bash
 # The C++ subproject's gates, run inside its full image (with wx) by
-#   make -C cpp shell-exec CONTAINER_NAME=<full image id> \
+#   make -C cpp shell-exec CONTAINER_NAME=<full image id> REPO_MOUNT=/hanoi-cpp \
 #     PODMAN_RUN_FLAGS="--cgroups=disabled -v <this dir>:/adhoc:z" \
 #     SCRIPT=/adhoc/cpp-gates.sh
 # clang-format, then a fresh build of every native target (ImGui, wx, the
