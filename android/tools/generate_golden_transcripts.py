@@ -278,7 +278,7 @@ SCENARIOS: dict[str, tuple[str, list[str]]] = {
             "123",
             "it's",
             'say "hi"',
-            "say \"hi\" it's",
+            'say "hi" it\'s',
             "back\\slash",
             "tab\there",
             "relabel",
