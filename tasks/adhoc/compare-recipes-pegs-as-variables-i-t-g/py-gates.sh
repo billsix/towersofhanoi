@@ -16,7 +16,7 @@ unset WAYLAND_DISPLAY; export GDK_BACKEND=x11
 xvfb-run -a -s "-screen 0 1920x1080x24" python tools/gui_smoke.py > /tmp/gui.log 2>&1 || s=1
 tail -1 /tmp/gui.log
 export PYGLFW_LIBRARY=/usr/lib64/libglfw.so.3
-grep -c "allow_overlap" src/hanoigame/hanoigl.py
+grep -c "binding_rows" src/hanoigame/hanoigl.py
 xvfb-run -a -s "-screen 0 1280x800x24" python tools/gl_smoke.py > /tmp/gl.log 2>&1 || s=1
 tail -1 /tmp/gl.log
 echo py gates exit=$s

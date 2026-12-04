@@ -628,25 +628,59 @@ class Comparison:
     rows: tuple[ComparisonRow, ...]
 
     def colour_of(self, peg: int, renamed: bool) -> int:
-        """The colour label of a peg in the comparison: its peg in `first`.
+        """The colour label of a peg in the comparison: its role's colour.
 
-        A peg of `first` keeps its own number as colour label; a peg of the
-        renamed or second column takes the label of the `first` peg that
-        renames to it, so a peg and its image share a colour.
+        A peg's role in its recipe is I (initial, the start peg), T
+        (temporary, the third peg) or G (goal), coloured 1, 2 and 3 in every
+        comparison. The renaming maps each role of `first` to the same role of
+        `second`, so a peg and its image share a colour.
 
         Args:
             peg: A 1-indexed peg number.
-            renamed: Whether `peg` is in the renamed or second column.
+            renamed: Whether `peg` is in the renamed or second column, so
+                named in `second`.
 
         Returns:
             The colour label 1, 2 or 3 (the palette of labels 1, 2, 3).
+
+        Examples:
+            >>> a: Recipe = Recipe("a", 2, ((1, 2), (1, 3), (2, 3)), 2, 1)
+            >>> c: Comparison = compare(a, a)
+            >>> [c.colour_of(peg, renamed=False) for peg in (1, 2, 3)]
+            [3, 1, 2]
         """
-        return self.renaming.index(peg) + 1 if renamed else peg
+        return role_pegs(self.second if renamed else self.first).index(peg) + 1
 
     @property
     def differing(self) -> int:
         """The number of rows whose moves do not match."""
         return sum(1 for row in self.rows if not row.matches)
+
+
+# The roles of the three pegs in a recipe, in colour order: I (initial, the
+# start peg), T (temporary, the third peg), G (goal).
+ROLES: tuple[str, str, str] = ("I", "T", "G")
+ROLE_LEGEND: str = "I = initial, T = temporary, G = goal"
+
+
+def role_pegs(recipe: Recipe) -> tuple[int, int, int]:
+    """The pegs bound to the roles I, T and G by a recipe.
+
+    Args:
+        recipe: A recipe.
+
+    Returns:
+        Its start peg, its third peg and its goal peg.
+
+    Examples:
+        >>> role_pegs(Recipe("b", 2, ((2, 3), (2, 1), (3, 1)), 2, 1))
+        (2, 3, 1)
+    """
+    return (
+        recipe.start_peg,
+        6 - recipe.start_peg - recipe.goal_peg,
+        recipe.goal_peg,
+    )
 
 
 def peg_renaming(
@@ -786,8 +820,42 @@ def renaming_rows(comparison: Comparison) -> list[tuple[Segment, Segment]]:
         (('peg 1', 1), ('peg 2', 1))
     """
     return [
-        ((f"peg {peg}", peg), (f"peg {comparison.renaming[peg - 1]}", peg))
+        (
+            (f"peg {peg}", comparison.colour_of(peg, False)),
+            (
+                f"peg {comparison.renaming[peg - 1]}",
+                comparison.colour_of(peg, False),
+            ),
+        )
         for peg in (1, 2, 3)
+    ]
+
+
+def binding_rows(comparison: Comparison) -> list[tuple[Segment, Segment]]:
+    """The roles as variables: one row per role, each recipe's peg for it.
+
+    A row holds ``I = <peg>`` for the first recipe and for the second, both in
+    the role's colour, so a reader sees the colours as the variables I, T and
+    G, bound to different pegs by each recipe.
+
+    Args:
+        comparison: The comparison to draw.
+
+    Returns:
+        Three rows, for I, T and G.
+
+    Examples:
+        >>> a: Recipe = Recipe("a", 2, ((1, 2), (1, 3), (2, 3)), 1, 3)
+        >>> b: Recipe = Recipe("b", 2, ((2, 3), (2, 1), (3, 1)), 2, 1)
+        >>> binding_rows(compare(a, b))
+        [(('I = 1', 1), ('I = 2', 1)), (('T = 2', 2), ('T = 3', 2)), \
+(('G = 3', 3), ('G = 1', 3))]
+    """
+    firsts: tuple[int, int, int] = role_pegs(comparison.first)
+    seconds: tuple[int, int, int] = role_pegs(comparison.second)
+    return [
+        ((f"{role} = {firsts[k]}", k + 1), (f"{role} = {seconds[k]}", k + 1))
+        for k, role in enumerate(ROLES)
     ]
 
 
@@ -935,8 +1003,9 @@ def comparison_summary(comparison: Comparison) -> str:
 def format_comparison(comparison: Comparison) -> list[str]:
     """The comparison as plain text lines, for a front-end without lists.
 
-    The heading, the renaming table, the two recipes' moves in two columns,
-    and the summary. Trailing spaces are trimmed.
+    The heading, the renaming table, the roles as variables (each recipe's
+    peg for I, T and G), the two recipes' moves in two columns, and the
+    summary. Trailing spaces are trimmed.
 
     Args:
         comparison: The comparison to draw.
@@ -955,6 +1024,12 @@ def format_comparison(comparison: Comparison) -> list[str]:
             peg 1   peg 2
             peg 2   peg 3
             peg 3   peg 1
+          Variables (I = initial, T = temporary, G = goal):
+            a       b
+            -----   -----
+            I = 1   I = 2
+            T = 2   T = 3
+            G = 3   G = 1
           a           b
           ---------   ---------
           1: 1 -> 2   1: 2 -> 3
@@ -998,6 +1073,12 @@ def format_comparison(comparison: Comparison) -> list[str]:
         *columns(
             [left[0] for left, _ in renaming],
             [right[0] for _, right in renaming],
+            indent="    ",
+        ),
+        f"  Variables ({ROLE_LEGEND}):",
+        *columns(
+            [left[0] for left, _ in binding_rows(comparison)],
+            [right[0] for _, right in binding_rows(comparison)],
             indent="    ",
         ),
         *columns(first_column, comparison_list(comparison, True), indent="  "),

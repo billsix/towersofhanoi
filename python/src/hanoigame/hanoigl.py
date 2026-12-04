@@ -67,10 +67,12 @@ from .presenter import (
     format_win_celebration,
 )
 from .recipe import (
+    ROLE_LEGEND,
     Comparison,
     Recipe,
     RecipeRegistry,
     Segment,
+    binding_rows,
     compare,
     comparison_heading,
     comparison_list_segments,
@@ -1823,9 +1825,10 @@ class HanoiGL:
         comparison. The renaming is a small table; the two recipes' moves are
         the two columns of one table, so a click selects the step in both and
         they scroll together; the selected step, renamed, is shown under it.
-        Peg numbers in the renaming and the step line are drawn in their
-        colour, so a peg of the first recipe and its image in the second
-        share a colour.
+        To the right of everything, the roles I, T and G as variables, each
+        recipe's peg for each. Every peg number is drawn in its role's colour,
+        so a peg of the first recipe and its image in the second share a
+        colour.
 
         Args:
             names: The two chosen recipe names; a combo choice replaces one.
@@ -1871,67 +1874,99 @@ class HanoiGL:
             except ValueError as error:
                 imgui.text_wrapped(str(error))
             else:
-                imgui.text_wrapped(ascii_text(comparison_heading(comparison)))
-                imgui.text("Renaming:")
-                if imgui.begin_table(
-                    "renaming", 2, imgui.TableFlags_.sizing_fixed_fit
-                ):
-                    imgui.table_setup_column(first.name)
-                    imgui.table_setup_column(second.name)
-                    imgui.table_headers_row()
-                    row: tuple[Segment, Segment]
-                    for row in renaming_rows(comparison):
-                        imgui.table_next_row()
-                        column: int
-                        for column in (0, 1):
-                            imgui.table_set_column_index(column)
-                            coloured([row[column]])
-                    imgui.end_table()
-                lefts: list[list[Segment]] = [
-                    [segment for segment in cells if segment != ("  *", 0)]
-                    for cells in comparison_list_segments(comparison, False)
-                ]
-                rights: list[list[Segment]] = comparison_list_segments(
-                    comparison, True
-                )
-                if imgui.begin_table(
-                    "compare",
-                    2,
-                    imgui.TableFlags_.borders
-                    | imgui.TableFlags_.sizing_stretch_prop
-                    | imgui.TableFlags_.scroll_y,
-                    imgui.ImVec2(0, 200),
-                ):
-                    imgui.table_setup_column(first.name)
-                    imgui.table_setup_column(second.name)
-                    imgui.table_headers_row()
-                    step: int
-                    for step in range(len(lefts)):
-                        imgui.table_next_row()
-                        imgui.table_set_column_index(0)
-                        # An empty selectable spans the row; the coloured
-                        # cells are drawn over it.
-                        clicked: bool
-                        clicked, _selected = imgui.selectable(
-                            f"##compare{step}",
-                            self.compare_step == step,
-                            imgui.SelectableFlags_.span_all_columns
-                            | imgui.SelectableFlags_.allow_overlap,
-                        )
-                        if clicked:
-                            self.compare_step = step
-                        imgui.same_line(0, 0)
-                        coloured(lefts[step] or [(" ", 0)])
-                        imgui.table_set_column_index(1)
-                        coloured(rights[step] or [(" ", 0)])
-                    imgui.end_table()
-                coloured(
-                    renamed_step_segments(
-                        comparison,
-                        min(self.compare_step, len(lefts) - 1) + 1,
+                # A layout table: the comparison on the left, the roles as
+                # variables to the right of everything.
+                if imgui.begin_table("compare-layout", 2):
+                    imgui.table_setup_column(
+                        "comparison", imgui.TableColumnFlags_.width_stretch
                     )
-                )
-                imgui.text(comparison_summary(comparison))
+                    imgui.table_setup_column(
+                        "variables", imgui.TableColumnFlags_.width_fixed
+                    )
+                    imgui.table_next_row()
+                    imgui.table_set_column_index(0)
+                    imgui.text_wrapped(
+                        ascii_text(comparison_heading(comparison))
+                    )
+                    imgui.text("Renaming:")
+                    if imgui.begin_table(
+                        "renaming", 2, imgui.TableFlags_.sizing_fixed_fit
+                    ):
+                        imgui.table_setup_column(first.name)
+                        imgui.table_setup_column(second.name)
+                        imgui.table_headers_row()
+                        row: tuple[Segment, Segment]
+                        for row in renaming_rows(comparison):
+                            imgui.table_next_row()
+                            column: int
+                            for column in (0, 1):
+                                imgui.table_set_column_index(column)
+                                coloured([row[column]])
+                        imgui.end_table()
+                    lefts: list[list[Segment]] = [
+                        [segment for segment in cells if segment != ("  *", 0)]
+                        for cells in comparison_list_segments(comparison, False)
+                    ]
+                    rights: list[list[Segment]] = comparison_list_segments(
+                        comparison, True
+                    )
+                    if imgui.begin_table(
+                        "compare",
+                        2,
+                        imgui.TableFlags_.borders
+                        | imgui.TableFlags_.sizing_stretch_prop
+                        | imgui.TableFlags_.scroll_y,
+                        imgui.ImVec2(0, 200),
+                    ):
+                        imgui.table_setup_column(first.name)
+                        imgui.table_setup_column(second.name)
+                        imgui.table_headers_row()
+                        step: int
+                        for step in range(len(lefts)):
+                            imgui.table_next_row()
+                            imgui.table_set_column_index(0)
+                            # An empty selectable spans the row; the coloured
+                            # cells are drawn over it.
+                            clicked: bool
+                            clicked, _selected = imgui.selectable(
+                                f"##compare{step}",
+                                self.compare_step == step,
+                                imgui.SelectableFlags_.span_all_columns
+                                | imgui.SelectableFlags_.allow_overlap,
+                            )
+                            if clicked:
+                                self.compare_step = step
+                            imgui.same_line(0, 0)
+                            coloured(lefts[step] or [(" ", 0)])
+                            imgui.table_set_column_index(1)
+                            coloured(rights[step] or [(" ", 0)])
+                        imgui.end_table()
+                    coloured(
+                        renamed_step_segments(
+                            comparison,
+                            min(self.compare_step, len(lefts) - 1) + 1,
+                        )
+                    )
+                    imgui.text(comparison_summary(comparison))
+                    imgui.table_set_column_index(1)
+                    imgui.text("Variables:")
+                    if imgui.begin_table(
+                        "variables", 2, imgui.TableFlags_.sizing_fixed_fit
+                    ):
+                        imgui.table_setup_column(first.name)
+                        imgui.table_setup_column(second.name)
+                        imgui.table_headers_row()
+                        binding: tuple[Segment, Segment]
+                        for binding in binding_rows(comparison):
+                            imgui.table_next_row()
+                            for column in (0, 1):
+                                imgui.table_set_column_index(column)
+                                coloured([binding[column]])
+                        imgui.end_table()
+                    legend_line: str
+                    for legend_line in ROLE_LEGEND.split(", "):
+                        imgui.text_disabled(legend_line)
+                    imgui.end_table()
         if imgui.button("Close##compare"):
             self.compare_names = None
 

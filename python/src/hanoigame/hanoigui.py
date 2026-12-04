@@ -71,10 +71,12 @@ from .presenter import (
     start_goal_error,
 )
 from .recipe import (
+    ROLE_LEGEND,
     Comparison,
     Recipe,
     RecipeRegistry,
     Segment,
+    binding_rows,
     compare,
     comparison_heading,
     comparison_list_segments,
@@ -278,6 +280,7 @@ class HanoiFrame(wx.Frame):
             ]
             | None
         ) = None
+        self._compare_bindings: list[wx.StaticText] = []
         self._build_menu_bar()
         self.CreateStatusBar(2)
         # Field 0 = the persistent goal line; field 1 is fixed-width for the
@@ -1213,9 +1216,10 @@ class HanoiFrame(wx.Frame):
         """Recipe → Compare Recipes: two recipe choosers over the comparison
         (feature-spec §4.12). The renaming is a small table; the two recipes'
         moves are two lists that select and scroll together; the selected
-        step, renamed, is shown under them. Peg numbers in the table and the
-        step line are drawn in their colour, so a peg of the first recipe and
-        its image in the second share a colour. Non-modal, like View.
+        step, renamed, is shown under them. To the right of everything, the
+        roles I, T and G as variables, each recipe's peg for each. Every peg
+        number is drawn in its role's colour, so a peg of the first recipe
+        and its image in the second share a colour. Non-modal, like View.
 
         Args:
             first_name: The recipe chosen first; the first saved one if None.
@@ -1252,6 +1256,14 @@ class HanoiFrame(wx.Frame):
         for cell in table_cells:
             cell.SetFont(mono)
             table.Add(cell)
+        # The roles as variables, laid out like the renaming table.
+        bindings: wx.FlexGridSizer = wx.FlexGridSizer(cols=2, vgap=2, hgap=24)
+        binding_cells: list[wx.StaticText] = [
+            wx.StaticText(dlg, label="") for _ in range(8)
+        ]
+        for cell in binding_cells:
+            cell.SetFont(mono)
+            bindings.Add(cell)
         list_headers: list[wx.StaticText] = [
             wx.StaticText(dlg, label="") for _ in range(2)
         ]
@@ -1293,6 +1305,32 @@ class HanoiFrame(wx.Frame):
                 )
                 step_line.AppendText(piece)
 
+        def fill(
+            cells: list[wx.StaticText],
+            names: tuple[str, str],
+            rows: list[tuple[Segment, Segment]],
+        ) -> None:
+            """Write a two-column table: the names in bold, then coloured rows.
+
+            Args:
+                cells: The table's eight cells, row by row.
+                names: The two recipe names, the header row.
+                rows: Three rows of two coloured segments.
+            """
+            cells[0].SetLabel(names[0])
+            cells[1].SetLabel(names[1])
+            cells[0].SetFont(bold)
+            cells[1].SetFont(bold)
+            row_index: int
+            row: tuple[Segment, Segment]
+            for row_index, row in enumerate(rows):
+                column: int
+                segment: Segment
+                for column, segment in enumerate(row):
+                    target: wx.StaticText = cells[2 + 2 * row_index + column]
+                    target.SetLabel(segment[0])
+                    target.SetForegroundColour(LABEL_COLOURS[segment[1] - 1])
+
         def show() -> None:
             """Redraw the comparison of the two chosen recipes."""
             a: Recipe | None = self.registry.get(first.GetStringSelection())
@@ -1304,7 +1342,7 @@ class HanoiFrame(wx.Frame):
             except ValueError as error:
                 shown[0] = None
                 heading.SetLabel(str(error))
-                for cell in table_cells:
+                for cell in [*table_cells, *binding_cells]:
                     cell.SetLabel("")
                 for listbox in lists:
                     listbox.Clear()
@@ -1314,21 +1352,8 @@ class HanoiFrame(wx.Frame):
                 return
             shown[0] = comparison
             heading.SetLabel(comparison_heading(comparison))
-            table_cells[0].SetLabel(a.name)
-            table_cells[1].SetLabel(b.name)
-            table_cells[0].SetFont(bold)
-            table_cells[1].SetFont(bold)
-            row_index: int
-            row: tuple[Segment, Segment]
-            for row_index, row in enumerate(renaming_rows(comparison)):
-                column: int
-                segment: Segment
-                for column, segment in enumerate(row):
-                    target: wx.StaticText = table_cells[
-                        2 + 2 * row_index + column
-                    ]
-                    target.SetLabel(segment[0])
-                    target.SetForegroundColour(LABEL_COLOURS[segment[1] - 1])
+            fill(table_cells, (a.name, b.name), renaming_rows(comparison))
+            fill(binding_cells, (a.name, b.name), binding_rows(comparison))
             list_headers[0].SetLabel(a.name)
             list_headers[1].SetLabel(b.name)
             side: int
@@ -1367,16 +1392,29 @@ class HanoiFrame(wx.Frame):
             column.Add(list_headers[i], 0, wx.BOTTOM, 4)
             column.Add(lists[i], 1, wx.EXPAND)
             columns.Add(column, 1, wx.EXPAND | (wx.RIGHT if i == 0 else 0), 8)
-        sizer: wx.BoxSizer = wx.BoxSizer(wx.VERTICAL)
-        sizer.Add(choosers, 0, wx.EXPAND | wx.ALL, 8)
-        sizer.Add(heading, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
-        sizer.Add(
+        main: wx.BoxSizer = wx.BoxSizer(wx.VERTICAL)
+        main.Add(choosers, 0, wx.EXPAND | wx.ALL, 8)
+        main.Add(heading, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
+        main.Add(
             wx.StaticText(dlg, label="Renaming:"), 0, wx.LEFT | wx.RIGHT, 8
         )
-        sizer.Add(table, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 16)
-        sizer.Add(columns, 1, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
-        sizer.Add(step_line, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 8)
-        sizer.Add(summary, 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
+        main.Add(table, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 16)
+        main.Add(columns, 1, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
+        main.Add(step_line, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 8)
+        main.Add(summary, 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
+        # The variables column, to the right of everything else.
+        variables: wx.BoxSizer = wx.BoxSizer(wx.VERTICAL)
+        variables.Add(wx.StaticText(dlg, label="Variables:"), 0, wx.BOTTOM, 4)
+        variables.Add(bindings, 0, wx.LEFT | wx.BOTTOM, 8)
+        legend: wx.StaticText = wx.StaticText(
+            dlg, label=ROLE_LEGEND.replace(", ", "\n")
+        )
+        variables.Add(legend, 0, wx.LEFT, 8)
+        body: wx.BoxSizer = wx.BoxSizer(wx.HORIZONTAL)
+        body.Add(main, 1, wx.EXPAND)
+        body.Add(variables, 0, wx.TOP | wx.LEFT | wx.RIGHT, 16)
+        sizer: wx.BoxSizer = wx.BoxSizer(wx.VERTICAL)
+        sizer.Add(body, 1, wx.EXPAND)
         sizer.Add(wx.Button(dlg, wx.ID_CLOSE), 0, wx.ALIGN_CENTER | wx.ALL, 8)
         dlg.SetSizer(sizer)
         dlg.Bind(wx.EVT_BUTTON, lambda _e: dlg.Destroy(), id=wx.ID_CLOSE)
@@ -1386,6 +1424,7 @@ class HanoiFrame(wx.Frame):
         dlg.Show()
         self._compare_dlg = dlg
         self._compare_view = (table_cells, lists, step_line, summary)
+        self._compare_bindings = binding_cells
 
     def _on_toggle_history(self, _evt: wx.CommandEvent) -> None:
         """Show or hide the always-visible move-history panel (View menu)."""

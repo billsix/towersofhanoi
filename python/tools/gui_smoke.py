@@ -208,5 +208,17 @@ assert step_line.GetValue() == (
     "Step 1: 'solve-1-1to3' 1 -> 3, renamed 2 -> 1; 'solve-1-2to1' 2 -> 1."
 ), step_line.GetValue()
 assert compare_summary.GetLabel() == "Every move matches under the renaming."
+# The roles as variables, to the right: each recipe's peg for I, T and G.
+bindings: list[str] = [cell.GetLabel() for cell in frame._compare_bindings]
+assert bindings == [
+    "solve-1-1to3",
+    "solve-1-2to1",
+    "I = 1",
+    "I = 2",
+    "T = 2",
+    "T = 3",
+    "G = 3",
+    "G = 1",
+], bindings
 
 print("SMOKE OK", frame._history_list.GetCount())
