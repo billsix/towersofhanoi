@@ -1334,9 +1334,10 @@ class HanoiFrame : public wxFrame {
   // Recipe > Compare Recipes (feature-spec §4.12): two recipe choosers over
   // the heading, the renaming as a table, the two recipes' moves as two linked
   // HTML lists (selecting a step selects it in both, and they scroll
-  // together), and the selected step renamed with the summary. Every peg
-  // number is in its label colour, so a peg of the first recipe and its image
-  // in the second share a colour.
+  // together), and the selected step renamed with the summary; to the right
+  // of everything, the roles I, T and G as variables, each recipe's peg for
+  // each. Every peg number is in its role's colour, so a peg of the first
+  // recipe and its image in the second share a colour.
   void show_compare_dialog() {
     const std::vector<std::string> names = registry_.names();
     if (names.size() < 2) {
@@ -1350,7 +1351,7 @@ class HanoiFrame : public wxFrame {
                  wxID_ANY,
                  "Compare recipes",
                  wxDefaultPosition,
-                 wxSize(720, 640),
+                 wxSize(920, 640),
                  wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER);
     auto* first =
         new wxChoice(&dlg, wxID_ANY, wxDefaultPosition, wxDefaultSize, choices);
@@ -1361,17 +1362,38 @@ class HanoiFrame : public wxFrame {
     const wxFont mono(wxFontInfo(12).Family(wxFONTFAMILY_TELETYPE));
     const wxFont bold(wxFontInfo(12).Family(wxFONTFAMILY_TELETYPE).Bold());
     auto* heading = new wxStaticText(&dlg, wxID_ANY, "");
-    // The renaming table: two header cells, then one row per peg.
+    // The renaming table and the variables table: two header cells, then
+    // three coloured rows each.
     auto* table = new wxFlexGridSizer(2, 4, 24);
+    auto* bindings = new wxFlexGridSizer(2, 4, 24);
     std::array<wxStaticText*, 8> cells{};
+    std::array<wxStaticText*, 8> binding_cells{};
     for (std::size_t i = 0; i < cells.size(); ++i) {
       cells[i] = new wxStaticText(&dlg, wxID_ANY, "");
       cells[i]->SetFont(i < 2 ? mono.Bold() : bold);
-      if (i >= 2) {
-        cells[i]->SetForegroundColour(kLabelColours[(i - 2) / 2]);
-      }
       table->Add(cells[i]);
+      binding_cells[i] = new wxStaticText(&dlg, wxID_ANY, "");
+      binding_cells[i]->SetFont(i < 2 ? mono.Bold() : bold);
+      bindings->Add(binding_cells[i]);
     }
+    // Write a table's names, then its coloured rows.
+    const auto fill =
+        [](std::array<wxStaticText*, 8>& targets,
+           const std::array<std::string, 2>& header,
+           const std::vector<std::array<hanoi::Segment, 2>>& rows) {
+          std::size_t cell = 0;
+          for (const std::string& name : header) {
+            targets[cell++]->SetLabel(wxString::FromUTF8(name));
+          }
+          for (const std::array<hanoi::Segment, 2>& row : rows) {
+            for (const hanoi::Segment& segment : row) {
+              targets[cell]->SetForegroundColour(
+                  kLabelColours[static_cast<std::size_t>(segment.colour_label -
+                                                         1)]);
+              targets[cell++]->SetLabel(wxString::FromUTF8(segment.text));
+            }
+          }
+        };
     std::array<wxStaticText*, 2> list_headers{};
     // HTML list boxes, so each peg number in a row can have its colour.
     std::array<wxSimpleHtmlListBox*, 2> lists{};
@@ -1434,6 +1456,9 @@ class HanoiFrame : public wxFrame {
         for (wxStaticText* cell : cells) {
           cell->SetLabel("");
         }
+        for (wxStaticText* cell : binding_cells) {
+          cell->SetLabel("");
+        }
         for (wxStaticText* header : list_headers) {
           header->SetLabel("");
         }
@@ -1446,16 +1471,8 @@ class HanoiFrame : public wxFrame {
           hanoi::comparison_heading(*comparison) + "\nRenaming:"));
       const std::array<std::string, 2> recipe_names{comparison->first.name,
                                                     comparison->second.name};
-      std::size_t cell = 0;
-      for (const std::string& name : recipe_names) {
-        cells[cell++]->SetLabel(wxString::FromUTF8(name));
-      }
-      for (const std::array<hanoi::Segment, 2>& row :
-           hanoi::renaming_rows(*comparison)) {
-        for (const hanoi::Segment& segment : row) {
-          cells[cell++]->SetLabel(wxString::FromUTF8(segment.text));
-        }
-      }
+      fill(cells, recipe_names, hanoi::renaming_rows(*comparison));
+      fill(binding_cells, recipe_names, hanoi::binding_rows(*comparison));
       for (std::size_t side = 0; side < 2; ++side) {
         list_headers[side]->SetLabel(wxString::FromUTF8(recipe_names[side]));
         for (const std::vector<hanoi::Segment>& row :
@@ -1483,13 +1500,28 @@ class HanoiFrame : public wxFrame {
                   0,
                   wxALIGN_CENTER_VERTICAL);
     choosers->Add(second, 1, wxLEFT, 8);
+    auto* left = new wxBoxSizer(wxVERTICAL);
+    left->Add(heading, 0, wxEXPAND);
+    left->Add(table, 0, wxLEFT | wxTOP, 8);
+    left->Add(columns, 1, wxEXPAND | wxTOP, 8);
+    left->Add(step_line, 0, wxEXPAND | wxTOP, 8);
+    left->Add(summary, 0, wxEXPAND | wxTOP, 8);
+    // The variables, to the right of everything else.
+    auto* variables = new wxBoxSizer(wxVERTICAL);
+    variables->Add(new wxStaticText(&dlg, wxID_ANY, "Variables:"),
+                   0,
+                   wxBOTTOM,
+                   4);
+    variables->Add(bindings, 0, wxLEFT | wxBOTTOM, 8);
+    wxString legend = wxString::FromUTF8(hanoi::ROLE_LEGEND);
+    legend.Replace(", ", "\n");
+    variables->Add(new wxStaticText(&dlg, wxID_ANY, legend), 0, wxLEFT, 8);
+    auto* body = new wxBoxSizer(wxHORIZONTAL);
+    body->Add(left, 1, wxEXPAND);
+    body->Add(variables, 0, wxLEFT, 16);
     auto* sizer = new wxBoxSizer(wxVERTICAL);
     sizer->Add(choosers, 0, wxEXPAND | wxALL, 8);
-    sizer->Add(heading, 0, wxEXPAND | wxLEFT | wxRIGHT, 8);
-    sizer->Add(table, 0, wxLEFT | wxRIGHT | wxTOP, 16);
-    sizer->Add(columns, 1, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 8);
-    sizer->Add(step_line, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 8);
-    sizer->Add(summary, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 8);
+    sizer->Add(body, 1, wxEXPAND | wxLEFT | wxRIGHT, 8);
     sizer->Add(new wxButton(&dlg, wxID_OK, "Close"), 0, wxALL, 8);
     dlg.SetSizer(sizer);
     draw();

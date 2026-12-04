@@ -888,6 +888,12 @@ void draw_compare_modal(App& app) {
     if (!comparison) {
       ImGui::TextUnformatted(hanoi::COMPARE_SAME_DISC_COUNT);
     } else {
+      // The comparison on the left; the roles as variables to the right of
+      // everything, each in a child window above the Close button.
+      const float variables_width = 16.0f * ImGui::GetFontSize();
+      const ImVec2 left_size(-variables_width,
+                             -ImGui::GetFrameHeightWithSpacing());
+      ImGui::BeginChild("comparison", left_size);
       ImGui::TextUnformatted(hanoi::comparison_heading(*comparison).c_str());
       ImGui::TextUnformatted("Renaming:");
       if (ImGui::BeginTable("renaming", 2, ImGuiTableFlags_SizingFixedFit)) {
@@ -943,6 +949,28 @@ void draw_compare_modal(App& app) {
           *comparison,
           static_cast<std::size_t>(app.compare_step) + 1));
       ImGui::TextUnformatted(hanoi::comparison_summary(*comparison).c_str());
+      ImGui::EndChild();
+      ImGui::SameLine();
+      ImGui::BeginChild("variables",
+                        ImVec2(0.0f, -ImGui::GetFrameHeightWithSpacing()));
+      ImGui::TextUnformatted("Variables:");
+      if (ImGui::BeginTable("variables", 2, ImGuiTableFlags_SizingFixedFit)) {
+        ImGui::TableSetupColumn(comparison->first.name.c_str());
+        ImGui::TableSetupColumn(comparison->second.name.c_str());
+        ImGui::TableHeadersRow();
+        for (const std::array<hanoi::Segment, 2>& row :
+             hanoi::binding_rows(*comparison)) {
+          for (const hanoi::Segment& cell : row) {
+            ImGui::TableNextColumn();
+            draw_segments({cell});
+          }
+        }
+        ImGui::EndTable();
+      }
+      ImGui::TextDisabled("I = initial");
+      ImGui::TextDisabled("T = temporary");
+      ImGui::TextDisabled("G = goal");
+      ImGui::EndChild();
     }
   }
   if (ImGui::Button("Close")) {

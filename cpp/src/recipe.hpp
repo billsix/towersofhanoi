@@ -459,6 +459,26 @@ struct ComparisonRow {
   bool matches;
 };
 
+// The roles of the three pegs in a recipe, in colour order: I (initial, the
+// start peg), T (temporary, the third peg), G (goal).
+inline const std::array<const char*, 3> ROLES{"I", "T", "G"};
+
+// What the role letters stand for.
+inline const char* const ROLE_LEGEND = "I = initial, T = temporary, G = goal";
+
+// The pegs bound to the roles I, T and G by `recipe`: its start peg, its third
+// peg and its goal peg.
+inline std::array<int, 3> role_pegs(const Recipe& recipe) {
+  return {recipe.start_peg,
+          6 - recipe.start_peg - recipe.goal_peg,
+          recipe.goal_peg};
+}
+
+TEST_CASE("role_pegs binds I, T and G to the start, third and goal pegs") {
+  const Recipe recipe{"b", 2, {{2, 3}, {2, 1}, {3, 1}}, 2, 1};
+  CHECK(role_pegs(recipe) == std::array<int, 3>{2, 3, 1});
+}
+
 // Two recipes of one disc count, side by side under a peg renaming:
 // `renaming[p - 1]` is the peg that peg `p` of `first` becomes (1-indexed),
 // and there is one row per step of the longer recipe.
@@ -468,17 +488,17 @@ struct Comparison {
   std::array<int, 3> renaming;
   std::vector<ComparisonRow> rows;
 
-  // The colour label (1, 2 or 3) of `peg`: its own number in the first column,
-  // and in the renamed or second column the first-recipe peg that renames to
-  // it, so a peg and its image share a colour.
+  // The colour label (1, 2 or 3) of `peg`: its role's colour. A peg's role in
+  // its recipe is I (initial, the start peg), T (temporary, the third peg) or G
+  // (goal), coloured 1, 2 and 3 in every comparison; `renamed` says the peg is
+  // named in the second recipe. The renaming maps each role of the first
+  // recipe to the same role of the second, so a peg and its image share a
+  // colour.
   int colour_of(int peg, bool renamed) const {
-    if (!renamed) {
-      return peg;
-    }
-    const auto found = std::find(renaming.begin(), renaming.end(), peg);
-    return found == renaming.end()
-               ? 1
-               : static_cast<int>(found - renaming.begin()) + 1;
+    const std::array<int, 3> roles = role_pegs(renamed ? second : first);
+    const auto found = std::find(roles.begin(), roles.end(), peg);
+    return found == roles.end() ? 1
+                                : static_cast<int>(found - roles.begin()) + 1;
   }
 
   // The number of rows whose moves do not match.
@@ -566,16 +586,48 @@ inline std::string comparison_heading(const Comparison& comparison) {
 }
 
 // The renaming as a table: one row per peg `p` of the first recipe, `peg p`
-// beside the peg it becomes in the second, both in the colour of `p`.
+// beside the peg it becomes in the second, both in the colour of `p`'s role.
 inline std::vector<std::array<Segment, 2>> renaming_rows(
     const Comparison& comparison) {
   std::vector<std::array<Segment, 2>> rows;
   for (int peg = 1; peg <= 3; ++peg) {
     const int image = comparison.renaming[static_cast<std::size_t>(peg - 1)];
-    rows.push_back({Segment{"peg " + std::to_string(peg), peg},
-                    Segment{"peg " + std::to_string(image), peg}});
+    const int colour = comparison.colour_of(peg, false);
+    rows.push_back({Segment{"peg " + std::to_string(peg), colour},
+                    Segment{"peg " + std::to_string(image), colour}});
   }
   return rows;
+}
+
+// The roles as variables: one row per role, `I = <peg>` for the first recipe
+// beside the same for the second, both in the role's colour, so a reader sees
+// the colours as the variables I, T and G, bound to different pegs by each
+// recipe.
+inline std::vector<std::array<Segment, 2>> binding_rows(
+    const Comparison& comparison) {
+  const std::array<int, 3> firsts = role_pegs(comparison.first);
+  const std::array<int, 3> seconds = role_pegs(comparison.second);
+  std::vector<std::array<Segment, 2>> rows;
+  for (std::size_t k = 0; k < ROLES.size(); ++k) {
+    const std::string role = ROLES[k];
+    const int colour = static_cast<int>(k) + 1;
+    rows.push_back(
+        {Segment{role + " = " + std::to_string(firsts[k]), colour},
+         Segment{role + " = " + std::to_string(seconds[k]), colour}});
+  }
+  return rows;
+}
+
+TEST_CASE("binding_rows gives each recipe's peg for I, T and G") {
+  const Recipe first{"a", 2, {{1, 2}, {1, 3}, {2, 3}}, 1, 3};
+  const Recipe second{"b", 2, {{2, 3}, {2, 1}, {3, 1}}, 2, 1};
+  const std::optional<Comparison> comparison = compare(first, second);
+  REQUIRE(comparison.has_value());
+  const std::vector<std::array<Segment, 2>> rows = binding_rows(*comparison);
+  REQUIRE(rows.size() == 3);
+  CHECK(rows[1][0].text == "T = 2");
+  CHECK(rows[1][1].text == "T = 3");
+  CHECK(rows[1][1].colour_label == 2);
 }
 
 // One recipe's moves as coloured list rows, one per step of the comparison:
@@ -691,8 +743,9 @@ inline std::string without_mark(const std::string& cell) {
 }
 
 // The comparison as plain text lines, for a front-end without lists: the
-// heading, the renaming table, the two recipes' moves in two columns, and the
-// summary. Trailing spaces are trimmed.
+// heading, the renaming table, the roles as variables (each recipe's peg for I,
+// T and G), the two recipes' moves in two columns, and the summary. Trailing
+// spaces are trimmed.
 inline std::vector<std::string> format_comparison(
     const Comparison& comparison) {
   const std::array<std::string, 2> names{comparison.first.name,
@@ -725,6 +778,14 @@ inline std::vector<std::string> format_comparison(
     renaming_right.push_back(pair[1].text);
   }
   columns(renaming_left, renaming_right, "    ");
+  lines.push_back(std::string("  Variables (") + ROLE_LEGEND + "):");
+  std::vector<std::string> bindings_left;
+  std::vector<std::string> bindings_right;
+  for (const std::array<Segment, 2>& pair : binding_rows(comparison)) {
+    bindings_left.push_back(pair[0].text);
+    bindings_right.push_back(pair[1].text);
+  }
+  columns(bindings_left, bindings_right, "    ");
   std::vector<std::string> first_moves;
   for (const std::string& cell : comparison_list(comparison, false)) {
     first_moves.push_back(without_mark(cell));
@@ -750,6 +811,12 @@ TEST_CASE(
       "    peg 1   peg 2",
       "    peg 2   peg 3",
       "    peg 3   peg 1",
+      "  Variables (I = initial, T = temporary, G = goal):",
+      "    a       b",
+      "    -----   -----",
+      "    I = 1   I = 2",
+      "    T = 2   T = 3",
+      "    G = 3   G = 1",
       "  a           b",
       "  ---------   ---------",
       "  1: 1 -> 2   1: 2 -> 3",
