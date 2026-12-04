@@ -1,6 +1,6 @@
 # Compare recipes: colour the peg numbers in the two move lists again
 
-**Status:** proposed — needs go-ahead (open questions below)
+**Status:** ready (questions answered 2026-12-04)
 
 **Priority:** 2
 
@@ -64,16 +64,16 @@ renaming table and the selected-step line as they are now.
   directly (coloured text runs, `<strong style=color>` spans, `SpannableString`), so the
   table stays and only the cells change.
 
-## Open questions
+## Decisions
 
-1. **Scope:** all front-ends, or wxPython only? Recommendation: all, because §4.12 is
-   the parity spec and every GUI lost the colour the same way.
-2. **wx widget:** (a) `SimpleHtmlListBox`, (b) owner-drawn `VListBox`, or (c) one rich
-   text view? Recommendation: (a), because it keeps the linked lists and selection, and
-   HTML colour is a small change from today's rows. Fall back to (c) where a binding
-   lacks it (possibly wxDragon).
+1. **Scope: all front-ends**: wxPython, Python GL, Rust wxDragon, egui, Tauri, C++
+   ImGui, C++ wx, Android (William Emerison Six <billsix@gmail.com>, 2026-12-04).
+2. **wx widget: (a) `wx.html.SimpleHtmlListBox`** (William Emerison Six
+   <billsix@gmail.com>, 2026-12-04): rows as HTML with coloured peg numbers, keeping
+   the two linked lists. Where a binding lacks it (check wxDragon first), fall back to
+   (c), one rich text view with the selected step highlighted, and record why.
 
-## Plan (after the questions are answered)
+## Plan
 
 1. Engine `comparison_list_segments` in Python (doctest), then Rust, C++, Kotlin, uniffi
    and the Android API; spec §4.12 updated.
