@@ -431,10 +431,10 @@ def test_compare_shows_the_renaming_and_matching_moves() -> None:
         "Comparing 'solve-2-1to3' (peg 1 to peg 3) with 'solve-2-2to1' "
         "(peg 2 to peg 1), 2 discs:"
     ) in output
-    assert (
-        "  Renaming: peg 1 -> peg 2, peg 2 -> peg 3, peg 3 -> peg 1" in output
-    )
-    assert "  1: 1 -> 2      1: 2 -> 3   1: 2 -> 3" in output
+    assert "  Renaming:\n    solve-2-1to3   solve-2-2to1\n" in output
+    assert "    peg 1          peg 2\n" in output
+    assert "    peg 3          peg 1\n" in output
+    assert "  1: 1 -> 2      1: 2 -> 3\n" in output
     assert "  Every move matches under the renaming." in output
     assert "compare needs two recipe names" in output
     assert "No two saved recipes are named in 'solve-2-1to3 ghost'." in output

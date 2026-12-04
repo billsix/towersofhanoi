@@ -327,20 +327,31 @@ Each feature lists *what it does*, what the UI must let the user **see**/**do**,
   `recipe.comparison_segments`, `recipe.format_comparison`; the text command
   `compare <name> <name>`, `engine.GameSession._handle_compare`, where a name may hold
   spaces and every split is tried.)
-- **See:** a heading naming both recipes with their pegs; the renaming
-  (`Renaming: peg 1 -> peg 2, peg 2 -> peg 3, peg 3 -> peg 1`); three aligned columns,
-  first recipe | renamed | second recipe, one row per step, a differing row ending in
-  `*`; and a summary (`Every move matches under the renaming.` or
-  `1 of 7 steps differs (marked *).`). **Colour:** each peg number is drawn in the
-  colour of its label palette (§3, "Colour follows the label": labels 1, 2, 3 are blue,
-  yellow, red): in the first column by its own number, in the renamed and second columns
-  by the first-recipe peg that renames to it, so a peg and its image share a colour; the
-  renaming line uses the same colours. The colour of every piece comes with the text
-  from `comparison_segments`, so every UI colours the same pieces. A text UI without
-  colour shows the same text.
+- **See:** a heading naming both recipes with their pegs; the renaming as a small table
+  headed by the two recipe names, one row per peg of the first recipe (`peg 1` beside
+  the peg it becomes, `peg 2`); the two recipes' moves side by side, one row per step
+  (`3: 2 -> 3`), a row whose moves differ under the renaming ending in `*`; the selected
+  step with the first recipe's move renamed
+  (`Step 3: 'a' 2 -> 3, renamed 3 -> 1; 'b' 3 -> 2 (differs).`); and a summary
+  (`Every move matches under the renaming.` or `1 of 7 steps differs (marked *).`).
+  There is no column of renamed moves: the table and the selected step carry the
+  renaming. **Colour:** each peg number in the table and in the selected-step line is
+  drawn in the colour of its label palette (§3, "Colour follows the label": labels 1, 2,
+  3 are blue, yellow, red): a first-recipe peg by its own number, a second-recipe peg by
+  the first-recipe peg that renames to it, so a peg and its image share a colour. The
+  move lists are plain text, as the rebinding lists are. The pieces come from
+  `recipe.renaming_rows`, `recipe.comparison_list`, `recipe.renamed_step_segments`,
+  `recipe.comparison_heading` and `recipe.comparison_summary`, so every UI shows the
+  same text and colours the same pieces. A text UI prints `recipe.format_comparison`:
+  the heading, the renaming table, the two move columns and the summary (William
+  Emerison Six <billsix@gmail.com>, 2026-12-04; record
+  `tasks/compare-recipes-table-and-linked-lists.md`).
 - **Do:** choose the two recipes (a GUI: Recipe → Compare Recipes…, enabled once two
   recipes are saved, with two recipe choosers; a text UI: `compare <a> <b>`, with tab
-  completion of both names).
+  completion of both names). In a GUI the two move lists are **linked** as the rebinding
+  lists are (§4.8): selecting a step in one selects it in the other and shows it renamed
+  under them, and scrolling one scrolls the other; the first step is selected when the
+  view opens.
 - **Why:** two solves of the same tower from different pegs are one recipe with the pegs
   renamed. Seeing the renaming beside the matching moves is the "relabel" of solve
   small, relabel, replay (§1), shown on the learner's own solutions (William Emerison

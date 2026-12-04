@@ -1,6 +1,6 @@
 # Compare recipes: drop the middle column, show the renaming as a table, linked lists in every GUI
 
-**Status:** ready
+**Status:** in progress (Python done; Rust, C++, Android to follow)
 
 **Priority:** 3
 
@@ -53,3 +53,29 @@ that select and scroll together, the same widgets and behaviour as the rebinding
    `format_comparison` (William Emerison Six <billsix@gmail.com>, 2026-12-04).
 3. "All GUIs" includes the Python GL front-end and Android (William Emerison Six
    <billsix@gmail.com>, 2026-12-04).
+
+## Progress
+
+- [x] Feature spec §4.12 rewritten for the table and the linked lists (the move lists
+  are plain text, like the rebinding lists; colour stays in the table and the
+  selected-step line).
+- [x] Python oracle (`python/src/hanoigame/recipe.py`): `comparison_segments` is
+  replaced by `comparison_heading`, `renaming_rows`, `comparison_list`,
+  `renamed_step_segments` and `comparison_summary`; `format_comparison` prints the
+  heading, the renaming table, two move columns and the summary. Doctests on each.
+- [x] wxPython (`hanoigui.py`): the compare dialog is a renaming grid, two linked
+  `wx.ListBox`es and the selected-step line; the select-and-scroll linking is the shared
+  `_link_lists`, which the rebinding dialog now uses too. `tools/gui_smoke.py` checks
+  the table, the lists, the step line and the summary: SMOKE OK.
+- [x] Python GL (`hanoigl.py`): a renaming table and one two-column table whose rows
+  select across both columns (so they scroll together), as its rebinding view does.
+  `tools/gl_smoke.py` not run yet: the lean `hanoi-python` image `make ci-local` built
+  cannot import `imgui_bundle`; run it in the full image
+  (`tasks/adhoc/compare-recipes-table-and-linked-lists/smoke.sh` runs both smokes).
+- [x] Python text (CLI, TUI): through `format_comparison`; `tests/test_hanoicli.py`
+  updated. Gates: `format.sh`, `type-check.sh` clean; pytest 157 passed.
+- [ ] Rust: `rust/hanoigame/src/recipe.rs`, `hanoi-cli`, `hanoi-gui` (wxDragon),
+  `hanoi-egui`, Tauri, `hanoigame-uniffi`.
+- [ ] C++: `cpp/src/recipe.hpp`, ImGui `main.cpp`, wx `hanoiwx.cpp`.
+- [ ] Android: `engine-kotlin` `Compare.kt`, the testkit contract and its golden
+  `compare-recipes.transcript`, the app's compare dialog.

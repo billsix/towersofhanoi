@@ -70,10 +70,15 @@ from .recipe import (
     Comparison,
     Recipe,
     RecipeRegistry,
+    Segment,
     compare,
-    comparison_segments,
+    comparison_heading,
+    comparison_list,
+    comparison_summary,
     rebinding,
     rebound_moves,
+    renamed_step_segments,
+    renaming_rows,
 )
 
 if typing.TYPE_CHECKING:
@@ -858,6 +863,7 @@ class HanoiGL:
         view: The open rebinding view or recipe list, or None.
         compare_names: The two recipes the open Compare section sets side by
             side (feature-spec §4.12), or None when it is closed.
+        compare_step: The 0-indexed step selected in the Compare section.
         review_count: History review (§4.11): how many moves the board shows,
             or None for the live game.
         pending: A move or apply waiting on "Continue from here?".
@@ -900,6 +906,7 @@ class HanoiGL:
     goal_peg_value: int = 2
     view: RebindingView | None = None
     compare_names: list[str] | None = None
+    compare_step: int = 0
     review_count: int | None = None
     pending: PendingAction | None = None
     illegal_message: str = ""
@@ -1693,6 +1700,7 @@ class HanoiGL:
                 "Compare recipes...", enabled=len(names) >= 2
             ):
                 self.compare_names = names[:2]
+                self.compare_step = 0
             imgui.separator()
             if not names:
                 imgui.menu_item_simple("(no saved recipes yet)", enabled=False)
@@ -1812,12 +1820,33 @@ class HanoiGL:
 
     def _compare_view(self, names: list[str]) -> None:
         """Compare (feature-spec §4.12): two recipe combos over the
-        comparison, each peg number drawn in its colour so a peg of the first
-        recipe and its image in the second share a colour.
+        comparison. The renaming is a small table; the two recipes' moves are
+        the two columns of one table, so a click selects the step in both and
+        they scroll together; the selected step, renamed, is shown under it.
+        Peg numbers in the renaming and the step line are drawn in their
+        colour, so a peg of the first recipe and its image in the second
+        share a colour.
 
         Args:
             names: The two chosen recipe names; a combo choice replaces one.
         """
+
+        def coloured(segments: list[Segment]) -> None:
+            """Draw segments on one line, each peg number in its colour."""
+            index: int
+            piece: str
+            colour_label: int
+            for index, (piece, colour_label) in enumerate(segments):
+                if index > 0:
+                    imgui.same_line(0, 0)
+                if colour_label == 0:
+                    imgui.text(ascii_text(piece))
+                else:
+                    red, green, blue = LABEL_COLOURS[colour_label - 1]
+                    imgui.text_colored(
+                        imgui.ImVec4(red, green, blue, 1.0), piece
+                    )
+
         imgui.text("Compare recipes")
         saved: list[str] = self.registry.names()
         side: int
@@ -1828,6 +1857,7 @@ class HanoiGL:
                 for name in saved:
                     if imgui.selectable(name, name == names[side])[0]:
                         names[side] = name
+                        self.compare_step = 0
                 imgui.end_combo()
             if side == 0:
                 imgui.same_line()
@@ -1841,25 +1871,57 @@ class HanoiGL:
             except ValueError as error:
                 imgui.text_wrapped(str(error))
             else:
-                imgui.begin_child(
-                    "compare", imgui.ImVec2(0, 200), imgui.ChildFlags_.borders
+                imgui.text_wrapped(ascii_text(comparison_heading(comparison)))
+                imgui.text("Renaming:")
+                if imgui.begin_table(
+                    "renaming", 2, imgui.TableFlags_.sizing_fixed_fit
+                ):
+                    imgui.table_setup_column(first.name)
+                    imgui.table_setup_column(second.name)
+                    imgui.table_headers_row()
+                    row: tuple[Segment, Segment]
+                    for row in renaming_rows(comparison):
+                        imgui.table_next_row()
+                        column: int
+                        for column in (0, 1):
+                            imgui.table_set_column_index(column)
+                            coloured([row[column]])
+                    imgui.end_table()
+                lefts: list[str] = comparison_list(comparison, False)
+                rights: list[str] = comparison_list(comparison, True)
+                if imgui.begin_table(
+                    "compare",
+                    2,
+                    imgui.TableFlags_.borders
+                    | imgui.TableFlags_.sizing_stretch_prop
+                    | imgui.TableFlags_.scroll_y,
+                    imgui.ImVec2(0, 200),
+                ):
+                    imgui.table_setup_column(first.name)
+                    imgui.table_setup_column(second.name)
+                    imgui.table_headers_row()
+                    step: int
+                    for step in range(len(lefts)):
+                        imgui.table_next_row()
+                        imgui.table_set_column_index(0)
+                        clicked: bool
+                        clicked, _selected = imgui.selectable(
+                            f"{lefts[step]}##compare{step}",
+                            self.compare_step == step,
+                            imgui.SelectableFlags_.span_all_columns,
+                        )
+                        if clicked:
+                            self.compare_step = step
+                        imgui.table_set_column_index(1)
+                        imgui.text(rights[step])
+                    imgui.end_table()
+                coloured(
+                    renamed_step_segments(
+                        comparison,
+                        min(self.compare_step, len(lefts) - 1) + 1,
+                    )
                 )
-                line: list[tuple[str, int]]
-                for line in comparison_segments(comparison):
-                    index: int
-                    piece: str
-                    colour_label: int
-                    for index, (piece, colour_label) in enumerate(line):
-                        if index > 0:
-                            imgui.same_line(0, 0)
-                        if colour_label == 0:
-                            imgui.text(ascii_text(piece))
-                        else:
-                            red, green, blue = LABEL_COLOURS[colour_label - 1]
-                            imgui.text_colored(
-                                imgui.ImVec4(red, green, blue, 1.0), piece
-                            )
-                imgui.end_child()
+                imgui.text(comparison_summary(comparison))
         if imgui.button("Close##compare"):
             self.compare_names = None
 

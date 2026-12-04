@@ -72,10 +72,15 @@ from .recipe import (
     Comparison,
     Recipe,
     RecipeRegistry,
+    Segment,
     compare,
-    comparison_segments,
+    comparison_heading,
+    comparison_list,
+    comparison_summary,
     rebinding,
     rebound_moves,
+    renamed_step_segments,
+    renaming_rows,
 )
 
 MAX_DISKS: int = 10
@@ -231,7 +236,15 @@ class HanoiFrame(wx.Frame):
         self._recipe_menu_names: list[str] = []
         # The open Compare Recipes dialog, kept for the headless smoke test.
         self._compare_dlg: wx.Dialog | None = None
-        self._compare_text: wx.TextCtrl | None = None
+        self._compare_view: (
+            tuple[
+                list[wx.StaticText],
+                list[wx.ListBox],
+                wx.TextCtrl,
+                wx.StaticText,
+            ]
+            | None
+        ) = None
         self._build_menu_bar()
         self.CreateStatusBar(2)
         # Field 0 = the persistent goal line; field 1 is fixed-width for the
@@ -950,56 +963,15 @@ class HanoiFrame(wx.Frame):
             row_h: int = max(1, listbox.GetCharHeight())
             listbox.SetMinSize((210, row_h * 10 + 8))
 
-        # Selecting a move selects the matching row on the other side and marks
-        # the two key bindings it uses. Both lists have the same number of
-        # rows, so the same index is the same move. (Programmatic SetSelection
-        # does not fire EVT_LISTBOX, so there's no feedback loop.)
-        def _sync(
-            src: wx.ListBox, dst: wx.ListBox
-        ) -> Callable[[wx.CommandEvent], None]:
-            """Build the selection handler that mirrors `src` onto `dst`."""
-
-            def handler(_evt: wx.CommandEvent) -> None:
-                """Select `dst`'s matching row and mark the key."""
-                i: int = src.GetSelection()
-                if i == wx.NOT_FOUND:
-                    return
-                dst.SetSelection(i)
-                dst.SetFirstItem(src.GetTopItem())
-                key_text.SetLabel("\n".join(key_lines(i)))
-
-            return handler
-
-        left_lb.Bind(wx.EVT_LISTBOX, _sync(left_lb, right_lb))
-        right_lb.Bind(wx.EVT_LISTBOX, _sync(right_lb, left_lb))
-
-        # Scrolling one list (wheel, scrollbar, keyboard) scrolls the other to
-        # the same top row. A native GTK/Cocoa list box doesn't report every
-        # scroll as a wx event, so poll the top row: whichever list's top row
-        # moved since the last tick leads, and the other follows.
-        tops: list[int] = [left_lb.GetTopItem(), right_lb.GetTopItem()]
-        scroll_timer: wx.Timer = wx.Timer(dlg)
-
-        def _follow_scroll(_evt: wx.TimerEvent) -> None:
-            """Copy the scrolled list's top row onto the other list."""
-            now: list[int] = [left_lb.GetTopItem(), right_lb.GetTopItem()]
-            if now[0] != tops[0]:
-                right_lb.SetFirstItem(now[0])
-            elif now[1] != tops[1]:
-                left_lb.SetFirstItem(now[1])
-            tops[:] = [left_lb.GetTopItem(), right_lb.GetTopItem()]
-
-        dlg.Bind(wx.EVT_TIMER, _follow_scroll, scroll_timer)
-        scroll_timer.Start(100)
-
-        def _stop_timer(evt: wx.WindowDestroyEvent) -> None:
-            """Stop polling before the dialog goes, however it is destroyed
-            (Close, or replaced by the next rebinding dialog)."""
-            if evt.GetEventObject() is dlg:
-                scroll_timer.Stop()
-            evt.Skip()
-
-        dlg.Bind(wx.EVT_WINDOW_DESTROY, _stop_timer)
+        # Selecting a move selects the matching row on the other side and
+        # marks the two key bindings it uses. Both lists have the same
+        # number of rows, so the same index is the same move.
+        self._link_lists(
+            dlg,
+            left_lb,
+            right_lb,
+            lambda i: key_text.SetLabel("\n".join(key_lines(i))),
+        )
 
         def _close(_evt: wx.Event) -> None:
             """Forget and destroy the reusable rebinding dialog, then show a
@@ -1117,12 +1089,83 @@ class HanoiFrame(wx.Frame):
         dlg.Fit()
         dlg.Show()
 
+    def _link_lists(
+        self,
+        dlg: wx.Dialog,
+        left: wx.ListBox,
+        right: wx.ListBox,
+        on_select: Callable[[int], None],
+    ) -> None:
+        """Make two lists of the same length select and scroll together.
+
+        Selecting a row in one selects the same row in the other and calls
+        `on_select` with its index; scrolling one (wheel, scrollbar, keyboard)
+        scrolls the other to the same top row. The rebinding and compare
+        dialogs use it.
+
+        Args:
+            dlg: The dialog holding both lists; the scroll poll stops when it
+                is destroyed.
+            left: One list.
+            right: The other list, with as many rows.
+            on_select: Called with the selected row's index.
+        """
+
+        # Programmatic SetSelection does not fire EVT_LISTBOX, so there is no
+        # feedback loop.
+        def sync(
+            src: wx.ListBox, dst: wx.ListBox
+        ) -> Callable[[wx.CommandEvent], None]:
+            """Build the selection handler that mirrors `src` onto `dst`."""
+
+            def handler(_evt: wx.CommandEvent) -> None:
+                """Select `dst`'s matching row and report the index."""
+                i: int = src.GetSelection()
+                if i == wx.NOT_FOUND:
+                    return
+                dst.SetSelection(i)
+                dst.SetFirstItem(src.GetTopItem())
+                on_select(i)
+
+            return handler
+
+        left.Bind(wx.EVT_LISTBOX, sync(left, right))
+        right.Bind(wx.EVT_LISTBOX, sync(right, left))
+
+        # A native GTK/Cocoa list box doesn't report every scroll as a wx
+        # event, so poll the top row: whichever list's top row moved since the
+        # last tick leads, and the other follows.
+        tops: list[int] = [left.GetTopItem(), right.GetTopItem()]
+        scroll_timer: wx.Timer = wx.Timer(dlg)
+
+        def follow_scroll(_evt: wx.TimerEvent) -> None:
+            """Copy the scrolled list's top row onto the other list."""
+            now: list[int] = [left.GetTopItem(), right.GetTopItem()]
+            if now[0] != tops[0]:
+                right.SetFirstItem(now[0])
+            elif now[1] != tops[1]:
+                left.SetFirstItem(now[1])
+            tops[:] = [left.GetTopItem(), right.GetTopItem()]
+
+        dlg.Bind(wx.EVT_TIMER, follow_scroll, scroll_timer)
+        scroll_timer.Start(100)
+
+        def stop_timer(evt: wx.WindowDestroyEvent) -> None:
+            """Stop polling before the dialog goes, however it is destroyed."""
+            if evt.GetEventObject() is dlg:
+                scroll_timer.Stop()
+            evt.Skip()
+
+        dlg.Bind(wx.EVT_WINDOW_DESTROY, stop_timer)
+
     def _show_compare_dialog(
         self, first_name: str | None = None, second_name: str | None = None
     ) -> None:
         """Recipe → Compare Recipes: two recipe choosers over the comparison
-        (feature-spec §4.12). The renaming line and the three columns are drawn
-        with each peg number in its colour, so a peg of the first recipe and
+        (feature-spec §4.12). The renaming is a small table; the two recipes'
+        moves are two lists that select and scroll together; the selected
+        step, renamed, is shown under them. Peg numbers in the table and the
+        step line are drawn in their colour, so a peg of the first recipe and
         its image in the second share a colour. Non-modal, like View.
 
         Args:
@@ -1142,51 +1185,107 @@ class HanoiFrame(wx.Frame):
         second: wx.Choice = wx.Choice(dlg, choices=names)
         first.SetStringSelection(first_name or names[0])
         second.SetStringSelection(second_name or names[1])
-        text: wx.TextCtrl = wx.TextCtrl(
-            dlg,
-            style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_RICH2 | wx.HSCROLL,
-        )
-        font: wx.Font = wx.Font(
+        mono: wx.Font = wx.Font(
             12,
             wx.FONTFAMILY_TELETYPE,
             wx.FONTSTYLE_NORMAL,
             wx.FONTWEIGHT_NORMAL,
         )
-        bold: wx.Font = font.Bold()
-        text.SetFont(font)
-        plain_colour: wx.Colour = text.GetForegroundColour()
+        bold: wx.Font = mono.Bold()
+        heading: wx.StaticText = wx.StaticText(dlg, label="")
+        # The renaming table: a header row with the two recipe names, then
+        # one row per peg of the first recipe.
+        table: wx.FlexGridSizer = wx.FlexGridSizer(cols=2, vgap=2, hgap=24)
+        table_cells: list[wx.StaticText] = [
+            wx.StaticText(dlg, label="") for _ in range(8)
+        ]
+        cell: wx.StaticText
+        for cell in table_cells:
+            cell.SetFont(mono)
+            table.Add(cell)
+        list_headers: list[wx.StaticText] = [
+            wx.StaticText(dlg, label="") for _ in range(2)
+        ]
+        lists: list[wx.ListBox] = [wx.ListBox(dlg) for _ in range(2)]
+        listbox: wx.ListBox
+        for listbox in lists:
+            listbox.SetFont(mono)
+            listbox.SetMinSize((220, max(1, listbox.GetCharHeight()) * 12 + 8))
+        step_line: wx.TextCtrl = wx.TextCtrl(
+            dlg, style=wx.TE_READONLY | wx.TE_RICH2 | wx.BORDER_NONE
+        )
+        step_line.SetFont(mono)
+        step_line.SetBackgroundColour(dlg.GetBackgroundColour())
+        plain_colour: wx.Colour = step_line.GetForegroundColour()
+        summary: wx.StaticText = wx.StaticText(dlg, label="")
+        # The comparison on show; None when the two recipes cannot be compared.
+        shown: list[Comparison | None] = [None]
+
+        def show_step(i: int) -> None:
+            """Write step `i` (0-indexed), renamed, under the lists."""
+            step_line.Clear()
+            comparison: Comparison | None = shown[0]
+            if comparison is None:
+                return
+            piece: str
+            colour_label: int
+            for piece, colour_label in renamed_step_segments(comparison, i + 1):
+                # SetDefaultStyle merges, so a plain piece names the plain
+                # colour, or it would keep the last peg's colour.
+                step_line.SetDefaultStyle(
+                    wx.TextAttr(plain_colour, font=mono)
+                    if colour_label == 0
+                    else wx.TextAttr(LABEL_COLOURS[colour_label - 1], font=bold)
+                )
+                step_line.AppendText(piece)
 
         def show() -> None:
             """Redraw the comparison of the two chosen recipes."""
             a: Recipe | None = self.registry.get(first.GetStringSelection())
             b: Recipe | None = self.registry.get(second.GetStringSelection())
-            text.Clear()
             if a is None or b is None:
                 return
             try:
                 comparison: Comparison = compare(a, b)
             except ValueError as error:
-                text.SetDefaultStyle(wx.TextAttr(plain_colour, font=font))
-                text.AppendText(str(error))
+                shown[0] = None
+                heading.SetLabel(str(error))
+                for cell in table_cells:
+                    cell.SetLabel("")
+                for listbox in lists:
+                    listbox.Clear()
+                step_line.Clear()
+                summary.SetLabel("")
+                dlg.Layout()
                 return
-            line: list[tuple[str, int]]
-            for line in comparison_segments(comparison):
-                piece: str
-                colour_label: int
-                for piece, colour_label in line:
-                    # SetDefaultStyle merges, so a plain piece names the
-                    # plain colour, or it would keep the last peg's colour.
-                    text.SetDefaultStyle(
-                        wx.TextAttr(plain_colour, font=font)
-                        if colour_label == 0
-                        else wx.TextAttr(
-                            LABEL_COLOURS[colour_label - 1], font=bold
-                        )
-                    )
-                    text.AppendText(piece)
-                text.AppendText("\n")
-            text.SetInsertionPoint(0)
+            shown[0] = comparison
+            heading.SetLabel(comparison_heading(comparison))
+            table_cells[0].SetLabel(a.name)
+            table_cells[1].SetLabel(b.name)
+            table_cells[0].SetFont(bold)
+            table_cells[1].SetFont(bold)
+            row_index: int
+            row: tuple[Segment, Segment]
+            for row_index, row in enumerate(renaming_rows(comparison)):
+                column: int
+                segment: Segment
+                for column, segment in enumerate(row):
+                    target: wx.StaticText = table_cells[
+                        2 + 2 * row_index + column
+                    ]
+                    target.SetLabel(segment[0])
+                    target.SetForegroundColour(LABEL_COLOURS[segment[1] - 1])
+            list_headers[0].SetLabel(a.name)
+            list_headers[1].SetLabel(b.name)
+            lists[0].Set(comparison_list(comparison, False))
+            lists[1].Set(comparison_list(comparison, True))
+            lists[0].SetSelection(0)
+            lists[1].SetSelection(0)
+            show_step(0)
+            summary.SetLabel(comparison_summary(comparison))
+            dlg.Layout()
 
+        self._link_lists(dlg, lists[0], lists[1], show_step)
         first.Bind(wx.EVT_CHOICE, lambda _e: show())
         second.Bind(wx.EVT_CHOICE, lambda _e: show())
         choosers: wx.BoxSizer = wx.BoxSizer(wx.HORIZONTAL)
@@ -1195,18 +1294,32 @@ class HanoiFrame(wx.Frame):
             wx.StaticText(dlg, label="with"), 0, wx.ALIGN_CENTER_VERTICAL
         )
         choosers.Add(second, 1, wx.LEFT, 8)
+        columns: wx.BoxSizer = wx.BoxSizer(wx.HORIZONTAL)
+        i: int
+        for i in range(2):
+            column: wx.BoxSizer = wx.BoxSizer(wx.VERTICAL)
+            column.Add(list_headers[i], 0, wx.BOTTOM, 4)
+            column.Add(lists[i], 1, wx.EXPAND)
+            columns.Add(column, 1, wx.EXPAND | (wx.RIGHT if i == 0 else 0), 8)
         sizer: wx.BoxSizer = wx.BoxSizer(wx.VERTICAL)
         sizer.Add(choosers, 0, wx.EXPAND | wx.ALL, 8)
-        sizer.Add(text, 1, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
+        sizer.Add(heading, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
+        sizer.Add(
+            wx.StaticText(dlg, label="Renaming:"), 0, wx.LEFT | wx.RIGHT, 8
+        )
+        sizer.Add(table, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 16)
+        sizer.Add(columns, 1, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
+        sizer.Add(step_line, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.TOP, 8)
+        sizer.Add(summary, 0, wx.LEFT | wx.RIGHT | wx.TOP, 8)
         sizer.Add(wx.Button(dlg, wx.ID_CLOSE), 0, wx.ALIGN_CENTER | wx.ALL, 8)
         dlg.SetSizer(sizer)
         dlg.Bind(wx.EVT_BUTTON, lambda _e: dlg.Destroy(), id=wx.ID_CLOSE)
         dlg.Bind(wx.EVT_CLOSE, lambda _e: dlg.Destroy())
-        dlg.SetSize(text.GetCharWidth() * 72, text.GetCharHeight() * 26)
         show()
+        dlg.Fit()
         dlg.Show()
         self._compare_dlg = dlg
-        self._compare_text = text
+        self._compare_view = (table_cells, lists, step_line, summary)
 
     def _on_toggle_history(self, _evt: wx.CommandEvent) -> None:
         """Show or hide the always-visible move-history panel (View menu)."""

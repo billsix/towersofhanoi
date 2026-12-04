@@ -182,11 +182,24 @@ frame.registry.save(Recipe("solve-1-1to3", 1, ((1, 3),), 1, 3))
 frame._refresh()
 assert frame._recipe_compare_item.IsEnabled()
 frame._show_compare_dialog("solve-1-1to3", "solve-1-2to1")
-assert frame._compare_text is not None
-compared: str = frame._compare_text.GetValue()
-assert "Renaming: peg 1 -> peg 2, peg 2 -> peg 3, peg 3 -> peg 1" in compared, (
-    compared
-)
-assert "Every move matches under the renaming." in compared, compared
+assert frame._compare_view is not None
+table_cells, compare_lists, step_line, compare_summary = frame._compare_view
+renaming_table: list[str] = [cell.GetLabel() for cell in table_cells]
+assert renaming_table == [
+    "solve-1-1to3",
+    "solve-1-2to1",
+    "peg 1",
+    "peg 2",
+    "peg 2",
+    "peg 3",
+    "peg 3",
+    "peg 1",
+], renaming_table
+assert compare_lists[0].GetStrings() == ["1: 1 -> 3"]
+assert compare_lists[1].GetStrings() == ["1: 2 -> 1"]
+assert step_line.GetValue() == (
+    "Step 1: 'solve-1-1to3' 1 -> 3, renamed 2 -> 1; 'solve-1-2to1' 2 -> 1."
+), step_line.GetValue()
+assert compare_summary.GetLabel() == "Every move matches under the renaming."
 
 print("SMOKE OK", frame._history_list.GetCount())
