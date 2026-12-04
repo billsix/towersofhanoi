@@ -1,6 +1,7 @@
 package com.github.billsix.hanoi.engine.kotlin
 
 import com.github.billsix.hanoi.engine.CompareResult
+import com.github.billsix.hanoi.engine.ComparisonSegment
 import com.github.billsix.hanoi.engine.Labelling
 import com.github.billsix.hanoi.engine.Move
 import com.github.billsix.hanoi.engine.Recipe
@@ -326,7 +327,14 @@ internal class GameSession(
             compare(a, b) ?: return CompareResult.Refused(listOf(COMPARE_SAME_DISC_COUNT))
         return CompareResult.Compared(
             comparison.renaming,
-            comparisonSegments(comparison),
+            comparisonHeading(comparison),
+            renamingRows(comparison),
+            comparisonListSegments(comparison, second = false).map { cell: List<ComparisonSegment> ->
+                cell.filter { segment: ComparisonSegment -> segment.text != "  *" }
+            },
+            comparisonListSegments(comparison, second = true),
+            (1..comparison.rows.size).map { step: Int -> renamedStepSegments(comparison, step) },
+            comparisonSummary(comparison),
             comparison.differing(),
             formatComparison(comparison),
         )

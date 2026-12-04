@@ -120,13 +120,26 @@ sealed interface CompareResult {
      * goal and the third peg to the third peg.
      *
      * @property renaming `renaming[p - 1]` is the peg that peg `p` of the first recipe becomes.
-     * @property segments the comparison as lines of coloured segments; joining each line's texts
-     *   gives the matching line of [lines] before its trailing spaces are trimmed.
+     * @property heading the line naming both recipes, their pegs and the disc count.
+     * @property renamingRows the renaming as a table: one row per peg `p` of the first recipe,
+     *   two segments each (`peg p`, and the peg it becomes), both in the colour of `p`.
+     * @property firstMoves the first recipe's moves, one row per step (`<step>: <from> -> <to>`,
+     *   empty past its end), as segments with each peg number in its colour.
+     * @property secondMoves the second recipe's moves, one row per step, as coloured segments; a
+     *   step whose moves differ under the renaming ends in `  *`.
+     * @property steps each step renamed beside the second recipe's move, as coloured segments:
+     *   the line shown under the lists for the selected step.
+     * @property summary the line counting the steps that differ.
      * @property differing how many steps differ (each is marked `*`).
      */
     data class Compared(
         val renaming: List<Int>,
-        val segments: List<List<ComparisonSegment>>,
+        val heading: String,
+        val renamingRows: List<List<ComparisonSegment>>,
+        val firstMoves: List<List<ComparisonSegment>>,
+        val secondMoves: List<List<ComparisonSegment>>,
+        val steps: List<List<ComparisonSegment>>,
+        val summary: String,
         val differing: Int,
         override val lines: List<String>,
     ) : CompareResult

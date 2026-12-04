@@ -152,7 +152,12 @@ private fun FfiCompareResult.toApi(): CompareResult =
         is FfiCompareResult.Compared ->
             CompareResult.Compared(
                 renaming,
-                segments.map { line: List<FfiComparisonSegment> -> line.map { it.toApi() } },
+                heading,
+                renamingRows.map { row: List<FfiComparisonSegment> -> row.map { it.toApi() } },
+                firstMoves.map { row: List<FfiComparisonSegment> -> row.map { it.toApi() } },
+                secondMoves.map { row: List<FfiComparisonSegment> -> row.map { it.toApi() } },
+                steps.map { line: List<FfiComparisonSegment> -> line.map { it.toApi() } },
+                summary,
                 differing,
                 lines,
             )

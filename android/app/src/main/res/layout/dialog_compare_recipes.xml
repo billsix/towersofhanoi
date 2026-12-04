@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Recipe comparison (feature-spec §4.12): two recipe choosers over the comparison text. -->
+<!-- Recipe comparison (feature-spec §4.12): two recipe choosers, the renaming as a table, the
+     two recipes' moves as the two columns of one table (a tap selects the step in both, and
+     they scroll together), and the selected step renamed with the summary. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -26,16 +28,44 @@
         android:contentDescription="@string/compare_second"
         android:minHeight="@dimen/touch_target" />
 
-    <HorizontalScrollView
+    <TextView
+        android:id="@+id/compareHeading"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/gap" />
+
+    <TextView
+        android:id="@+id/compareRenamingLabel"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/compare_renaming" />
+
+    <TableLayout
+        android:id="@+id/compareRenaming"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="200dp"
         android:layout_marginTop="@dimen/gap">
 
-        <TextView
-            android:id="@+id/compareText"
-            style="@style/Mono"
-            android:layout_width="wrap_content"
+        <TableLayout
+            android:id="@+id/compareMoves"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textIsSelectable="true" />
-    </HorizontalScrollView>
+            android:stretchColumns="0,1" />
+    </ScrollView>
+
+    <TextView
+        android:id="@+id/compareStep"
+        style="@style/Mono"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/gap" />
+
+    <TextView
+        android:id="@+id/compareSummary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
 </LinearLayout>

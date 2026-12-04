@@ -239,7 +239,7 @@ touch are unverified. Kotlin paths are under
 | 20 Win celebration, save at the new-game boundary | met | `game/GameSession.kt` (`celebrate`, `leaveForNewGame`) |
 | 21 History review | met | `game/GameSession.kt` (`reviewMove`, `confirmTruncate`) |
 | 22 Fixed-width text views | met | the `Mono` style: history, recipe steps, rebinding, the comparison. The board is drawn, not text |
-| 23 Compare two recipes | met | `game/GameSession.kt` (`openCompare`, `chooseCompared`), `dialog_compare_recipes.xml`; the engine's `compareRecipes` (both engines, the test kit's compare tests and `compare-recipes` golden). Peg numbers coloured by label in `MainActivity.kt` (`comparisonText`) |
+| 23 Compare two recipes | met | `game/GameSession.kt` (`openCompare`, `chooseCompared`), `dialog_compare_recipes.xml`; the engine's `compareRecipes` (both engines, the test kit's compare tests and `compare-recipes` golden). The renaming table, the two move columns in one table (a tap selects the step in both) and the selected step renamed, peg numbers coloured by label, in `MainActivity.kt` (`showComparison`, `coloured`) |
 
 Departures from the section 6.2 advice, chosen for touch: an illegal move is reported in
 the feedback line under the board (bold, in the error colour, announced to accessibility
