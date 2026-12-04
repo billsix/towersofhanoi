@@ -18,7 +18,6 @@
 //! Every number on the boundary is an `i32`, which Kotlin sees as `Int`. Pegs and labels
 //! are numbered from 1.
 
-use std::panic;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use hanoigame::presenter::{
@@ -26,9 +25,9 @@ use hanoigame::presenter::{
     format_win_celebration, labels_to_towers, render, start_goal_error,
 };
 use hanoigame::recipe::{
-    apply, compare, comparison_heading, comparison_list_segments, comparison_summary, format_comparison,
-    format_rebinding_table, rebinding, rebound_moves, renamed_step_segments, renaming_rows, binding_rows,
-    Segment, StepResult,
+    apply, binding_rows, compare, comparison_heading, comparison_list_segments, comparison_summary,
+    format_comparison, format_rebinding_table, rebinding, rebound_moves, renamed_step_segments,
+    renaming_rows, Segment, StepResult,
 };
 use hanoigame::{Command, DispatchResult, GameSession, HanoiGame, RecipeRegistry, Recorder};
 
@@ -656,14 +655,7 @@ impl Session {
     }
 
     fn run_command(&mut self, line: String) -> CommandResult {
-        // `hanoigame::parse` panics on a move or relabel number that does not fit a
-        // `u32`; the contract here is that a command line never fails.
-        let command: Command = panic::catch_unwind(|| hanoigame::commands::parse(&line))
-            .unwrap_or_else(|_| {
-                Command::Error(format!(
-                    "couldn't read {line:?} — a number in it is too large"
-                ))
-            });
+        let command: Command = hanoigame::commands::parse(&line);
         self.with_game_session(|session| {
             let result: DispatchResult = session.dispatch(&command);
             CommandResult {
@@ -928,7 +920,8 @@ impl Engine {
         let missing = |name: String| -> CompareResult {
             CompareResult::NotFound {
                 lines: vec![format!(
-                    "No recipe named '{name}'. Try 'list' to see saved recipes."
+                    "No recipe named {}. Try 'list' to see saved recipes.",
+                    hanoigame::commands::py_repr(&name)
                 )],
                 name,
             }
@@ -1100,7 +1093,10 @@ mod tests {
     fn a_number_too_large_for_the_parser_is_a_message_not_a_panic() {
         let engine: Arc<Engine> = engine(3);
         let result: CommandResult = engine.run_command("99999999999999999999 -> 1".to_string());
-        assert_eq!(result.lines.len(), 1);
+        assert_eq!(
+            result.lines,
+            ["move labels must be 1, 2, or 3 — got 99999999999999999999 and 1"]
+        );
         assert!(!result.quit);
         assert_eq!(engine.move_count(), 0);
     }

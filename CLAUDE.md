@@ -96,7 +96,7 @@ shape — see `cpp/CLAUDE.md`; the port record is
   wireless debugging. Record:
   `tasks/archive/2026/11/30/android-port-in-kotlin-built-like-the-fossify-apps.md`;
   follow-ups: `tasks/android-emulator-and-instrumented-tests.md`,
-  `tasks/rust-hanoigame-parse-panic-and-message-parity.md`,
+  `tasks/archive/2026/12/04/rust-hanoigame-parse-panic-and-message-parity.md`,
   `tasks/archive/2026/11/30/android-release-signed-apk.md`.
 - **Bash demos** (`bash/`), **Sphinx book** (`docs/`, `intro` + `byhand1..5`), and
   printable **worksheets** (`workbook/`) all reinforce the relabelling method.
