@@ -1,6 +1,6 @@
 # Compare recipes: drop the middle column, show the renaming as a table, linked lists in every GUI
 
-**Status:** in progress (Python done; Rust, C++, Android to follow)
+**Status:** in progress (Python, Rust and C++ done; Android in progress)
 
 **Priority:** 3
 
@@ -74,8 +74,24 @@ that select and scroll together, the same widgets and behaviour as the rebinding
   (`tasks/adhoc/compare-recipes-table-and-linked-lists/smoke.sh` runs both smokes).
 - [x] Python text (CLI, TUI): through `format_comparison`; `tests/test_hanoicli.py`
   updated. Gates: `format.sh`, `type-check.sh` clean; pytest 157 passed.
-- [ ] Rust: `rust/hanoigame/src/recipe.rs`, `hanoi-cli`, `hanoi-gui` (wxDragon),
-  `hanoi-egui`, Tauri, `hanoigame-uniffi`.
-- [ ] C++: `cpp/src/recipe.hpp`, ImGui `main.cpp`, wx `hanoiwx.cpp`.
+- [x] Rust: `rust/hanoigame/src/recipe.rs` has the same five functions and the same
+  `format_comparison` (doctests); `hanoi-cli`'s test follows. wxDragon `hanoi-gui`: the
+  moves are ONE two-column `ListBox`, as its rebinding view is, because wxDragon's
+  `ListBox` cannot read or set a scroll position, so two lists cannot be linked; the
+  renaming table sits above it and the step line below. `hanoi-egui`: a renaming grid
+  and one selectable two-column grid. Tauri: `compare_recipes` returns the pieces and
+  the dialog draws two tables and the step line. `hanoigame-uniffi`:
+  `CompareResult.Compared` carries the pieces (`heading`, `renaming_rows`,
+  `first_moves`, `second_moves`, `steps`, `summary`) instead of `segments`. Gates
+  (`tasks/adhoc/compare-recipes-table-and-linked-lists/rust-gates.sh`): format, the
+  workspace check and test, the egui, Tauri and uniffi crates, the Deno type-check:
+  exit 0. Not run on a display.
+- [x] C++: `cpp/src/recipe.hpp` has the same five functions (plus `without_mark`) and
+  the same `format_comparison` (doctest). ImGui: a renaming table, one selectable
+  two-column table and the step line. wx `hanoiwx.cpp`: a coloured renaming grid, two
+  linked list boxes and the step line; the linking is the member `link_lists`, shared
+  with the rebinding view. Gates (`cpp-gates.sh` in the same folder, in the full
+  image): format, a fresh build of every target including `hanoi-wx`, ctest: exit 0.
+  Not run on a display.
 - [ ] Android: `engine-kotlin` `Compare.kt`, the testkit contract and its golden
   `compare-recipes.transcript`, the app's compare dialog.
