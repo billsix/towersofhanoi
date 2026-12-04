@@ -512,18 +512,26 @@ pub struct Comparison {
 }
 
 impl Comparison {
-    /// The colour label (1, 2 or 3) of `peg`: its own number in the first
-    /// column, and in the renamed or second column (`renamed`) the first-recipe
-    /// peg that renames to it, so a peg and its image share a colour.
+    /// The colour label (1, 2 or 3) of `peg`: its role's colour. A peg's
+    /// role in its recipe is I (initial, the start peg), T (temporary, the
+    /// third peg) or G (goal), coloured 1, 2 and 3 in every comparison; `renamed`
+    /// says the peg is named in the second recipe. The renaming maps each role
+    /// of the first recipe to the same role of the second, so a peg and its
+    /// image share a colour.
+    ///
+    /// # Examples
+    /// ```
+    /// use hanoigame::recipe::compare;
+    /// use hanoigame::Recipe;
+    /// let a: Recipe = Recipe::new("a", 2, vec![(1, 2), (1, 3), (2, 3)]).with_pegs(2, 1);
+    /// let colours: Vec<u32> = (1..=3)
+    ///     .map(|peg| compare(&a, &a).unwrap().colour_of(peg, false))
+    ///     .collect();
+    /// assert_eq!(colours, [3, 1, 2]);
+    /// ```
     pub fn colour_of(&self, peg: u32, renamed: bool) -> u32 {
-        if !renamed {
-            return peg;
-        }
-        let index: usize = self
-            .renaming
-            .iter()
-            .position(|&image| image == peg)
-            .unwrap_or(0);
+        let roles: [u32; 3] = role_pegs(if renamed { &self.second } else { &self.first });
+        let index: usize = roles.iter().position(|&role| role == peg).unwrap_or(0);
         u32::try_from(index).unwrap_or(0) + 1
     }
 
@@ -531,6 +539,31 @@ impl Comparison {
     pub fn differing(&self) -> usize {
         self.rows.iter().filter(|row| !row.matches).count()
     }
+}
+
+/// The roles of the three pegs in a recipe, in colour order: I (initial, the
+/// start peg), T (temporary, the third peg), G (goal).
+pub const ROLES: [&str; 3] = ["I", "T", "G"];
+
+/// What the role letters stand for.
+pub const ROLE_LEGEND: &str = "I = initial, T = temporary, G = goal";
+
+/// The pegs bound to the roles I, T and G by `recipe`: its start peg, its
+/// third peg and its goal peg.
+///
+/// # Examples
+/// ```
+/// use hanoigame::recipe::role_pegs;
+/// use hanoigame::Recipe;
+/// let b: Recipe = Recipe::new("b", 2, vec![(2, 3), (2, 1), (3, 1)]).with_pegs(2, 1);
+/// assert_eq!(role_pegs(&b), [2, 3, 1]);
+/// ```
+pub fn role_pegs(recipe: &Recipe) -> [u32; 3] {
+    [
+        recipe.start_peg,
+        6 - recipe.start_peg - recipe.goal_peg,
+        recipe.goal_peg,
+    ]
 }
 
 /// The renaming that turns the first recipe's start and goal pegs into the
@@ -634,7 +667,7 @@ pub fn comparison_heading(comparison: &Comparison) -> String {
 }
 
 /// The renaming as a table: one row per peg `p` of the first recipe, `peg p`
-/// beside the peg it becomes in the second, both in the colour of `p`.
+/// beside the peg it becomes in the second, both in the colour of `p`'s role.
 ///
 /// # Examples
 /// ```
@@ -649,11 +682,41 @@ pub fn renaming_rows(comparison: &Comparison) -> Vec<(Segment, Segment)> {
     (1..=3u32)
         .map(|peg| {
             (
-                (format!("peg {peg}"), peg),
+                (format!("peg {peg}"), comparison.colour_of(peg, false)),
                 (
                     format!("peg {}", comparison.renaming[(peg - 1) as usize]),
-                    peg,
+                    comparison.colour_of(peg, false),
                 ),
+            )
+        })
+        .collect()
+}
+
+/// The roles as variables: one row per role, `I = <peg>` for the first recipe
+/// beside the same for the second, both in the role's colour, so a reader sees
+/// the colours as the variables I, T and G, bound to different pegs by each
+/// recipe.
+///
+/// # Examples
+/// ```
+/// use hanoigame::recipe::{binding_rows, compare, Segment};
+/// use hanoigame::Recipe;
+/// let a: Recipe = Recipe::new("a", 2, vec![(1, 2), (1, 3), (2, 3)]);
+/// let b: Recipe = Recipe::new("b", 2, vec![(2, 3), (2, 1), (3, 1)]).with_pegs(2, 1);
+/// let rows: Vec<(Segment, Segment)> = binding_rows(&compare(&a, &b).unwrap());
+/// assert_eq!(rows[1], (("T = 2".to_string(), 2), ("T = 3".to_string(), 2)));
+/// ```
+pub fn binding_rows(comparison: &Comparison) -> Vec<(Segment, Segment)> {
+    let firsts: [u32; 3] = role_pegs(&comparison.first);
+    let seconds: [u32; 3] = role_pegs(&comparison.second);
+    ROLES
+        .iter()
+        .zip(1u32..)
+        .map(|(role, colour)| {
+            let k: usize = (colour - 1) as usize;
+            (
+                (format!("{role} = {}", firsts[k]), colour),
+                (format!("{role} = {}", seconds[k]), colour),
             )
         })
         .collect()
@@ -788,8 +851,9 @@ pub fn comparison_summary(comparison: &Comparison) -> String {
 }
 
 /// The comparison as plain text lines, for a front-end without lists: the
-/// heading, the renaming table, the two recipes' moves in two columns, and the
-/// summary. Trailing spaces are trimmed.
+/// heading, the renaming table, the roles as variables (each recipe's peg for I, T
+/// and G), the two recipes' moves in two columns, and the summary. Trailing spaces
+/// are trimmed.
 ///
 /// # Examples
 /// ```
@@ -808,6 +872,12 @@ pub fn comparison_summary(comparison: &Comparison) -> String {
 ///         "    peg 1   peg 2",
 ///         "    peg 2   peg 3",
 ///         "    peg 3   peg 1",
+///         "  Variables (I = initial, T = temporary, G = goal):",
+///         "    a       b",
+///         "    -----   -----",
+///         "    I = 1   I = 2",
+///         "    T = 2   T = 3",
+///         "    G = 3   G = 1",
 ///         "  a           b",
 ///         "  ---------   ---------",
 ///         "  1: 1 -> 2   1: 2 -> 3",
@@ -861,6 +931,11 @@ pub fn format_comparison(comparison: &Comparison) -> Vec<String> {
         .collect();
     let mut lines: Vec<String> = vec![comparison_heading(comparison), "  Renaming:".to_string()];
     lines.extend(columns(&renaming_left, &renaming_right, "    "));
+    let bindings: Vec<(Segment, Segment)> = binding_rows(comparison);
+    let bindings_left: Vec<String> = bindings.iter().map(|(left, _)| left.0.clone()).collect();
+    let bindings_right: Vec<String> = bindings.iter().map(|(_, right)| right.0.clone()).collect();
+    lines.push(format!("  Variables ({ROLE_LEGEND}):"));
+    lines.extend(columns(&bindings_left, &bindings_right, "    "));
     lines.extend(columns(
         &first_column,
         &comparison_list(comparison, true),

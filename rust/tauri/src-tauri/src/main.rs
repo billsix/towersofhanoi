@@ -28,9 +28,9 @@ use hanoigame::engine::{DispatchResult, GameSession};
 use hanoigame::model::HanoiGame;
 use hanoigame::presenter::{self, change_labels_on_pegs, Labelling};
 use hanoigame::recipe::{
-    apply, compare, comparison_heading, comparison_list_segments, comparison_summary, rebinding,
-    rebound_moves, renamed_step_segments, renaming_rows, replay_default_moves, RecipeRegistry,
-    Recorder, Segment, StepResult,
+    apply, binding_rows, compare, comparison_heading, comparison_list_segments, comparison_summary,
+    rebinding, rebound_moves, renamed_step_segments, renaming_rows, replay_default_moves,
+    RecipeRegistry, Recorder, Segment, StepResult,
 };
 
 const MAX_DISKS: u32 = 10;
@@ -454,6 +454,8 @@ struct ComparisonView {
     heading: String,
     names: [String; 2],
     renaming: Vec<(Segment, Segment)>,
+    /// The roles I, T and G as variables: each recipe's peg for each role.
+    bindings: Vec<(Segment, Segment)>,
     first: Vec<Vec<Segment>>,
     second: Vec<Vec<Segment>>,
     steps: Vec<Vec<Segment>>,
@@ -480,6 +482,7 @@ fn compare_recipes(
                 heading: comparison_heading(&comparison),
                 names: [a.name.clone(), b.name.clone()],
                 renaming: renaming_rows(&comparison),
+                bindings: binding_rows(&comparison),
                 // The `*` marking a differing step shows on the right only.
                 first: comparison_list_segments(&comparison, false)
                     .into_iter()

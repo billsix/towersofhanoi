@@ -678,7 +678,8 @@ async function moveFromHere(from, to) {
  * two move lists, each step renamed and the summary; or the refusal.
  * @typedef {[string, number]} Segment
  * @typedef {{ heading: string, names: [string, string],
- *   renaming: [Segment, Segment][], first: Segment[][], second: Segment[][],
+ *   renaming: [Segment, Segment][], bindings: [Segment, Segment][],
+ *   first: Segment[][], second: Segment[][],
  *   steps: Segment[][], summary: string, refusal: string | null }} ComparisonView
  */
 
@@ -701,13 +702,17 @@ function appendSegments(parent, segments) {
   }
 }
 
+/** What the role letters I, T and G stand for (the engine's `ROLE_LEGEND`). */
+const ROLE_LEGEND = "I = initial, T = temporary, G = goal";
+
 /**
  * Recipe → Compare recipes: a modal <dialog> with two recipe choosers over the
  * comparison: the renaming as a table, the two recipes' moves as the two
  * columns of one table (so a click selects the step in both and they scroll
- * together), and the selected step renamed. Every peg number is drawn in its
- * label colour, so a peg of the first recipe and its image in the second share
- * a colour.
+ * together), and the selected step renamed; to the right of everything, the
+ * roles I, T and G as variables, each recipe's peg for each. Every peg number
+ * is drawn in its role's colour, so a peg of the first recipe and its image in
+ * the second share a colour.
  * @param {string[]} names the saved recipe names (at least two)
  * @returns {Promise<void>}
  */
@@ -805,7 +810,25 @@ async function showCompareDialog(names) {
     });
     const summary = document.createElement("p");
     summary.textContent = view.summary;
-    body.append(intro, renamingLabel, renaming, scroll, stepLine, summary);
+    const main = document.createElement("div");
+    main.append(intro, renamingLabel, renaming, scroll, stepLine, summary);
+    // The variables, to the right of everything else.
+    const variables = document.createElement("div");
+    const variablesLabel = document.createElement("p");
+    variablesLabel.textContent = "Variables:";
+    const [bindings, bindingsBody] = table(view.names);
+    for (const [left, right] of view.bindings) {
+      const tr = bindingsBody.insertRow();
+      appendSegments(tr.insertCell(), [left]);
+      appendSegments(tr.insertCell(), [right]);
+    }
+    const legend = document.createElement("p");
+    legend.className = "legend";
+    legend.textContent = ROLE_LEGEND.replaceAll(", ", "\n");
+    legend.style.whiteSpace = "pre-line";
+    variables.append(variablesLabel, bindings, legend);
+    body.className = "compare-body";
+    body.append(main, variables);
     select(0);
   }
 

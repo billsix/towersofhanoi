@@ -38,9 +38,9 @@ use hanoigame::engine::{DispatchResult, GameSession};
 use hanoigame::model::HanoiGame;
 use hanoigame::presenter::{self, change_labels_on_pegs, format_move_tally, Labelling};
 use hanoigame::recipe::{
-    compare, comparison_heading, comparison_list_segments, comparison_summary, rebinding,
-    rebound_moves, renamed_step_segments, renaming_rows, replay_default_moves, Comparison, Recipe,
-    RecipeRegistry, Recorder, Segment,
+    binding_rows, compare, comparison_heading, comparison_list_segments, comparison_summary,
+    rebinding, rebound_moves, renamed_step_segments, renaming_rows, replay_default_moves,
+    Comparison, Recipe, RecipeRegistry, Recorder, Segment, ROLE_LEGEND,
 };
 
 /// The shared wx UI definition (repo-root `ui/hanoi.xrc`, reached via the
@@ -1047,9 +1047,10 @@ fn view_recipe(state: &Rc<RefCell<GuiState>>, name: &str) {
 /// the selected step renamed with the summary. The moves are ONE rich text view
 /// with two columns: wxDragon has no list box whose rows can be coloured (no
 /// `HtmlListBox`), and one view keeps the recipes scrolling together. A click
-/// on a row selects that step, which is highlighted. Every peg number is in its
-/// label colour, so a peg of the first recipe and its image in the second share
-/// a colour. Modal, like View.
+/// on a row selects that step, which is highlighted. To the right of everything,
+/// the roles I, T and G as variables, each recipe's peg for each. Every peg
+/// number is in its role's colour, so a peg of the first recipe and its image in
+/// the second share a colour. Modal, like View.
 fn show_compare_dialog(state: &Rc<RefCell<GuiState>>) {
     /// The comparison of the recipes chosen in `first` and `second`, or the
     /// refusal; `None` when a choice is empty.
@@ -1157,14 +1158,15 @@ fn show_compare_dialog(state: &Rc<RefCell<GuiState>>) {
     /// Redraw everything for the recipes chosen in `first` and `second`.
     fn draw(
         state: &Rc<RefCell<GuiState>>,
-        widgets: &(TextCtrl, TextCtrl, TextCtrl),
+        widgets: &(TextCtrl, TextCtrl, TextCtrl, TextCtrl),
         first: &Choice,
         second: &Choice,
     ) {
-        let (top, moves, bottom): &(TextCtrl, TextCtrl, TextCtrl) = widgets;
+        let (top, moves, bottom, variables): &(TextCtrl, TextCtrl, TextCtrl, TextCtrl) = widgets;
         top.clear();
         bottom.clear();
         moves.clear();
+        variables.clear();
         match chosen(state, first, second) {
             None => {}
             Some(Err(refusal)) => append(top, &[(refusal.to_string(), 0)]),
@@ -1194,6 +1196,29 @@ fn show_compare_dialog(state: &Rc<RefCell<GuiState>>) {
                     );
                 }
                 top.set_insertion_point(0);
+                append(
+                    variables,
+                    &[(
+                        format!("Variables:\n  {:<width$}   {}\n", names[0], names[1]),
+                        0,
+                    )],
+                );
+                for (left, right) in binding_rows(&comparison) {
+                    append(
+                        variables,
+                        &[
+                            ("  ".to_string(), 0),
+                            (format!("{:<width$}", left.0), left.1),
+                            ("   ".to_string(), 0),
+                            (format!("{}\n", right.0), right.1),
+                        ],
+                    );
+                }
+                append(
+                    variables,
+                    &[(format!("\n{}", ROLE_LEGEND.replace(", ", "\n")), 0)],
+                );
+                variables.set_insertion_point(0);
                 draw_moves(moves, &comparison, 0);
                 draw_step(bottom, &comparison, 1);
             }
@@ -1227,6 +1252,8 @@ fn show_compare_dialog(state: &Rc<RefCell<GuiState>>) {
     let top: TextCtrl = rich();
     top.set_min_size(Size::new(-1, 130));
     let moves: TextCtrl = rich();
+    let variables: TextCtrl = rich();
+    variables.set_min_size(Size::new(240, -1));
     let bottom: TextCtrl = rich();
     bottom.set_min_size(Size::new(-1, 56));
     let close: Button = Button::builder(&dlg).with_label("Close").build();
@@ -1234,32 +1261,28 @@ fn show_compare_dialog(state: &Rc<RefCell<GuiState>>) {
     choosers.add(&first, 1, SizerFlag::Right, 8);
     choosers.add(&with, 0, SizerFlag::AlignCenterVertical, 0);
     choosers.add(&second, 1, SizerFlag::Left, 8);
+    let main: BoxSizer = BoxSizer::builder(Orientation::Vertical).build();
+    main.add(&top, 0, SizerFlag::Expand, 0);
+    main.add(&moves, 1, SizerFlag::Expand | SizerFlag::Top, 8);
+    main.add(&bottom, 0, SizerFlag::Expand | SizerFlag::Top, 8);
+    // The variables, to the right of everything else.
+    let body: BoxSizer = BoxSizer::builder(Orientation::Horizontal).build();
+    body.add_sizer(&main, 1, SizerFlag::Expand, 0);
+    body.add(&variables, 0, SizerFlag::Expand | SizerFlag::Left, 8);
     let sizer: BoxSizer = BoxSizer::builder(Orientation::Vertical).build();
     sizer.add_sizer(&choosers, 0, SizerFlag::Expand | SizerFlag::All, 8);
-    sizer.add(
-        &top,
-        0,
-        SizerFlag::Expand | SizerFlag::Left | SizerFlag::Right,
-        8,
-    );
-    sizer.add(
-        &moves,
+    sizer.add_sizer(
+        &body,
         1,
-        SizerFlag::Expand | SizerFlag::Left | SizerFlag::Right | SizerFlag::Top,
-        8,
-    );
-    sizer.add(
-        &bottom,
-        0,
-        SizerFlag::Expand | SizerFlag::Left | SizerFlag::Right | SizerFlag::Top,
+        SizerFlag::Expand | SizerFlag::Left | SizerFlag::Right,
         8,
     );
     sizer.add(&close, 0, SizerFlag::All, 8);
     dlg.set_sizer(sizer, true);
-    let widgets: (TextCtrl, TextCtrl, TextCtrl) = (top, moves, bottom);
+    let widgets: (TextCtrl, TextCtrl, TextCtrl, TextCtrl) = (top, moves, bottom, variables);
     for choice in [first, second] {
         let state: Rc<RefCell<GuiState>> = Rc::clone(state);
-        let widgets: (TextCtrl, TextCtrl, TextCtrl) = widgets.clone();
+        let widgets: (TextCtrl, TextCtrl, TextCtrl, TextCtrl) = widgets.clone();
         choice.on_selection_changed(move |_| draw(&state, &widgets, &first, &second));
     }
     {

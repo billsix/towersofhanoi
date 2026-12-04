@@ -27,7 +27,7 @@ use hanoigame::presenter::{
 };
 use hanoigame::recipe::{
     apply, compare, comparison_heading, comparison_list_segments, comparison_summary, format_comparison,
-    format_rebinding_table, rebinding, rebound_moves, renamed_step_segments, renaming_rows,
+    format_rebinding_table, rebinding, rebound_moves, renamed_step_segments, renaming_rows, binding_rows,
     Segment, StepResult,
 };
 use hanoigame::{Command, DispatchResult, GameSession, HanoiGame, RecipeRegistry, Recorder};
@@ -388,8 +388,12 @@ pub enum CompareResult {
         /// The line naming both recipes, their pegs and the disc count.
         heading: String,
         /// The renaming as a table: one row per peg of the first recipe, two
-        /// segments each (`peg p`, and the peg it becomes, in the colour of `p`).
+        /// segments each (`peg p`, and the peg it becomes, in the colour of `p`'s
+        /// role).
         renaming_rows: Vec<Vec<ComparisonSegment>>,
+        /// The roles I, T and G as variables: one row per role, two segments
+        /// each (`I = <peg>` for each recipe, in the role's colour).
+        binding_rows: Vec<Vec<ComparisonSegment>>,
         /// The first recipe's moves, one row per step (`<step>: <from> -> <to>`,
         /// empty past its end), as coloured segments.
         first_moves: Vec<Vec<ComparisonSegment>>,
@@ -944,6 +948,10 @@ impl Engine {
                     .collect(),
                 heading: comparison_heading(&comparison),
                 renaming_rows: renaming_rows(&comparison)
+                    .into_iter()
+                    .map(|(left, right)| vec![ffi_segment(left), ffi_segment(right)])
+                    .collect(),
+                binding_rows: binding_rows(&comparison)
                     .into_iter()
                     .map(|(left, right)| vec![ffi_segment(left), ffi_segment(right)])
                     .collect(),

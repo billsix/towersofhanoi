@@ -21,9 +21,9 @@ use hanoigame::presenter::{
     format_win_celebration, Labelling,
 };
 use hanoigame::recipe::{
-    compare, comparison_heading, comparison_list_segments, comparison_summary, rebinding,
-    rebound_moves, renamed_step_segments, renaming_rows, replay_default_moves, Comparison,
-    RecipeRegistry, Recorder, Segment,
+    binding_rows, compare, comparison_heading, comparison_list_segments, comparison_summary,
+    rebinding, rebound_moves, renamed_step_segments, renaming_rows, replay_default_moves,
+    Comparison, RecipeRegistry, Recorder, Segment, ROLE_LEGEND,
 };
 
 const MAX_DISKS: u32 = 10;
@@ -114,8 +114,35 @@ fn segments_job(ui: &egui::Ui, segments: &[Segment]) -> egui::text::LayoutJob {
 /// The comparison (feature-spec §4.12): the heading, the renaming table, the
 /// two recipes' moves as the two columns of one scrolled grid (so a click
 /// selects the step in both and they scroll together), the selected step
-/// renamed, and the summary. `step` is the selected 0-indexed step.
+/// renamed, and the summary; to the right of everything, the roles I, T and G
+/// as variables, each recipe's peg for each. `step` is the selected 0-indexed
+/// step.
 fn show_comparison(ui: &mut egui::Ui, comparison: &Comparison, step: &mut usize) {
+    ui.horizontal_top(|ui| {
+        ui.vertical(|ui| show_comparison_body(ui, comparison, step));
+        ui.separator();
+        ui.vertical(|ui| {
+            ui.label("Variables:");
+            egui::Grid::new("variables").num_columns(2).show(ui, |ui| {
+                ui.label(egui::RichText::new(comparison.first.name.as_str()).strong());
+                ui.label(egui::RichText::new(comparison.second.name.as_str()).strong());
+                ui.end_row();
+                for (left, right) in binding_rows(comparison) {
+                    coloured_line(ui, &[left]);
+                    coloured_line(ui, &[right]);
+                    ui.end_row();
+                }
+            });
+            for legend_line in ROLE_LEGEND.split(", ") {
+                ui.weak(legend_line);
+            }
+        });
+    });
+}
+
+/// The comparison without the variables: the heading, the renaming table, the
+/// two move lists, the selected step renamed, and the summary.
+fn show_comparison_body(ui: &mut egui::Ui, comparison: &Comparison, step: &mut usize) {
     ui.label(comparison_heading(comparison));
     ui.label("Renaming:");
     egui::Grid::new("renaming").num_columns(2).show(ui, |ui| {
