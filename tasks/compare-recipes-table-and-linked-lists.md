@@ -94,5 +94,12 @@ that select and scroll together, the same widgets and behaviour as the rebinding
   with the rebinding view. Gates (`cpp-gates.sh` in the same folder, in the full
   image): format, a fresh build of every target including `hanoi-wx`, ctest: exit 0.
   Not run on a display.
+- [x] Re-verification (2026-12-04): the first Python smoke, GL smoke and C++ gate runs
+  passed `CONTAINER_NAME=<image id>`, which also moves `REPO_MOUNT` to `/<id>`, so the
+  scripts' `cd /hanoi-python` / `cd /hanoi-cpp` ran the copy baked into the image, not
+  the checkout. Re-run with `REPO_MOUNT` set, each script proving it saw the edit: the
+  Python gates (159 passed, gui_smoke OK), GL SMOKE OK, the C++ gates and a build of
+  every target including `hanoi-wx` (no errors or warnings), all on the real code. The
+  Rust gates used the default image name and were never affected.
 - [ ] Android: `engine-kotlin` `Compare.kt`, the testkit contract and its golden
   `compare-recipes.transcript`, the app's compare dialog.
