@@ -1,3 +1,4 @@
+;; -*- lexical-binding: t; -*-
 ;; Emacs config for the hanoi C++ subproject: helm, C/C++ editing with lsp-mode + clangd.
 ;; clangd reads compile_commands.json from the cmake build dir (generated with
 ;; CMAKE_EXPORT_COMPILE_COMMANDS=ON).
