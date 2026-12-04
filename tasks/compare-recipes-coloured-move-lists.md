@@ -79,3 +79,24 @@ renaming table and the selected-step line as they are now.
    and the Android API; spec §4.12 updated.
 2. wxPython first; the maintainer checks it on a display.
 3. The other front-ends, each with its gates.
+
+## Progress
+
+- [x] Python: `comparison_list_segments` (doctest); wxPython lists are
+  `wx.html.SimpleHtmlListBox` (`segments_html`, `_link_lists` takes either list
+  kind); `gui_smoke.py` checks the HTML rows. Python GL colours the table cells over
+  an empty full-row selectable. Gates: 159 passed, both smokes OK.
+- [x] Rust: engine function with doctest. **wxDragon 0.9.23 has no `HtmlListBox` or
+  `VListBox`** (its `widgets/` list, checked 2026-12-04), so per decision 2 the move
+  columns are one rich `TextCtrl`: a click on a line selects that step, which is
+  drawn on the highlight colour. egui: a coloured `LayoutJob` per selectable cell.
+  Tauri: cells arrive as segments. uniffi: `first_moves`/`second_moves` are segment
+  rows. `rust-gates.sh` exit 0.
+- [x] C++: engine function plus doctest; ImGui cells drawn over an empty selectable;
+  wx lists are `wxSimpleHtmlListBox`, `link_lists` a template over both list kinds.
+  `cpp-gates.sh` exit 0.
+- [ ] Android: Kotlin `comparisonListSegments`, the API field types, the Rust mapping,
+  the contract test, and coloured table cells (edits made; image build and
+  `make test`/`lint` pending).
+- [x] Spec §4.12 and checklist row 23 updated.
+- [ ] On-display checks (maintainer): every wx dialog, egui, Tauri, ImGui, Android.

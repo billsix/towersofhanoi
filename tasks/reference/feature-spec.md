@@ -335,12 +335,14 @@ Each feature lists *what it does*, what the UI must let the user **see**/**do**,
   (`Step 3: 'a' 2 -> 3, renamed 3 -> 1; 'b' 3 -> 2 (differs).`); and a summary
   (`Every move matches under the renaming.` or `1 of 7 steps differs (marked *).`).
   There is no column of renamed moves: the table and the selected step carry the
-  renaming. **Colour:** each peg number in the table and in the selected-step line is
-  drawn in the colour of its label palette (§3, "Colour follows the label": labels 1, 2,
-  3 are blue, yellow, red): a first-recipe peg by its own number, a second-recipe peg by
-  the first-recipe peg that renames to it, so a peg and its image share a colour. The
-  move lists are plain text, as the rebinding lists are. The pieces come from
-  `recipe.renaming_rows`, `recipe.comparison_list`, `recipe.renamed_step_segments`,
+  renaming. **Colour:** each peg number in the table, in the two move lists and in the
+  selected-step line is drawn in the colour of its label palette (§3, "Colour follows
+  the label": labels 1, 2, 3 are blue, yellow, red): a first-recipe peg by its own
+  number, a second-recipe peg by the first-recipe peg that renames to it, so a peg and
+  its image share a colour. A wx UI draws the move lists as HTML list boxes, or as one
+  rich text view where the binding has none (wxDragon). The pieces come from
+  `recipe.renaming_rows`, `recipe.comparison_list_segments`,
+  `recipe.renamed_step_segments`,
   `recipe.comparison_heading` and `recipe.comparison_summary`, so every UI shows the
   same text and colours the same pieces. A text UI prints `recipe.format_comparison`:
   the heading, the renaming table, the two move columns and the summary (William
@@ -484,8 +486,9 @@ script).
 22. **Fixed-width text views** (§6.2, GUIs): the text board, move history, recipe view,
     rebinding view and comparison use a monospace font.
 23. **Compare two recipes** (§4.12): the renaming from the start and goal pegs, the
-    three columns with differing steps marked, the summary, pegs coloured by the
-    first-recipe peg they come from (where the UI has colour); same disc count only.
+    renaming table, the two move lists with differing steps marked, the selected step
+    renamed, the summary, pegs coloured by the first-recipe peg they come from (where
+    the UI has colour); same disc count only.
 
 ## Python conformance (the authority) — reconciled 2026-10-25
 
