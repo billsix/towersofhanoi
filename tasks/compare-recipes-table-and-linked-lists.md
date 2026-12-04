@@ -1,6 +1,6 @@
 # Compare recipes: drop the middle column, show the renaming as a table, linked lists in every GUI
 
-**Status:** proposed — needs go-ahead (open questions)
+**Status:** ready
 
 **Priority:** 3
 
@@ -44,15 +44,12 @@ that select and scroll together, the same widgets and behaviour as the rebinding
 - Update §4.12 of the feature spec with the new layout before the front-ends, since it
   is the contract the parity checks use.
 
-## Open questions
+## Decisions
 
-1. With the middle column gone, a row compares the second recipe's move with the first
-   recipe's move under the renaming, but shows the first recipe's move unrenamed. Should
-   the `*` stay (marking rows that differ under the renaming), and should the selected
-   row show its renamed form somewhere (a tooltip, or a line under the lists)?
-   Recommendation: keep the `*`, and show the selected row's renamed move under the
-   lists.
-2. Text front-ends: drop the middle column there too, keeping one shared
-   `format_comparison`? Recommendation: yes.
-3. "All GUIs" includes the Python GL front-end and Android? Recommendation: yes, both
-   carry a compare view today.
+1. A row whose moves differ under the renaming keeps its `*`, and the selected row's
+   renamed move is shown under the two lists (William Emerison Six <billsix@gmail.com>,
+   2026-12-04).
+2. The text front-ends drop the middle column too, so every front-end keeps sharing one
+   `format_comparison` (William Emerison Six <billsix@gmail.com>, 2026-12-04).
+3. "All GUIs" includes the Python GL front-end and Android (William Emerison Six
+   <billsix@gmail.com>, 2026-12-04).
