@@ -659,10 +659,55 @@ pub fn renaming_rows(comparison: &Comparison) -> Vec<(Segment, Segment)> {
         .collect()
 }
 
-/// One recipe's moves as list rows, one per step of the comparison:
-/// `<step>: <from> -> <to>`, ending in `  *` when the step's moves differ under
-/// the renaming, and empty past the end of a shorter recipe, so the two lists
-/// always line up step for step. `second` picks the second recipe's moves.
+/// One recipe's moves as coloured list rows, one per step of the comparison:
+/// `<step>: <from> -> <to>` with each peg number its own segment, coloured by
+/// [`Comparison::colour_of`] (the second recipe's pegs in the colour of the
+/// first-recipe peg that renames to them), ending in a plain `  *` when the
+/// step's moves differ under the renaming, and empty past the end of a shorter
+/// recipe, so the two lists line up step for step. `second` picks the second
+/// recipe's moves.
+///
+/// # Examples
+/// ```
+/// use hanoigame::recipe::{compare, comparison_list_segments, Segment};
+/// use hanoigame::Recipe;
+/// let a: Recipe = Recipe::new("a", 2, vec![(1, 2), (1, 3), (2, 3)]);
+/// let b: Recipe = Recipe::new("b", 2, vec![(2, 3), (2, 1), (3, 2)]).with_pegs(2, 1);
+/// let rows: Vec<Vec<Segment>> = comparison_list_segments(&compare(&a, &b).unwrap(), true);
+/// let expected: Vec<Segment> = vec![
+///     ("3: ".to_string(), 0),
+///     ("3".to_string(), 2),
+///     (" -> ".to_string(), 0),
+///     ("2".to_string(), 1),
+///     ("  *".to_string(), 0),
+/// ];
+/// assert_eq!(rows[2], expected);
+/// ```
+pub fn comparison_list_segments(comparison: &Comparison, second: bool) -> Vec<Vec<Segment>> {
+    comparison
+        .rows
+        .iter()
+        .map(|row| {
+            let mv: Option<(u32, u32)> = if second { row.second } else { row.first };
+            let mut cell: Vec<Segment> = match mv {
+                None => Vec::new(),
+                Some((from, to)) => vec![
+                    (format!("{}: ", row.step), 0),
+                    (from.to_string(), comparison.colour_of(from, second)),
+                    (" -> ".to_string(), 0),
+                    (to.to_string(), comparison.colour_of(to, second)),
+                ],
+            };
+            if !row.matches {
+                cell.push(("  *".to_string(), 0));
+            }
+            cell
+        })
+        .collect()
+}
+
+/// One recipe's moves as plain list rows: [`comparison_list_segments`], each
+/// row's texts joined.
 ///
 /// # Examples
 /// ```
@@ -674,21 +719,9 @@ pub fn renaming_rows(comparison: &Comparison) -> Vec<(Segment, Segment)> {
 /// assert_eq!(rows, ["1: 2 -> 3", "2: 2 -> 1", "3: 3 -> 2  *"]);
 /// ```
 pub fn comparison_list(comparison: &Comparison, second: bool) -> Vec<String> {
-    comparison
-        .rows
+    comparison_list_segments(comparison, second)
         .iter()
-        .map(|row| {
-            let mv: Option<(u32, u32)> = if second { row.second } else { row.first };
-            let cell: String = match mv {
-                None => String::new(),
-                Some((from, to)) => format!("{}: {from} -> {to}", row.step),
-            };
-            if row.matches {
-                cell
-            } else {
-                format!("{cell}  *")
-            }
-        })
+        .map(|row| row.iter().map(|(text, _)| text.as_str()).collect())
         .collect()
 }
 

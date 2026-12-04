@@ -8,7 +8,6 @@ status=0
 cd /hanoi-rust || exit 1
 export CARGO_HOME=/hanoi-rust/.container-cargo
 bash /format.sh || status=1
-git -C /hanoi-rust diff --quiet -- . || echo "format rewrote files"
 CARGO_TARGET_DIR=/hanoi-rust/.container-target cargo check --workspace --all-targets -q || status=1
 CARGO_TARGET_DIR=/hanoi-rust/.container-target cargo test --workspace -q 2>&1 | grep -E "test result|FAILED|panicked" || true
 CARGO_TARGET_DIR=/hanoi-rust/.container-target cargo test --workspace -q >/dev/null 2>&1 || status=1

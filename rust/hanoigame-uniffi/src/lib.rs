@@ -26,7 +26,7 @@ use hanoigame::presenter::{
     format_win_celebration, labels_to_towers, render, start_goal_error,
 };
 use hanoigame::recipe::{
-    apply, compare, comparison_heading, comparison_list, comparison_summary, format_comparison,
+    apply, compare, comparison_heading, comparison_list_segments, comparison_summary, format_comparison,
     format_rebinding_table, rebinding, rebound_moves, renamed_step_segments, renaming_rows,
     Segment, StepResult,
 };
@@ -391,11 +391,11 @@ pub enum CompareResult {
         /// segments each (`peg p`, and the peg it becomes, in the colour of `p`).
         renaming_rows: Vec<Vec<ComparisonSegment>>,
         /// The first recipe's moves, one row per step (`<step>: <from> -> <to>`,
-        /// empty past its end).
-        first_moves: Vec<String>,
-        /// The second recipe's moves, one row per step; a step whose moves
-        /// differ under the renaming ends in `  *`.
-        second_moves: Vec<String>,
+        /// empty past its end), as coloured segments.
+        first_moves: Vec<Vec<ComparisonSegment>>,
+        /// The second recipe's moves, one row per step, as coloured segments; a
+        /// step whose moves differ under the renaming ends in `  *`.
+        second_moves: Vec<Vec<ComparisonSegment>>,
         /// Each step renamed beside the second recipe's move, as coloured
         /// segments: the line shown under the lists for the selected step.
         steps: Vec<Vec<ComparisonSegment>>,
@@ -947,11 +947,19 @@ impl Engine {
                     .into_iter()
                     .map(|(left, right)| vec![ffi_segment(left), ffi_segment(right)])
                     .collect(),
-                first_moves: comparison_list(&comparison, false)
+                first_moves: comparison_list_segments(&comparison, false)
                     .into_iter()
-                    .map(|cell| cell.trim_end_matches("  *").to_string())
+                    .map(|cell| {
+                        cell.into_iter()
+                            .filter(|(text, _)| text != "  *")
+                            .map(ffi_segment)
+                            .collect()
+                    })
                     .collect(),
-                second_moves: comparison_list(&comparison, true),
+                second_moves: comparison_list_segments(&comparison, true)
+                    .into_iter()
+                    .map(|cell| cell.into_iter().map(ffi_segment).collect())
+                    .collect(),
                 steps: (1..=comparison.rows.len())
                     .map(|step| {
                         renamed_step_segments(&comparison, step)

@@ -28,7 +28,7 @@ use hanoigame::engine::{DispatchResult, GameSession};
 use hanoigame::model::HanoiGame;
 use hanoigame::presenter::{self, change_labels_on_pegs, Labelling};
 use hanoigame::recipe::{
-    apply, compare, comparison_heading, comparison_list, comparison_summary, rebinding,
+    apply, compare, comparison_heading, comparison_list_segments, comparison_summary, rebinding,
     rebound_moves, renamed_step_segments, renaming_rows, replay_default_moves, RecipeRegistry,
     Recorder, Segment, StepResult,
 };
@@ -447,15 +447,15 @@ fn apply_recipe(state: State<'_, Mutex<AppState>>, name: String) -> Snapshot {
 /// Two recipes side by side (feature-spec §4.12), returned by
 /// `compare_recipes`: the heading, the two recipe names, the renaming table
 /// (rows of `(text, colour label)` segments), the two move lists (one row per
-/// step), each step renamed (segments, one line per step), and the summary; or
+/// step, as coloured segments), each step renamed (segments, one line per step), and the summary; or
 /// the refusal, with everything else empty.
 #[derive(Serialize, Default)]
 struct ComparisonView {
     heading: String,
     names: [String; 2],
     renaming: Vec<(Segment, Segment)>,
-    first: Vec<String>,
-    second: Vec<String>,
+    first: Vec<Vec<Segment>>,
+    second: Vec<Vec<Segment>>,
     steps: Vec<Vec<Segment>>,
     summary: String,
     refusal: Option<String>,
@@ -480,8 +480,12 @@ fn compare_recipes(
                 heading: comparison_heading(&comparison),
                 names: [a.name.clone(), b.name.clone()],
                 renaming: renaming_rows(&comparison),
-                first: comparison_list(&comparison, false),
-                second: comparison_list(&comparison, true),
+                // The `*` marking a differing step shows on the right only.
+                first: comparison_list_segments(&comparison, false)
+                    .into_iter()
+                    .map(|cell| cell.into_iter().filter(|(text, _)| text != "  *").collect())
+                    .collect(),
+                second: comparison_list_segments(&comparison, true),
                 steps: (1..=comparison.rows.len())
                     .map(|step| renamed_step_segments(&comparison, step))
                     .collect(),

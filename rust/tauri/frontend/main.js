@@ -678,7 +678,7 @@ async function moveFromHere(from, to) {
  * two move lists, each step renamed and the summary; or the refusal.
  * @typedef {[string, number]} Segment
  * @typedef {{ heading: string, names: [string, string],
- *   renaming: [Segment, Segment][], first: string[], second: string[],
+ *   renaming: [Segment, Segment][], first: Segment[][], second: Segment[][],
  *   steps: Segment[][], summary: string, refusal: string | null }} ComparisonView
  */
 
@@ -705,9 +705,9 @@ function appendSegments(parent, segments) {
  * Recipe → Compare recipes: a modal <dialog> with two recipe choosers over the
  * comparison: the renaming as a table, the two recipes' moves as the two
  * columns of one table (so a click selects the step in both and they scroll
- * together), and the selected step renamed. Peg numbers in the renaming and
- * the step line are drawn in their label colour, so a peg of the first recipe
- * and its image in the second share a colour.
+ * together), and the selected step renamed. Every peg number is drawn in its
+ * label colour, so a peg of the first recipe and its image in the second share
+ * a colour.
  * @param {string[]} names the saved recipe names (at least two)
  * @returns {Promise<void>}
  */
@@ -799,8 +799,8 @@ async function showCompareDialog(names) {
     view.first.forEach((left, i) => {
       const tr = movesBody.insertRow();
       tr.className = "move-row";
-      tr.insertCell().textContent = left;
-      tr.insertCell().textContent = view.second[i];
+      appendSegments(tr.insertCell(), left);
+      appendSegments(tr.insertCell(), view.second[i]);
       tr.addEventListener("click", () => select(i));
     });
     const summary = document.createElement("p");

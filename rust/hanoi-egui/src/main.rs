@@ -21,9 +21,9 @@ use hanoigame::presenter::{
     format_win_celebration, Labelling,
 };
 use hanoigame::recipe::{
-    compare, comparison_heading, comparison_list, comparison_summary, rebinding, rebound_moves,
-    renamed_step_segments, renaming_rows, replay_default_moves, Comparison, RecipeRegistry,
-    Recorder, Segment,
+    compare, comparison_heading, comparison_list_segments, comparison_summary, rebinding,
+    rebound_moves, renamed_step_segments, renaming_rows, replay_default_moves, Comparison,
+    RecipeRegistry, Recorder, Segment,
 };
 
 const MAX_DISKS: u32 = 10;
@@ -90,6 +90,27 @@ fn coloured_line(ui: &mut egui::Ui, segments: &[Segment]) {
     });
 }
 
+/// Coloured segments as one monospace text layout, each peg number bold-ish
+/// (strong colour) in the colour of its colour label: the text of a selectable
+/// list cell.
+fn segments_job(ui: &egui::Ui, segments: &[Segment]) -> egui::text::LayoutJob {
+    let font: egui::FontId = egui::TextStyle::Monospace.resolve(ui.style());
+    let plain: egui::Color32 = ui.visuals().text_color();
+    let mut job: egui::text::LayoutJob = egui::text::LayoutJob::default();
+    for (text, colour_label) in segments {
+        let colour_of: egui::Color32 = match *colour_label {
+            0 => plain,
+            label => colour(label_rgb(label as usize - 1)),
+        };
+        job.append(
+            text,
+            0.0,
+            egui::text::TextFormat::simple(font.clone(), colour_of),
+        );
+    }
+    job
+}
+
 /// The comparison (feature-spec §4.12): the heading, the renaming table, the
 /// two recipes' moves as the two columns of one scrolled grid (so a click
 /// selects the step in both and they scroll together), the selected step
@@ -108,8 +129,11 @@ fn show_comparison(ui: &mut egui::Ui, comparison: &Comparison, step: &mut usize)
         }
     });
     ui.separator();
-    let lefts: Vec<String> = comparison_list(comparison, false);
-    let rights: Vec<String> = comparison_list(comparison, true);
+    let lefts: Vec<Vec<Segment>> = comparison_list_segments(comparison, false)
+        .into_iter()
+        .map(|cell| cell.into_iter().filter(|(text, _)| text != "  *").collect())
+        .collect();
+    let rights: Vec<Vec<Segment>> = comparison_list_segments(comparison, true);
     egui::ScrollArea::vertical()
         .max_height(240.0)
         .show(ui, |ui| {
@@ -121,18 +145,11 @@ fn show_comparison(ui: &mut egui::Ui, comparison: &Comparison, step: &mut usize)
                     ui.label(egui::RichText::new(comparison.second.name.as_str()).strong());
                     ui.end_row();
                     for (row, (left, right)) in lefts.iter().zip(&rights).enumerate() {
-                        let text: egui::RichText = egui::RichText::new(left.as_str()).monospace();
-                        if ui.selectable_label(*step == row, text).clicked() {
-                            *step = row;
-                        }
-                        if ui
-                            .selectable_label(
-                                *step == row,
-                                egui::RichText::new(right.as_str()).monospace(),
-                            )
-                            .clicked()
-                        {
-                            *step = row;
+                        for cell in [left, right] {
+                            let job: egui::text::LayoutJob = segments_job(ui, cell);
+                            if ui.selectable_label(*step == row, job).clicked() {
+                                *step = row;
+                            }
                         }
                         ui.end_row();
                     }
