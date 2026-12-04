@@ -177,7 +177,7 @@ class _LegalMoveDiagram(wx.Panel):
         self._draw_example(gc, half, half, legal=False)
 
     def _draw_example(
-        self, gc: wx.GraphicsContext, x0: float, width: float, *, legal: bool
+        self, gc: wx.GraphicsContext, x0: float, width: float, *, legal: bool,
     ) -> None:
         """Draw one two-disc stack centred in [x0, x0+width]: wide-under-narrow
         when `legal`, else narrow-under-wide struck through, with a caption."""
@@ -322,7 +322,7 @@ class HanoiFrame(wx.Frame):
         xrcid: Callable[..., int] = wx.xrc.XRCID
         self.Bind(wx.EVT_MENU, self._on_new_game_prompt, id=xrcid("wxID_NEW"))
         self.Bind(
-            wx.EVT_MENU, self._on_new_game_same, id=xrcid("game_new_same")
+            wx.EVT_MENU, self._on_new_game_same, id=xrcid("game_new_same"),
         )
         self.Bind(wx.EVT_MENU, lambda _e: self.Close(), id=xrcid("wxID_EXIT"))
         self.Bind(wx.EVT_MENU, self._on_about, id=xrcid("wxID_ABOUT"))
@@ -454,7 +454,7 @@ class HanoiFrame(wx.Frame):
             self.board_slot
         )
         self.board_slot.GetSizer().Add(
-            self.board_renderer.widget(), proportion=1, flag=wx.EXPAND
+            self.board_renderer.widget(), proportion=1, flag=wx.EXPAND,
         )
         self.style_graphics_item.Check(True)
         self._wire_board_interaction()
@@ -509,7 +509,7 @@ class HanoiFrame(wx.Frame):
         status bar (feature-spec §3.5 onboarding; ui-design-principles ruling 4
         — a centered dialog, not an inline panel)."""
         dlg: wx.Dialog = wx.Dialog(
-            self, title="How to Play", style=wx.DEFAULT_DIALOG_STYLE
+            self, title="How to Play", style=wx.DEFAULT_DIALOG_STYLE,
         )
         heading: wx.StaticText = wx.StaticText(dlg, label="How to Play")
         heading_font: wx.Font = heading.GetFont()
@@ -530,7 +530,7 @@ class HanoiFrame(wx.Frame):
         text_col.Add(body, proportion=0)
         top_row: wx.BoxSizer = wx.BoxSizer(wx.HORIZONTAL)
         top_row.Add(
-            text_col, proportion=1, flag=wx.EXPAND | wx.RIGHT, border=12
+            text_col, proportion=1, flag=wx.EXPAND | wx.RIGHT, border=12,
         )
         top_row.Add(diagram, proportion=0, flag=wx.ALIGN_CENTER_VERTICAL)
 
@@ -575,7 +575,7 @@ class HanoiFrame(wx.Frame):
         # the panel, and the board beside it, keep their size while the count
         # changes ("1 move" is narrower than "0 moves").
         self._history_header = wx.StaticText(
-            panel, label="", style=wx.ST_NO_AUTORESIZE | wx.ST_ELLIPSIZE_END
+            panel, label="", style=wx.ST_NO_AUTORESIZE | wx.ST_ELLIPSIZE_END,
         )
         self._history_header.SetMinSize(
             wx.Size(
@@ -691,7 +691,7 @@ class HanoiFrame(wx.Frame):
         """
         dlg: wx.Dialog = wx.Dialog(self, title="New Game")
         discs: wx.SpinCtrl = wx.SpinCtrl(
-            dlg, min=1, max=MAX_DISKS, initial=self.disc_count_value
+            dlg, min=1, max=MAX_DISKS, initial=self.disc_count_value,
         )
         peg_names: list[str] = ["Peg 1", "Peg 2", "Peg 3"]
         start: wx.Choice = wx.Choice(dlg, choices=peg_names)
@@ -719,7 +719,7 @@ class HanoiFrame(wx.Frame):
         def on_ok(event: wx.CommandEvent) -> None:
             """Close on a valid choice; show why otherwise."""
             why: str | None = start_goal_error(
-                start.GetSelection() + 1, goal.GetSelection() + 1
+                start.GetSelection() + 1, goal.GetSelection() + 1,
             )
             if why is None:
                 event.Skip()
@@ -773,7 +773,7 @@ class HanoiFrame(wx.Frame):
         callback at `_on_board_drop` (the keyboard move, `_on_key`, is the
         mouse-free path)."""
         set_cb: Callable[[Callable[[int, int], None]], None] | None = getattr(
-            self.board_renderer, "set_move_callback", None
+            self.board_renderer, "set_move_callback", None,
         )
         if set_cb is not None:
             set_cb(self._on_board_drop)
@@ -973,7 +973,7 @@ class HanoiFrame(wx.Frame):
         # title, intro, the left header text, the key, the two lists, fonts,
         # the scroll-sync, and Close.
         dlg: wx.Dialog = self._load_hanoi_xrc().LoadDialog(
-            self, "RebindingDialog"
+            self, "RebindingDialog",
         )
         dlg.SetTitle(title)
         mono: wx.Font = wx.Font(
@@ -1063,7 +1063,7 @@ class HanoiFrame(wx.Frame):
         self._recipe_compare_item.Enable(len(names) >= 2)
         if not names:
             empty: wx.MenuItem = self._recipe_menu.Append(
-                wx.ID_ANY, "(no saved recipes yet)"
+                wx.ID_ANY, "(no saved recipes yet)",
             )
             empty.Enable(False)
             self._recipe_menu_names = []
@@ -1074,10 +1074,10 @@ class HanoiFrame(wx.Frame):
             assert recipe is not None  # name came from registry.names()
             submenu: wx.Menu = wx.Menu()
             view_item: wx.MenuItem = submenu.Append(
-                wx.ID_ANY, "&View", "Show this recipe's steps"
+                wx.ID_ANY, "&View", "Show this recipe's steps",
             )
             apply_item: wx.MenuItem = submenu.Append(
-                wx.ID_ANY, "&Apply", "Replay under the current labelling"
+                wx.ID_ANY, "&Apply", "Replay under the current labelling",
             )
             self._recipe_menu.AppendSubMenu(
                 submenu,
@@ -1154,7 +1154,7 @@ class HanoiFrame(wx.Frame):
             return listbox.GetTopItem()
 
         def set_top(
-            listbox: wx.ListBox | wx.html.SimpleHtmlListBox, row: int
+            listbox: wx.ListBox | wx.html.SimpleHtmlListBox, row: int,
         ) -> None:
             """Scroll `listbox` so `row` is its first visible row."""
             if isinstance(listbox, wx.html.SimpleHtmlListBox):
@@ -1211,7 +1211,7 @@ class HanoiFrame(wx.Frame):
         dlg.Bind(wx.EVT_WINDOW_DESTROY, stop_timer)
 
     def _show_compare_dialog(
-        self, first_name: str | None = None, second_name: str | None = None
+        self, first_name: str | None = None, second_name: str | None = None,
     ) -> None:
         """Recipe → Compare Recipes: two recipe choosers over the comparison
         (feature-spec §4.12). The renaming is a small table; the two recipes'
@@ -1278,7 +1278,7 @@ class HanoiFrame(wx.Frame):
             colour.GetAsString(wx.C2S_HTML_SYNTAX) for colour in LABEL_COLOURS
         ]
         step_line: wx.TextCtrl = wx.TextCtrl(
-            dlg, style=wx.TE_READONLY | wx.TE_RICH2 | wx.BORDER_NONE
+            dlg, style=wx.TE_READONLY | wx.TE_RICH2 | wx.BORDER_NONE,
         )
         step_line.SetFont(mono)
         step_line.SetBackgroundColour(dlg.GetBackgroundColour())
@@ -1359,7 +1359,7 @@ class HanoiFrame(wx.Frame):
             side: int
             for side in range(2):
                 rows: list[list[Segment]] = comparison_list_segments(
-                    comparison, side == 1
+                    comparison, side == 1,
                 )
                 if side == 0:
                     # The `*` marking a differing step shows on the right only.
@@ -1382,7 +1382,7 @@ class HanoiFrame(wx.Frame):
         choosers: wx.BoxSizer = wx.BoxSizer(wx.HORIZONTAL)
         choosers.Add(first, 1, wx.RIGHT, 8)
         choosers.Add(
-            wx.StaticText(dlg, label="with"), 0, wx.ALIGN_CENTER_VERTICAL
+            wx.StaticText(dlg, label="with"), 0, wx.ALIGN_CENTER_VERTICAL,
         )
         choosers.Add(second, 1, wx.LEFT, 8)
         columns: wx.BoxSizer = wx.BoxSizer(wx.HORIZONTAL)
@@ -1396,7 +1396,7 @@ class HanoiFrame(wx.Frame):
         main.Add(choosers, 0, wx.EXPAND | wx.ALL, 8)
         main.Add(heading, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
         main.Add(
-            wx.StaticText(dlg, label="Renaming:"), 0, wx.LEFT | wx.RIGHT, 8
+            wx.StaticText(dlg, label="Renaming:"), 0, wx.LEFT | wx.RIGHT, 8,
         )
         main.Add(table, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 16)
         main.Add(columns, 1, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
@@ -1407,7 +1407,7 @@ class HanoiFrame(wx.Frame):
         variables.Add(wx.StaticText(dlg, label="Variables:"), 0, wx.BOTTOM, 4)
         variables.Add(bindings, 0, wx.LEFT | wx.BOTTOM, 8)
         legend: wx.StaticText = wx.StaticText(
-            dlg, label=ROLE_LEGEND.replace(", ", "\n")
+            dlg, label=ROLE_LEGEND.replace(", ", "\n"),
         )
         variables.Add(legend, 0, wx.LEFT, 8)
         body: wx.BoxSizer = wx.BoxSizer(wx.HORIZONTAL)
@@ -1525,7 +1525,7 @@ class HanoiFrame(wx.Frame):
         win) as body, and a single 'Got it' button. No Save here — the save is
         offered at the new-game boundary."""
         dlg: wx.Dialog = wx.Dialog(
-            self, title="You solved it!", style=wx.DEFAULT_DIALOG_STYLE
+            self, title="You solved it!", style=wx.DEFAULT_DIALOG_STYLE,
         )
         heading: wx.StaticText = wx.StaticText(dlg, label=lines[0])
         heading_font: wx.Font = heading.GetFont()
@@ -1543,7 +1543,7 @@ class HanoiFrame(wx.Frame):
         dlg_sizer: wx.BoxSizer = wx.BoxSizer(wx.VERTICAL)
         dlg_sizer.Add(heading, proportion=0, flag=wx.ALL, border=12)
         dlg_sizer.Add(
-            body, proportion=0, flag=wx.LEFT | wx.RIGHT | wx.BOTTOM, border=12
+            body, proportion=0, flag=wx.LEFT | wx.RIGHT | wx.BOTTOM, border=12,
         )
         dlg_sizer.Add(
             foot_row,
@@ -1628,7 +1628,7 @@ class HanoiFrame(wx.Frame):
 
         # Disc dragging is off once the board shown is solved.
         set_inter: Callable[[bool], None] | None = getattr(
-            self.board_renderer, "set_interactive", None
+            self.board_renderer, "set_interactive", None,
         )
         if set_inter is not None:
             set_inter(not won)

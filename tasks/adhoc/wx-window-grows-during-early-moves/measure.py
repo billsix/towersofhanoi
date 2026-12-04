@@ -62,7 +62,7 @@ report("start")
 index: int
 move: tuple[int, int]
 for index, move in enumerate(
-    [(0, 2), (0, 1), (2, 1), (0, 2), (1, 0), (1, 2), (0, 2)], start=1
+    [(0, 2), (0, 1), (2, 1), (0, 2), (1, 0), (1, 2), (0, 2)], start=1,
 ):
     frame._on_board_drop(*move)
     report(f"move {index}")
