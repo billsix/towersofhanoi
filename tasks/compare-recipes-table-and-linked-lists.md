@@ -69,9 +69,12 @@ that select and scroll together, the same widgets and behaviour as the rebinding
   the table, the lists, the step line and the summary: SMOKE OK.
 - [x] Python GL (`hanoigl.py`): a renaming table and one two-column table whose rows
   select across both columns (so they scroll together), as its rebinding view does.
-  `tools/gl_smoke.py` not run yet: the lean `hanoi-python` image `make ci-local` built
-  cannot import `imgui_bundle`; run it in the full image
-  (`tasks/adhoc/compare-recipes-table-and-linked-lists/smoke.sh` runs both smokes).
+  `tools/gl_smoke.py` could not run in either `hanoi-python` image (lean or full,
+  2026-12-04): `imgui_bundle` 1.93.0 loads its own bundled `libglfw.so.3`, which lacks
+  `glfwGetX11Window`, so the import fails before any hanoi code runs. Fedora's
+  `/usr/lib64/libglfw.so.3` has the symbol; with it preloaded the import works, but
+  under Xvfb glfw then reports `Invalid context creation API` and opens no 3.3 core
+  window. Not pursued here; the GL compare view is unverified.
 - [x] Python text (CLI, TUI): through `format_comparison`; `tests/test_hanoicli.py`
   updated. Gates: `format.sh`, `type-check.sh` clean; pytest 157 passed.
 - [x] Rust: `rust/hanoigame/src/recipe.rs` has the same five functions and the same
