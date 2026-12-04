@@ -427,8 +427,10 @@ mod tests {
         assert!(out.contains(
             "Comparing 'solve-2-1to3' (peg 1 to peg 3) with 'solve-2-2to1' (peg 2 to peg 1), 2 discs:"
         ));
-        assert!(out.contains("  Renaming: peg 1 -> peg 2, peg 2 -> peg 3, peg 3 -> peg 1"));
-        assert!(out.contains("  1: 1 -> 2      1: 2 -> 3   1: 2 -> 3"));
+        assert!(out.contains("  Renaming:\n    solve-2-1to3   solve-2-2to1\n"));
+        assert!(out.contains("    peg 1          peg 2\n"));
+        assert!(out.contains("    peg 3          peg 1\n"));
+        assert!(out.contains("  1: 1 -> 2      1: 2 -> 3\n"));
         assert!(out.contains("  Every move matches under the renaming."));
         assert!(out.contains("compare needs two recipe names"));
         assert!(out.contains("No two saved recipes are named in 'solve-2-1to3 ghost'."));

@@ -38,8 +38,9 @@ use hanoigame::engine::{DispatchResult, GameSession};
 use hanoigame::model::HanoiGame;
 use hanoigame::presenter::{self, change_labels_on_pegs, format_move_tally, Labelling};
 use hanoigame::recipe::{
-    compare, comparison_segments, rebinding, rebound_moves, replay_default_moves, RecipeRegistry,
-    Recorder,
+    compare, comparison_heading, comparison_list, comparison_summary, rebinding, rebound_moves,
+    renamed_step_segments, renaming_rows, replay_default_moves, Comparison, Recipe, RecipeRegistry,
+    Recorder, Segment,
 };
 
 /// The shared wx UI definition (repo-root `ui/hanoi.xrc`, reached via the
@@ -1042,60 +1043,139 @@ fn view_recipe(state: &Rc<RefCell<GuiState>>, name: &str) {
 }
 
 /// Recipe → Compare Recipes (feature-spec §4.12): two recipe choosers over the
-/// comparison, each peg number in its label colour so a peg of the first recipe
-/// and its image in the second share a colour. Modal, like View.
+/// comparison. The heading and the renaming table, the two recipes' moves, and
+/// the selected step renamed with the summary. The moves are ONE list box, two
+/// columns, as the rebinding view is (wxDragon's `ListBox` cannot read or set
+/// its scroll position), so the two recipes select and scroll together. Peg
+/// numbers in the table and the step line are in their label colour, so a peg
+/// of the first recipe and its image in the second share a colour. Modal, like
+/// View.
 fn show_compare_dialog(state: &Rc<RefCell<GuiState>>) {
-    /// Redraw the comparison of the recipes chosen in `first` and `second`.
-    fn draw(state: &Rc<RefCell<GuiState>>, text: &TextCtrl, first: &Choice, second: &Choice) {
+    /// The comparison of the recipes chosen in `first` and `second`, or the
+    /// refusal; `None` when a choice is empty.
+    fn chosen(
+        state: &Rc<RefCell<GuiState>>,
+        first: &Choice,
+        second: &Choice,
+    ) -> Option<Result<Comparison, &'static str>> {
         let st: std::cell::Ref<'_, GuiState> = state.borrow();
+        let a: &Recipe = st.registry.get(&first.get_string_selection()?)?;
+        let b: &Recipe = st.registry.get(&second.get_string_selection()?)?;
+        Some(compare(a, b))
+    }
+
+    /// Append coloured segments to a rich text control. SetDefaultStyle merges,
+    /// so a plain piece names the plain colour, or it would keep the last peg's.
+    fn append(text: &TextCtrl, segments: &[Segment]) {
         let mono: Option<Font> = monospace_font();
         let bold: Option<Font> = Font::builder()
             .with_point_size(11)
             .with_family(FontFamily::Teletype)
             .with_weight(FontWeight::Bold)
             .build();
-        // SetDefaultStyle merges, so a plain piece names the plain colour, or it
-        // would keep the last peg's colour.
-        let style = |colour_label: u32| -> TextAttr {
+        for (piece, colour_label) in segments {
             let mut attr: TextAttr = TextAttr::new();
-            if colour_label == 0 {
+            if *colour_label == 0 {
                 attr.set_text_colour(SystemSettings::get_colour(SystemColour::WindowText));
                 if let Some(font) = &mono {
                     attr.set_font(font);
                 }
             } else {
-                attr.set_text_colour(colour(label_rgb(colour_label as usize - 1)));
+                attr.set_text_colour(colour(label_rgb(*colour_label as usize - 1)));
                 if let Some(font) = &bold {
                     attr.set_font(font);
                 }
             }
-            attr
-        };
-        text.clear();
-        let names: (Option<String>, Option<String>) =
-            (first.get_string_selection(), second.get_string_selection());
-        let (Some(a), Some(b)) = (
-            names.0.and_then(|name| st.registry.get(&name)),
-            names.1.and_then(|name| st.registry.get(&name)),
-        ) else {
-            return;
-        };
-        match compare(a, b) {
-            Ok(comparison) => {
-                for line in comparison_segments(&comparison) {
-                    for (piece, colour_label) in &line {
-                        text.set_default_style(&style(*colour_label));
-                        text.append_text(piece);
-                    }
-                    text.append_text("\n");
+            text.set_default_style(&attr);
+            text.append_text(piece);
+        }
+    }
+
+    /// The list rows: the two recipes' moves side by side, one row per step.
+    fn list_rows(comparison: &Comparison) -> (String, Vec<String>) {
+        let lefts: Vec<String> = comparison_list(comparison, false)
+            .into_iter()
+            .map(|cell| cell.trim_end_matches("  *").to_string())
+            .collect();
+        let rights: Vec<String> = comparison_list(comparison, true);
+        let width: usize = lefts
+            .iter()
+            .map(|cell| cell.chars().count())
+            .chain([comparison.first.name.chars().count()])
+            .max()
+            .unwrap_or(0);
+        let header: String = format!(
+            "{:<width$} | {}",
+            comparison.first.name, comparison.second.name
+        );
+        let rows: Vec<String> = lefts
+            .iter()
+            .zip(&rights)
+            .map(|(left, right)| format!("{left:<width$} | {right}"))
+            .collect();
+        (header, rows)
+    }
+
+    /// Write step `step` (1-indexed), renamed, and the summary.
+    fn draw_step(bottom: &TextCtrl, comparison: &Comparison, step: usize) {
+        bottom.clear();
+        append(bottom, &renamed_step_segments(comparison, step));
+        append(
+            bottom,
+            &[(format!("\n{}", comparison_summary(comparison)), 0)],
+        );
+        bottom.set_insertion_point(0);
+    }
+
+    /// Redraw everything for the recipes chosen in `first` and `second`.
+    fn draw(
+        state: &Rc<RefCell<GuiState>>,
+        widgets: &(TextCtrl, StaticText, ListBox, TextCtrl),
+        first: &Choice,
+        second: &Choice,
+    ) {
+        let (top, header, list, bottom): &(TextCtrl, StaticText, ListBox, TextCtrl) = widgets;
+        top.clear();
+        bottom.clear();
+        list.clear();
+        header.set_label("");
+        match chosen(state, first, second) {
+            None => {}
+            Some(Err(refusal)) => append(top, &[(refusal.to_string(), 0)]),
+            Some(Ok(comparison)) => {
+                append(
+                    top,
+                    &[(
+                        format!("{}\nRenaming:\n", comparison_heading(&comparison)),
+                        0,
+                    )],
+                );
+                let names: [&str; 2] = [&comparison.first.name, &comparison.second.name];
+                let width: usize = names[0].chars().count().max("peg 1".len());
+                append(
+                    top,
+                    &[(format!("  {:<width$}   {}\n", names[0], names[1]), 0)],
+                );
+                for (left, right) in renaming_rows(&comparison) {
+                    append(
+                        top,
+                        &[
+                            ("  ".to_string(), 0),
+                            (format!("{:<width$}", left.0), left.1),
+                            ("   ".to_string(), 0),
+                            (format!("{}\n", right.0), right.1),
+                        ],
+                    );
                 }
-            }
-            Err(refusal) => {
-                text.set_default_style(&style(0));
-                text.append_text(refusal);
+                top.set_insertion_point(0);
+                let (head, rows): (String, Vec<String>) = list_rows(&comparison);
+                header.set_label(&head);
+                let items: Vec<&str> = rows.iter().map(String::as_str).collect();
+                list.set_items(&items);
+                list.set_selection(0, true);
+                draw_step(bottom, &comparison, 1);
             }
         }
-        text.set_insertion_point(0);
     }
 
     let (frame, names): (Frame, Vec<String>) = {
@@ -1106,7 +1186,7 @@ fn show_compare_dialog(state: &Rc<RefCell<GuiState>>) {
         return;
     }
     let dlg: Dialog = Dialog::builder(&frame, "Compare recipes")
-        .with_size(720, 520)
+        .with_size(720, 600)
         .build();
     let first: Choice = Choice::builder(&dlg)
         .with_choices(names.clone())
@@ -1117,9 +1197,21 @@ fn show_compare_dialog(state: &Rc<RefCell<GuiState>>) {
         .with_selection(Some(1))
         .build();
     let with: StaticText = StaticText::builder(&dlg).with_label("with").build();
-    let text: TextCtrl = TextCtrl::builder(&dlg)
-        .with_style(TextCtrlStyle::MultiLine | TextCtrlStyle::ReadOnly | TextCtrlStyle::Rich2)
-        .build();
+    let rich = || -> TextCtrl {
+        TextCtrl::builder(&dlg)
+            .with_style(TextCtrlStyle::MultiLine | TextCtrlStyle::ReadOnly | TextCtrlStyle::Rich2)
+            .build()
+    };
+    let top: TextCtrl = rich();
+    top.set_min_size(Size::new(-1, 130));
+    let header: StaticText = StaticText::builder(&dlg).with_label("").build();
+    let list: ListBox = ListBox::builder(&dlg).build();
+    if let Some(font) = monospace_font() {
+        header.set_font(&font);
+        list.set_font(&font);
+    }
+    let bottom: TextCtrl = rich();
+    bottom.set_min_size(Size::new(-1, 56));
     let close: Button = Button::builder(&dlg).with_label("Close").build();
     let choosers: BoxSizer = BoxSizer::builder(Orientation::Horizontal).build();
     choosers.add(&first, 1, SizerFlag::Right, 8);
@@ -1128,18 +1220,52 @@ fn show_compare_dialog(state: &Rc<RefCell<GuiState>>) {
     let sizer: BoxSizer = BoxSizer::builder(Orientation::Vertical).build();
     sizer.add_sizer(&choosers, 0, SizerFlag::Expand | SizerFlag::All, 8);
     sizer.add(
-        &text,
+        &top,
+        0,
+        SizerFlag::Expand | SizerFlag::Left | SizerFlag::Right,
+        8,
+    );
+    sizer.add(
+        &header,
+        0,
+        SizerFlag::Expand | SizerFlag::Left | SizerFlag::Right | SizerFlag::Top,
+        8,
+    );
+    sizer.add(
+        &list,
         1,
         SizerFlag::Expand | SizerFlag::Left | SizerFlag::Right,
         8,
     );
+    sizer.add(
+        &bottom,
+        0,
+        SizerFlag::Expand | SizerFlag::Left | SizerFlag::Right | SizerFlag::Top,
+        8,
+    );
     sizer.add(&close, 0, SizerFlag::All, 8);
     dlg.set_sizer(sizer, true);
+    let widgets: (TextCtrl, StaticText, ListBox, TextCtrl) = (top, header, list, bottom);
     for choice in [first, second] {
         let state: Rc<RefCell<GuiState>> = Rc::clone(state);
-        choice.on_selection_changed(move |_| draw(&state, &text, &first, &second));
+        let widgets: (TextCtrl, StaticText, ListBox, TextCtrl) = widgets.clone();
+        choice.on_selection_changed(move |_| draw(&state, &widgets, &first, &second));
     }
-    draw(state, &text, &first, &second);
+    {
+        let state: Rc<RefCell<GuiState>> = Rc::clone(state);
+        let (list, bottom): (ListBox, TextCtrl) = (widgets.2.clone(), widgets.3.clone());
+        widgets.2.on_selection_changed(move |_| {
+            let Some(row) = list.get_selection() else {
+                return;
+            };
+            if let Some(Ok(comparison)) = chosen(&state, &first, &second) {
+                if (row as usize) < comparison.rows.len() {
+                    draw_step(&bottom, &comparison, row as usize + 1);
+                }
+            }
+        });
+    }
+    draw(state, &widgets, &first, &second);
     let dlg_for_close: Dialog = dlg.clone();
     close.on_click(move |_| dlg_for_close.end_modal(ID_OK));
     dlg.show_modal();

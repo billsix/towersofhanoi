@@ -26,8 +26,9 @@ use hanoigame::presenter::{
     format_win_celebration, labels_to_towers, render, start_goal_error,
 };
 use hanoigame::recipe::{
-    apply, compare, comparison_segments, format_comparison, format_rebinding_table, rebinding,
-    rebound_moves, StepResult,
+    apply, compare, comparison_heading, comparison_list, comparison_summary, format_comparison,
+    format_rebinding_table, rebinding, rebound_moves, renamed_step_segments, renaming_rows,
+    Segment, StepResult,
 };
 use hanoigame::{Command, DispatchResult, GameSession, HanoiGame, RecipeRegistry, Recorder};
 
@@ -357,6 +358,14 @@ pub struct ComparisonSegment {
     pub colour_label: i32,
 }
 
+/// A [`Segment`] across the boundary.
+fn ffi_segment((text, label): Segment) -> ComparisonSegment {
+    ComparisonSegment {
+        text,
+        colour_label: i32::try_from(label).unwrap_or(0),
+    }
+}
+
 /// The outcome of [`Engine::compare_recipes`].
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum CompareResult {
@@ -376,8 +385,22 @@ pub enum CompareResult {
     Compared {
         /// `renaming[p - 1]` is the peg that peg `p` of the first recipe becomes.
         renaming: Vec<i32>,
-        /// The comparison as lines of coloured segments.
-        segments: Vec<Vec<ComparisonSegment>>,
+        /// The line naming both recipes, their pegs and the disc count.
+        heading: String,
+        /// The renaming as a table: one row per peg of the first recipe, two
+        /// segments each (`peg p`, and the peg it becomes, in the colour of `p`).
+        renaming_rows: Vec<Vec<ComparisonSegment>>,
+        /// The first recipe's moves, one row per step (`<step>: <from> -> <to>`,
+        /// empty past its end).
+        first_moves: Vec<String>,
+        /// The second recipe's moves, one row per step; a step whose moves
+        /// differ under the renaming ends in `  *`.
+        second_moves: Vec<String>,
+        /// Each step renamed beside the second recipe's move, as coloured
+        /// segments: the line shown under the lists for the selected step.
+        steps: Vec<Vec<ComparisonSegment>>,
+        /// The line counting the steps that differ.
+        summary: String,
         /// How many steps differ.
         differing: i32,
         /// The comparison as plain text lines.
@@ -919,17 +942,25 @@ impl Engine {
                     .iter()
                     .map(|&peg| i32::try_from(peg).unwrap_or(0))
                     .collect(),
-                segments: comparison_segments(&comparison)
+                heading: comparison_heading(&comparison),
+                renaming_rows: renaming_rows(&comparison)
                     .into_iter()
-                    .map(|line| {
-                        line.into_iter()
-                            .map(|(text, label)| ComparisonSegment {
-                                text,
-                                colour_label: i32::try_from(label).unwrap_or(0),
-                            })
+                    .map(|(left, right)| vec![ffi_segment(left), ffi_segment(right)])
+                    .collect(),
+                first_moves: comparison_list(&comparison, false)
+                    .into_iter()
+                    .map(|cell| cell.trim_end_matches("  *").to_string())
+                    .collect(),
+                second_moves: comparison_list(&comparison, true),
+                steps: (1..=comparison.rows.len())
+                    .map(|step| {
+                        renamed_step_segments(&comparison, step)
+                            .into_iter()
+                            .map(ffi_segment)
                             .collect()
                     })
                     .collect(),
+                summary: comparison_summary(&comparison),
                 differing: i32::try_from(comparison.differing()).unwrap_or(i32::MAX),
                 lines: format_comparison(&comparison),
             },

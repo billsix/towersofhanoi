@@ -674,14 +674,40 @@ async function moveFromHere(from, to) {
 
 /**
  * The two recipes' comparison (feature-spec §4.12), as returned by
- * `compare_recipes`: lines of [text, colour label] segments, or the refusal.
- * @typedef {{ lines: [string, number][][], refusal: string | null }} ComparisonView
+ * `compare_recipes`: the heading, the two names, the renaming table rows, the
+ * two move lists, each step renamed and the summary; or the refusal.
+ * @typedef {[string, number]} Segment
+ * @typedef {{ heading: string, names: [string, string],
+ *   renaming: [Segment, Segment][], first: string[], second: string[],
+ *   steps: Segment[][], summary: string, refusal: string | null }} ComparisonView
  */
 
 /**
+ * Append segments to an element, each peg number in its label colour.
+ * @param {HTMLElement} parent
+ * @param {Segment[]} segments
+ * @returns {void}
+ */
+function appendSegments(parent, segments) {
+  for (const [text, label] of segments) {
+    if (label === 0) {
+      parent.append(text);
+    } else {
+      const span = document.createElement("strong");
+      span.textContent = text;
+      span.style.color = rgb(LABEL_RGB[(label - 1) % LABEL_RGB.length]);
+      parent.append(span);
+    }
+  }
+}
+
+/**
  * Recipe → Compare recipes: a modal <dialog> with two recipe choosers over the
- * comparison. Each peg number is drawn in its label colour, so a peg of the
- * first recipe and its image in the second share a colour.
+ * comparison: the renaming as a table, the two recipes' moves as the two
+ * columns of one table (so a click selects the step in both and they scroll
+ * together), and the selected step renamed. Peg numbers in the renaming and
+ * the step line are drawn in their label colour, so a peg of the first recipe
+ * and its image in the second share a colour.
  * @param {string[]} names the saved recipe names (at least two)
  * @returns {Promise<void>}
  */
@@ -706,9 +732,8 @@ async function showCompareDialog(names) {
   });
   choosers.append(selects[0], " with ", selects[1]);
   dialog.appendChild(choosers);
-  const pre = document.createElement("pre");
-  pre.className = "mono";
-  dialog.appendChild(pre);
+  const body = document.createElement("div");
+  dialog.appendChild(body);
   const form = document.createElement("form");
   form.method = "dialog";
   const close = document.createElement("button");
@@ -718,30 +743,70 @@ async function showCompareDialog(names) {
   document.body.appendChild(dialog);
   dialog.addEventListener("close", () => dialog.remove());
 
+  /**
+   * A table with a header row of `head` and the given body rows.
+   * @param {string[]} head
+   * @returns {[HTMLTableElement, HTMLTableSectionElement]}
+   */
+  function table(head) {
+    const t = document.createElement("table");
+    t.className = "apply-table";
+    const headRow = t.createTHead().insertRow();
+    for (const text of head) {
+      const th = document.createElement("th");
+      th.textContent = text;
+      headRow.appendChild(th);
+    }
+    return [t, t.createTBody()];
+  }
+
   /** Redraw the comparison of the two chosen recipes. */
   async function draw() {
     const view = /** @type {ComparisonView} */ (await invoke(
       "compare_recipes",
       { first: selects[0].value, second: selects[1].value },
     ));
-    pre.replaceChildren();
+    body.replaceChildren();
     if (view.refusal) {
-      pre.textContent = view.refusal;
+      body.textContent = view.refusal;
       return;
     }
-    for (const line of view.lines) {
-      for (const [text, label] of line) {
-        if (label === 0) {
-          pre.append(text);
-        } else {
-          const span = document.createElement("strong");
-          span.textContent = text;
-          span.style.color = rgb(LABEL_RGB[(label - 1) % LABEL_RGB.length]);
-          pre.append(span);
-        }
-      }
-      pre.append("\n");
+    const intro = document.createElement("p");
+    intro.textContent = view.heading;
+    const renamingLabel = document.createElement("p");
+    renamingLabel.textContent = "Renaming:";
+    const [renaming, renamingBody] = table(view.names);
+    for (const [left, right] of view.renaming) {
+      const tr = renamingBody.insertRow();
+      appendSegments(tr.insertCell(), [left]);
+      appendSegments(tr.insertCell(), [right]);
     }
+    const scroll = document.createElement("div");
+    scroll.className = "apply-scroll";
+    const [moves, movesBody] = table(view.names);
+    scroll.appendChild(moves);
+    const stepLine = document.createElement("p");
+    stepLine.className = "mono";
+    /** @param {number} i the 0-indexed step to select */
+    const select = (i) => {
+      movesBody.querySelectorAll("tr.selected").forEach((t) =>
+        t.classList.remove("selected")
+      );
+      movesBody.rows[i].classList.add("selected");
+      stepLine.replaceChildren();
+      appendSegments(stepLine, view.steps[i]);
+    };
+    view.first.forEach((left, i) => {
+      const tr = movesBody.insertRow();
+      tr.className = "move-row";
+      tr.insertCell().textContent = left;
+      tr.insertCell().textContent = view.second[i];
+      tr.addEventListener("click", () => select(i));
+    });
+    const summary = document.createElement("p");
+    summary.textContent = view.summary;
+    body.append(intro, renamingLabel, renaming, scroll, stepLine, summary);
+    select(0);
   }
 
   for (const select of selects) select.addEventListener("change", draw);

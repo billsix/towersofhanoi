@@ -21,8 +21,9 @@ use hanoigame::presenter::{
     format_win_celebration, Labelling,
 };
 use hanoigame::recipe::{
-    compare, comparison_segments, rebinding, rebound_moves, replay_default_moves, Comparison,
-    RecipeRegistry, Recorder,
+    compare, comparison_heading, comparison_list, comparison_summary, rebinding, rebound_moves,
+    renamed_step_segments, renaming_rows, replay_default_moves, Comparison, RecipeRegistry,
+    Recorder, Segment,
 };
 
 const MAX_DISKS: u32 = 10;
@@ -74,23 +75,72 @@ fn darken((r, g, b): (u8, u8, u8), amount: f32) -> egui::Color32 {
     )
 }
 
-/// Draw a comparison's lines in monospace, each peg number in the colour of
-/// its colour label (feature-spec §4.12).
-fn show_comparison(ui: &mut egui::Ui, comparison: &Comparison) {
-    egui::ScrollArea::both().max_height(320.0).show(ui, |ui| {
-        for line in comparison_segments(comparison) {
-            ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = 0.0;
-                for (text, colour_label) in &line {
-                    let piece: egui::RichText = egui::RichText::new(text.as_str()).monospace();
-                    ui.label(match *colour_label {
-                        0 => piece,
-                        label => piece.color(colour(label_rgb(label as usize - 1))).strong(),
-                    });
-                }
+/// Draw coloured segments on one line, each peg number in the colour of its
+/// colour label (feature-spec §4.12).
+fn coloured_line(ui: &mut egui::Ui, segments: &[Segment]) {
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 0.0;
+        for (text, colour_label) in segments {
+            let piece: egui::RichText = egui::RichText::new(text.as_str()).monospace();
+            ui.label(match *colour_label {
+                0 => piece,
+                label => piece.color(colour(label_rgb(label as usize - 1))).strong(),
             });
         }
     });
+}
+
+/// The comparison (feature-spec §4.12): the heading, the renaming table, the
+/// two recipes' moves as the two columns of one scrolled grid (so a click
+/// selects the step in both and they scroll together), the selected step
+/// renamed, and the summary. `step` is the selected 0-indexed step.
+fn show_comparison(ui: &mut egui::Ui, comparison: &Comparison, step: &mut usize) {
+    ui.label(comparison_heading(comparison));
+    ui.label("Renaming:");
+    egui::Grid::new("renaming").num_columns(2).show(ui, |ui| {
+        ui.label(egui::RichText::new(comparison.first.name.as_str()).strong());
+        ui.label(egui::RichText::new(comparison.second.name.as_str()).strong());
+        ui.end_row();
+        for (left, right) in renaming_rows(comparison) {
+            coloured_line(ui, &[left]);
+            coloured_line(ui, &[right]);
+            ui.end_row();
+        }
+    });
+    ui.separator();
+    let lefts: Vec<String> = comparison_list(comparison, false);
+    let rights: Vec<String> = comparison_list(comparison, true);
+    egui::ScrollArea::vertical()
+        .max_height(240.0)
+        .show(ui, |ui| {
+            egui::Grid::new("compare")
+                .num_columns(2)
+                .striped(true)
+                .show(ui, |ui| {
+                    ui.label(egui::RichText::new(comparison.first.name.as_str()).strong());
+                    ui.label(egui::RichText::new(comparison.second.name.as_str()).strong());
+                    ui.end_row();
+                    for (row, (left, right)) in lefts.iter().zip(&rights).enumerate() {
+                        let text: egui::RichText = egui::RichText::new(left.as_str()).monospace();
+                        if ui.selectable_label(*step == row, text).clicked() {
+                            *step = row;
+                        }
+                        if ui
+                            .selectable_label(
+                                *step == row,
+                                egui::RichText::new(right.as_str()).monospace(),
+                            )
+                            .clicked()
+                        {
+                            *step = row;
+                        }
+                        ui.end_row();
+                    }
+                });
+        });
+    let selected: usize = (*step).min(comparison.rows.len().saturating_sub(1)) + 1;
+    coloured_line(ui, &renamed_step_segments(comparison, selected));
+    ui.label(comparison_summary(comparison));
 }
 
 /// Width of a disc of `size` in an `n`-disc game, up to `max_w`.
@@ -137,6 +187,8 @@ struct HanoiApp {
     /// The two recipes the Compare window sets side by side (feature-spec
     /// §4.12), or None when it is closed.
     compare_names: Option<[String; 2]>,
+    /// The 0-indexed step selected in the Compare window.
+    compare_step: usize,
     /// Whether the How-to-Play window is open, and whether it has auto-opened once.
     open_help: bool,
     help_shown: bool,
@@ -197,6 +249,7 @@ impl HanoiApp {
             start_peg: 0,
             goal_peg: 2,
             compare_names: None,
+            compare_step: 0,
             open_help: false,
             help_shown: false,
             detail_title: String::new(),
@@ -790,6 +843,7 @@ impl eframe::App for HanoiApp {
                             .clicked()
                         {
                             self.compare_names = Some([names[0].clone(), names[1].clone()]);
+                            self.compare_step = 0;
                             ui.close_menu();
                         }
                         ui.separator();
@@ -957,11 +1011,10 @@ impl eframe::App for HanoiApp {
             };
         });
 
-        // Compare (feature-spec §4.12): two recipe choosers over the comparison,
-        // each peg number in its label colour so a peg of the first recipe and
-        // its image in the second share a colour.
+        // Compare (feature-spec §4.12): two recipe choosers over the comparison.
         if let Some(mut names) = self.compare_names.clone() {
             let mut keep_open: bool = true;
+            let mut step: usize = self.compare_step;
             let saved: Vec<String> = self.registry.names();
             egui::Window::new("Compare recipes")
                 .open(&mut keep_open)
@@ -976,7 +1029,10 @@ impl eframe::App for HanoiApp {
                                 .selected_text(chosen.as_str())
                                 .show_ui(ui, |ui| {
                                     for name in &saved {
-                                        ui.selectable_value(chosen, name.clone(), name);
+                                        if ui.selectable_value(chosen, name.clone(), name).clicked()
+                                        {
+                                            step = 0;
+                                        }
                                     }
                                 });
                         }
@@ -984,7 +1040,7 @@ impl eframe::App for HanoiApp {
                     ui.separator();
                     match (self.registry.get(&names[0]), self.registry.get(&names[1])) {
                         (Some(first), Some(second)) => match compare(first, second) {
-                            Ok(comparison) => show_comparison(ui, &comparison),
+                            Ok(comparison) => show_comparison(ui, &comparison, &mut step),
                             Err(refusal) => {
                                 ui.label(refusal);
                             }
@@ -993,6 +1049,7 @@ impl eframe::App for HanoiApp {
                     }
                 });
             self.compare_names = if keep_open { Some(names) } else { None };
+            self.compare_step = step;
         }
 
         // Tier-1: the dismissible How-to-Play window (first-run + Help).
