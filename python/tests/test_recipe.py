@@ -56,7 +56,9 @@ def _play_labeled(
     to_label: int
     for from_label, to_label in moves:
         physical: tuple[int, int] | None = labels_to_towers(
-            labelling, from_label, to_label,
+            labelling,
+            from_label,
+            to_label,
         )
         assert physical is not None, (from_label, to_label)
         fp: int
@@ -127,7 +129,9 @@ def test_format_rebinding_table_custom_left_header_for_a_move() -> None:
     # A single typed move reuses the same table with its own header.
     joined: str = "\n".join(
         format_rebinding_table(
-            [(2, 3)], Labelling.ONE_THREE_TWO, left_header="Move (your labels)",
+            [(2, 3)],
+            Labelling.ONE_THREE_TWO,
+            left_header="Move (your labels)",
         )
     )
     assert "Move (your labels)" in joined
@@ -346,7 +350,9 @@ def test_apply_iter_is_lazy_step_mode() -> None:
 
     g_target: HanoiGame = HanoiGame(num_disks=2)
     it: Iterator[StepResult] = apply_iter(
-        recipe, g_target, Labelling.ONE_TWO_THREE,
+        recipe,
+        g_target,
+        Labelling.ONE_TWO_THREE,
     )
 
     next(it)

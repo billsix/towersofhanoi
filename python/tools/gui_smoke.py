@@ -88,7 +88,10 @@ assert len(marked) == 2 and "label 1" in marked[0] and "label 3" in marked[1], (
 )
 # Replacing the dialog (the next apply) must stop the old one's scroll timer.
 frame._show_rebinding_dialog(
-    title="smoke2", intro="smoke2", left_header="Recipe moves", moves=[(1, 2)],
+    title="smoke2",
+    intro="smoke2",
+    left_header="Recipe moves",
+    moves=[(1, 2)],
 )
 
 # History review: clicking a history row shows the board after that move;
@@ -100,7 +103,8 @@ frame._on_board_drop(0, 2)  # 2. big disc 1 -> 3
 assert frame._history_list is not None
 frame._history_list.SetSelection(0)
 history_evt: wx.CommandEvent = wx.CommandEvent(
-    wx.wxEVT_LISTBOX, frame._history_list.GetId(),
+    wx.wxEVT_LISTBOX,
+    frame._history_list.GetId(),
 )
 frame._history_list.GetEventHandler().ProcessEvent(history_evt)
 assert frame._review_count == 1, frame._review_count

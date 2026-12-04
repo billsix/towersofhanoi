@@ -53,7 +53,11 @@ def run_frames(app: HanoiGL, renderer: GlfwRenderer, count: int) -> None:
 
 
 def drag(
-    app: HanoiGL, renderer: GlfwRenderer, size: int, from_peg: int, to_peg: int,
+    app: HanoiGL,
+    renderer: GlfwRenderer,
+    size: int,
+    from_peg: int,
+    to_peg: int,
 ) -> None:
     """Pick disc `size` off `from_peg`, carry it over `to_peg`, drop it, and
     run frames until it lands (the mouse is simulated by calling the app's

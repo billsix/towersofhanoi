@@ -109,7 +109,9 @@ def _install_completion(registry: RecipeRegistry, in_: TextIO) -> None:
     def completer(text: str, state: int) -> str | None:
         """readline completion hook: the `state`-th match, or None."""
         options: list[str] = _completions(
-            readline.get_line_buffer(), text, registry,
+            readline.get_line_buffer(),
+            text,
+            registry,
         )
         return options[state] if state < len(options) else None
 
@@ -191,7 +193,9 @@ def run(in_: TextIO, out: TextIO) -> int:
         """
 
         def _prompt_save(
-            session: GameSession, in_: TextIO, out: TextIO,
+            session: GameSession,
+            in_: TextIO,
+            out: TextIO,
         ) -> None:
             """After a win, offer to save this solution as a recipe.
 
@@ -233,13 +237,16 @@ def run(in_: TextIO, out: TextIO) -> int:
             # legend's trailing "Moves: N" line, so it is not repeated here.
             out.write(
                 presenter.format_goal(
-                    session.num_disks, session.start_peg, session.goal_peg,
+                    session.num_disks,
+                    session.start_peg,
+                    session.goal_peg,
                 )
                 + "\n"
             )
             line: str
             for line in presenter.render_with_legend(
-                session.game, session.labelling,
+                session.game,
+                session.labelling,
             ):
                 out.write(line + "\n")
 
@@ -294,7 +301,8 @@ def run(in_: TextIO, out: TextIO) -> int:
         return again.strip().lower().startswith("y")
 
     def _prompt_disc_count(
-        in_: TextIO, out: TextIO,
+        in_: TextIO,
+        out: TextIO,
     ) -> tuple[int, int, int] | None:
         """Prompt until a valid disc count (and optional start/goal) is given.
 
@@ -323,7 +331,8 @@ def run(in_: TextIO, out: TextIO) -> int:
             if s in ("quit", "q", "exit"):
                 return None
             choice: tuple[int, int, int] | str = presenter.parse_new_game(
-                s, MAX_DISKS,
+                s,
+                MAX_DISKS,
             )
             if isinstance(choice, tuple):
                 return choice
@@ -340,7 +349,11 @@ def run(in_: TextIO, out: TextIO) -> int:
             out.write("Bye.\n")
             return 0
         play_again: bool | None = _play_game(
-            *choice, registry, in_, out, first_win=not won_before,
+            *choice,
+            registry,
+            in_,
+            out,
+            first_win=not won_before,
         )
         if play_again is None:  # left without winning
             out.write("Bye.\n")

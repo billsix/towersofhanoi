@@ -130,7 +130,11 @@ class Recorder:
         del self.default_moves[count:]
 
     def to_recipe(
-        self, name: str, disk_count: int, start_peg: int = 1, goal_peg: int = 3,
+        self,
+        name: str,
+        disk_count: int,
+        start_peg: int = 1,
+        goal_peg: int = 3,
     ) -> Recipe:
         """Freeze the recorded moves into a named `Recipe`.
 
@@ -193,7 +197,9 @@ def replay_default_moves(
         [[1], [], []]
     """
     game: HanoiGame = HanoiGame(
-        num_disks=num_disks, start_peg=start_peg, goal_peg=goal_peg,
+        num_disks=num_disks,
+        start_peg=start_peg,
+        goal_peg=goal_peg,
     )
     from_default: int
     to_default: int
@@ -303,7 +309,9 @@ class StepResult:
 
 
 def apply_iter(
-    recipe: Recipe, game: HanoiGame, labelling: Labelling,
+    recipe: Recipe,
+    game: HanoiGame,
+    labelling: Labelling,
 ) -> Iterator[StepResult]:
     """Replay `recipe` against `game` under `labelling`.
 
@@ -362,7 +370,9 @@ def apply_iter(
     to_label: int
     for from_label, to_label in recipe.default_moves:
         physical: tuple[int, int] | None = labels_to_towers(
-            labelling, from_label, to_label,
+            labelling,
+            from_label,
+            to_label,
         )
         if physical is None:
             yield StepResult(
@@ -405,7 +415,9 @@ def apply_iter(
 
 
 def apply(
-    recipe: Recipe, game: HanoiGame, labelling: Labelling,
+    recipe: Recipe,
+    game: HanoiGame,
+    labelling: Labelling,
 ) -> list[StepResult]:
     """Exhaust `apply_iter` and return all results.
 
@@ -485,7 +497,8 @@ def format_rebinding(labelling: Labelling) -> list[str]:
 
 
 def rebound_moves(
-    moves: Sequence[tuple[int, int]], labelling: Labelling,
+    moves: Sequence[tuple[int, int]],
+    labelling: Labelling,
 ) -> tuple[tuple[int, int], ...]:
     """Rewrite each move onto the 1-indexed physical pegs it lands on.
 
@@ -684,7 +697,10 @@ def role_pegs(recipe: Recipe) -> tuple[int, int, int]:
 
 
 def peg_renaming(
-    first_start: int, first_goal: int, second_start: int, second_goal: int,
+    first_start: int,
+    first_goal: int,
+    second_start: int,
+    second_goal: int,
 ) -> tuple[int, int, int]:
     """The renaming that turns the first pair of pegs into the second.
 
@@ -741,11 +757,15 @@ def compare(first: Recipe, second: Recipe) -> Comparison:
     if first.disk_count != second.disk_count:
         raise ValueError(COMPARE_SAME_DISC_COUNT)
     renaming: tuple[int, int, int] = peg_renaming(
-        first.start_peg, first.goal_peg, second.start_peg, second.goal_peg,
+        first.start_peg,
+        first.goal_peg,
+        second.start_peg,
+        second.goal_peg,
     )
 
     def at(
-        moves: tuple[tuple[int, int], ...], i: int,
+        moves: tuple[tuple[int, int], ...],
+        i: int,
     ) -> tuple[int, int] | None:
         """Return `moves[i]`, or None past the end.
 
@@ -768,7 +788,11 @@ def compare(first: Recipe, second: Recipe) -> Comparison:
         b: tuple[int, int] | None = at(second.default_moves, i)
         rows.append(
             ComparisonRow(
-                i + 1, a, renamed, b, renamed is not None and renamed == b,
+                i + 1,
+                a,
+                renamed,
+                b,
+                renamed is not None and renamed == b,
             )
         )
     return Comparison(first, second, renaming, tuple(rows))
@@ -860,7 +884,8 @@ def binding_rows(comparison: Comparison) -> list[tuple[Segment, Segment]]:
 
 
 def comparison_list_segments(
-    comparison: Comparison, second: bool,
+    comparison: Comparison,
+    second: bool,
 ) -> list[list[Segment]]:
     """One recipe's moves as coloured list rows, one row per step.
 

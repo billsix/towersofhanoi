@@ -667,7 +667,9 @@ def format_win_celebration(
 
 
 def labels_to_towers(
-    labelling: Labelling, from_label: int, to_label: int,
+    labelling: Labelling,
+    from_label: int,
+    to_label: int,
 ) -> tuple[int, int] | None:
     """Translate a typed (from_label, to_label) label pair into peg indices.
 
