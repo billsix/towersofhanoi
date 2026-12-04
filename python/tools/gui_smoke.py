@@ -195,8 +195,15 @@ assert renaming_table == [
     "peg 3",
     "peg 1",
 ], renaming_table
-assert compare_lists[0].GetStrings() == ["1: 1 -> 3"]
-assert compare_lists[1].GetStrings() == ["1: 2 -> 1"]
+# The rows are HTML, each peg number bold in its colour label's colour.
+left_row: str = compare_lists[0].GetString(0)
+right_row: str = compare_lists[1].GetString(0)
+assert compare_lists[0].GetCount() == compare_lists[1].GetCount() == 1
+assert left_row.startswith("<tt>1: <b><font color=")
+assert "3</font>" in left_row
+assert (
+    right_row.startswith("<tt>1: <b><font color=") and "1</font>" in right_row
+)
 assert step_line.GetValue() == (
     "Step 1: 'solve-1-1to3' 1 -> 3, renamed 2 -> 1; 'solve-1-2to1' 2 -> 1."
 ), step_line.GetValue()

@@ -44,10 +44,12 @@ phase; fanning the flow out to the other UIs (and settling the shared XRC form)
 is a separate task.
 """
 
+import html
 import importlib.resources
 from collections.abc import Callable, Sequence
 
 import wx
+import wx.html
 import wx.xrc
 
 from .board_renderers import (
@@ -75,7 +77,7 @@ from .recipe import (
     Segment,
     compare,
     comparison_heading,
-    comparison_list,
+    comparison_list_segments,
     comparison_summary,
     rebinding,
     rebound_moves,
@@ -103,6 +105,37 @@ _DISC_FILL: wx.Colour = wx.Colour(210, 210, 215)
 _DISC_EDGE: wx.Colour = wx.Colour(30, 30, 40)
 _OK_ACCENT: wx.Colour = wx.Colour(40, 150, 60)
 _NO_ACCENT: wx.Colour = wx.Colour(200, 55, 55)
+
+
+def segments_html(segments: Sequence[Segment], colours: Sequence[str]) -> str:
+    """A list row of coloured segments as HTML, in a fixed-width font.
+
+    A segment with colour label 0 is plain text; one with label `n` is bold,
+    in `colours[n - 1]`. An empty row is a non-breaking space, so it keeps the
+    height of a line.
+
+    Args:
+        segments: The row's ``(text, colour label)`` pieces.
+        colours: The HTML colours of labels 1, 2 and 3.
+
+    Returns:
+        The row's HTML.
+
+    Examples:
+        >>> segments_html([("1: ", 0), ("2", 1), (" -> ", 0), ("<", 0)],
+        ...               ["#0000ff", "#ffff00", "#ff0000"])
+        '<tt>1: <b><font color="#0000ff">2</font></b> -&gt; &lt;</tt>'
+        >>> segments_html([], ["#0000ff", "#ffff00", "#ff0000"])
+        '<tt>&nbsp;</tt>'
+    """
+    pieces: list[str] = [
+        html.escape(text, quote=False)
+        if label == 0
+        else f'<b><font color="{colours[label - 1]}">'
+        f"{html.escape(text, quote=False)}</font></b>"
+        for text, label in segments
+    ]
+    return f"<tt>{''.join(pieces) or '&nbsp;'}</tt>"
 
 
 def history_header_text(count: int, optimal: int) -> str:
@@ -239,7 +272,7 @@ class HanoiFrame(wx.Frame):
         self._compare_view: (
             tuple[
                 list[wx.StaticText],
-                list[wx.ListBox],
+                list[wx.html.SimpleHtmlListBox],
                 wx.TextCtrl,
                 wx.StaticText,
             ]
@@ -1092,8 +1125,8 @@ class HanoiFrame(wx.Frame):
     def _link_lists(
         self,
         dlg: wx.Dialog,
-        left: wx.ListBox,
-        right: wx.ListBox,
+        left: wx.ListBox | wx.html.SimpleHtmlListBox,
+        right: wx.ListBox | wx.html.SimpleHtmlListBox,
         on_select: Callable[[int], None],
     ) -> None:
         """Make two lists of the same length select and scroll together.
@@ -1106,15 +1139,31 @@ class HanoiFrame(wx.Frame):
         Args:
             dlg: The dialog holding both lists; the scroll poll stops when it
                 is destroyed.
-            left: One list.
+            left: One list: a `wx.ListBox` or a `wx.html.SimpleHtmlListBox`.
             right: The other list, with as many rows.
             on_select: Called with the selected row's index.
         """
 
+        def top(listbox: wx.ListBox | wx.html.SimpleHtmlListBox) -> int:
+            """The first visible row of `listbox`."""
+            if isinstance(listbox, wx.html.SimpleHtmlListBox):
+                return listbox.GetVisibleBegin()
+            return listbox.GetTopItem()
+
+        def set_top(
+            listbox: wx.ListBox | wx.html.SimpleHtmlListBox, row: int
+        ) -> None:
+            """Scroll `listbox` so `row` is its first visible row."""
+            if isinstance(listbox, wx.html.SimpleHtmlListBox):
+                listbox.ScrollToRow(row)
+            else:
+                listbox.SetFirstItem(row)
+
         # Programmatic SetSelection does not fire EVT_LISTBOX, so there is no
         # feedback loop.
         def sync(
-            src: wx.ListBox, dst: wx.ListBox
+            src: wx.ListBox | wx.html.SimpleHtmlListBox,
+            dst: wx.ListBox | wx.html.SimpleHtmlListBox,
         ) -> Callable[[wx.CommandEvent], None]:
             """Build the selection handler that mirrors `src` onto `dst`."""
 
@@ -1124,7 +1173,7 @@ class HanoiFrame(wx.Frame):
                 if i == wx.NOT_FOUND:
                     return
                 dst.SetSelection(i)
-                dst.SetFirstItem(src.GetTopItem())
+                set_top(dst, top(src))
                 on_select(i)
 
             return handler
@@ -1135,17 +1184,17 @@ class HanoiFrame(wx.Frame):
         # A native GTK/Cocoa list box doesn't report every scroll as a wx
         # event, so poll the top row: whichever list's top row moved since the
         # last tick leads, and the other follows.
-        tops: list[int] = [left.GetTopItem(), right.GetTopItem()]
+        tops: list[int] = [top(left), top(right)]
         scroll_timer: wx.Timer = wx.Timer(dlg)
 
         def follow_scroll(_evt: wx.TimerEvent) -> None:
             """Copy the scrolled list's top row onto the other list."""
-            now: list[int] = [left.GetTopItem(), right.GetTopItem()]
+            now: list[int] = [top(left), top(right)]
             if now[0] != tops[0]:
-                right.SetFirstItem(now[0])
+                set_top(right, now[0])
             elif now[1] != tops[1]:
-                left.SetFirstItem(now[1])
-            tops[:] = [left.GetTopItem(), right.GetTopItem()]
+                set_top(left, now[1])
+            tops[:] = [top(left), top(right)]
 
         dlg.Bind(wx.EVT_TIMER, follow_scroll, scroll_timer)
         scroll_timer.Start(100)
@@ -1206,11 +1255,16 @@ class HanoiFrame(wx.Frame):
         list_headers: list[wx.StaticText] = [
             wx.StaticText(dlg, label="") for _ in range(2)
         ]
-        lists: list[wx.ListBox] = [wx.ListBox(dlg) for _ in range(2)]
-        listbox: wx.ListBox
+        # HTML list boxes, so each peg number in a row can have its colour.
+        lists: list[wx.html.SimpleHtmlListBox] = [
+            wx.html.SimpleHtmlListBox(dlg) for _ in range(2)
+        ]
+        listbox: wx.html.SimpleHtmlListBox
         for listbox in lists:
-            listbox.SetFont(mono)
-            listbox.SetMinSize((220, max(1, listbox.GetCharHeight()) * 12 + 8))
+            listbox.SetMinSize((220, max(1, listbox.GetCharHeight()) * 14 + 8))
+        html_colours: list[str] = [
+            colour.GetAsString(wx.C2S_HTML_SYNTAX) for colour in LABEL_COLOURS
+        ]
         step_line: wx.TextCtrl = wx.TextCtrl(
             dlg, style=wx.TE_READONLY | wx.TE_RICH2 | wx.BORDER_NONE
         )
@@ -1277,8 +1331,20 @@ class HanoiFrame(wx.Frame):
                     target.SetForegroundColour(LABEL_COLOURS[segment[1] - 1])
             list_headers[0].SetLabel(a.name)
             list_headers[1].SetLabel(b.name)
-            lists[0].Set(comparison_list(comparison, False))
-            lists[1].Set(comparison_list(comparison, True))
+            side: int
+            for side in range(2):
+                rows: list[list[Segment]] = comparison_list_segments(
+                    comparison, side == 1
+                )
+                if side == 0:
+                    # The `*` marking a differing step shows on the right only.
+                    rows = [
+                        [segment for segment in cells if segment != ("  *", 0)]
+                        for cells in rows
+                    ]
+                lists[side].Set(
+                    [segments_html(cells, html_colours) for cells in rows]
+                )
             lists[0].SetSelection(0)
             lists[1].SetSelection(0)
             show_step(0)

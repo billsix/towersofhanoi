@@ -791,12 +791,51 @@ def renaming_rows(comparison: Comparison) -> list[tuple[Segment, Segment]]:
     ]
 
 
-def comparison_list(comparison: Comparison, second: bool) -> list[str]:
-    """One recipe's moves as list rows, one row per step of the comparison.
+def comparison_list_segments(
+    comparison: Comparison, second: bool
+) -> list[list[Segment]]:
+    """One recipe's moves as coloured list rows, one row per step.
 
-    A row is ``<step>: <from> -> <to>``, ending in ``  *`` when the step's
-    moves differ under the renaming; it is empty past the end of a shorter
-    recipe, so the two lists always line up step for step.
+    A row is ``<step>: <from> -> <to>`` with each peg number its own segment,
+    coloured by `Comparison.colour_of` (the second recipe's pegs in the colour
+    of the first-recipe peg that renames to them), ending in a plain ``  *``
+    when the step's moves differ under the renaming. It is empty past the end
+    of a shorter recipe, so the two lists always line up step for step.
+
+    Args:
+        comparison: The comparison to draw.
+        second: The second recipe's moves if True, else the first's.
+
+    Returns:
+        The rows, as segments.
+
+    Examples:
+        >>> a: Recipe = Recipe("a", 2, ((1, 2), (1, 3), (2, 3)), 1, 3)
+        >>> b: Recipe = Recipe("b", 2, ((2, 3), (2, 1), (3, 2)), 2, 1)
+        >>> comparison_list_segments(compare(a, b), second=True)[2]
+        [('3: ', 0), ('3', 2), (' -> ', 0), ('2', 1), ('  *', 0)]
+    """
+    rows: list[list[Segment]] = []
+    row: ComparisonRow
+    for row in comparison.rows:
+        move: tuple[int, int] | None = row.second if second else row.first
+        cell: list[Segment] = (
+            []
+            if move is None
+            else [
+                (f"{row.step}: ", 0),
+                (str(move[0]), comparison.colour_of(move[0], second)),
+                (" -> ", 0),
+                (str(move[1]), comparison.colour_of(move[1], second)),
+            ]
+        )
+        rows.append(cell if row.matches else [*cell, ("  *", 0)])
+    return rows
+
+
+def comparison_list(comparison: Comparison, second: bool) -> list[str]:
+    """One recipe's moves as plain list rows: `comparison_list_segments`,
+    each row's texts joined.
 
     Args:
         comparison: The comparison to draw.
@@ -811,15 +850,10 @@ def comparison_list(comparison: Comparison, second: bool) -> list[str]:
         >>> comparison_list(compare(a, b), second=True)
         ['1: 2 -> 3', '2: 2 -> 1', '3: 3 -> 2  *']
     """
-    rows: list[str] = []
-    row: ComparisonRow
-    for row in comparison.rows:
-        move: tuple[int, int] | None = row.second if second else row.first
-        cell: str = (
-            "" if move is None else f"{row.step}: {move[0]} -> {move[1]}"
-        )
-        rows.append(cell if row.matches else f"{cell}  *")
-    return rows
+    return [
+        "".join(text for text, _ in row)
+        for row in comparison_list_segments(comparison, second)
+    ]
 
 
 def renamed_step_segments(comparison: Comparison, step: int) -> list[Segment]:
