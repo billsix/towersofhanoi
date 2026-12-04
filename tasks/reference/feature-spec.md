@@ -342,12 +342,12 @@ Each feature lists *what it does*, what the UI must let the user **see**/**do**,
   its image share a colour. A wx UI draws the move lists as HTML list boxes, or as one
   rich text view where the binding has none (wxDragon). The pieces come from
   `recipe.renaming_rows`, `recipe.comparison_list_segments`,
-  `recipe.renamed_step_segments`,
-  `recipe.comparison_heading` and `recipe.comparison_summary`, so every UI shows the
-  same text and colours the same pieces. A text UI prints `recipe.format_comparison`:
-  the heading, the renaming table, the two move columns and the summary (William
-  Emerison Six <billsix@gmail.com>, 2026-12-04; record
-  `tasks/compare-recipes-table-and-linked-lists.md`).
+  `recipe.renamed_step_segments`, `recipe.comparison_heading` and
+  `recipe.comparison_summary`, so every UI shows the same text and colours the same
+  pieces. A text UI prints `recipe.format_comparison`: the heading, the renaming table,
+  the two move columns and the summary (William Emerison Six <billsix@gmail.com>,
+  2026-12-04; record
+  `tasks/archive/2026/12/04/compare-recipes-table-and-linked-lists.md`).
 - **Do:** choose the two recipes (a GUI: Recipe → Compare Recipes…, enabled once two
   recipes are saved, with two recipe choosers; a text UI: `compare <a> <b>`, with tab
   completion of both names). In a GUI the two move lists are **linked** as the rebinding

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Run the wxPython and GL smoke tests under Xvfb in the hanoi-python image:
-#   cd python; A=$(realpath ../tasks/adhoc/compare-recipes-table-and-linked-lists)
+#   cd python; A=$(realpath ../tasks/adhoc/compare-recipes-pegs-as-variables-i-t-g)
 #   make shell-exec PODMAN_RUN_FLAGS="--cgroups=disabled -v $A:/adhoc:z" SCRIPT=/adhoc/smoke.sh
 dnf install -y -q xorg-x11-server-Xvfb xorg-x11-xauth >/dev/null 2>&1
 cd /hanoi-python || exit 1
