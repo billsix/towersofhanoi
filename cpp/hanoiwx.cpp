@@ -174,6 +174,14 @@ void draw_badge(wxGraphicsContext& gc,
 
 int optimal_moves(int n) { return (1 << n) - 1; }
 
+// The move-history panel's count line.
+wxString history_header_text(std::size_t count, int optimal) {
+  return wxString::Format("%zu %s  optimal %d (default 1-2-3 labels)",
+                          count,
+                          count == 1 ? "move" : "moves",
+                          optimal);
+}
+
 // Candidate paths for the shared XRC: the /ui mount (the Makefile mounts the
 // repo-root ui/ there), then the in-tree symlink, then a couple of fallbacks.
 wxString find_xrc() {
@@ -813,7 +821,21 @@ class HanoiFrame : public wxFrame {
     wxFont title_font = title->GetFont();
     title_font.MakeBold();
     title->SetFont(title_font);
-    history_header_ = new wxStaticText(panel, wxID_ANY, "");
+    // The header's width is fixed at the widest it can get (a four-digit
+    // count at the largest disc count) and longer text is ellipsized, so
+    // the panel, and the board beside it, keep their size while the
+    // count changes ("1 move" is narrower than "0 moves").
+    history_header_ = new wxStaticText(panel,
+                                       wxID_ANY,
+                                       "",
+                                       wxDefaultPosition,
+                                       wxDefaultSize,
+                                       wxST_NO_AUTORESIZE | wxST_ELLIPSIZE_END);
+    history_header_->SetMinSize(wxSize(
+        history_header_
+            ->GetTextExtent(history_header_text(9999, optimal_moves(kMaxDisks)))
+            .GetWidth(),
+        -1));
     history_list_ = new wxListBox(panel, wxID_ANY);
     history_list_->SetFont(mono);
     // Tall enough for twelve rows of the list's own font.
@@ -1668,12 +1690,8 @@ class HanoiFrame : public wxFrame {
     if (history_back_ != nullptr) {
       history_back_->Enable(review_count_ > 0);
     }
-    const std::size_t count = moves.size();
     history_header_->SetLabel(
-        wxString::Format("%zu %s  optimal %d (default 1-2-3 labels)",
-                         count,
-                         count == 1 ? "move" : "moves",
-                         optimal_moves(game_.num_disks())));
+        history_header_text(moves.size(), optimal_moves(game_.num_disks())));
   }
 
   // The persistent goal line in the status bar (field 0) for the current disc

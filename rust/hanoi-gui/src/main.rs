@@ -425,11 +425,9 @@ impl GuiState {
             self.history_list.set_selection(*count as u32 - 1, true);
         }
         self.history_back.enable(self.review.is_some());
-        let count: usize = self.recorder.default_moves.len();
-        self.history_header.set_label(&format!(
-            "{count} {noun}  optimal {} (default 1-2-3 labels)",
+        self.history_header.set_label(&history_header_text(
+            self.recorder.default_moves.len(),
             self.min_moves(),
-            noun = if count == 1 { "move" } else { "moves" }
         ));
     }
 
@@ -729,6 +727,12 @@ fn on_move(state: &Rc<RefCell<GuiState>>, from_label: u32, to_label: u32) {
         show_rebinding(&frame, "Rebinding for your move", &moves, labelling);
     }
     celebrate_win(state);
+}
+
+/// The move-history panel's count line.
+fn history_header_text(count: usize, optimal: u64) -> String {
+    let noun: &str = if count == 1 { "move" } else { "moves" };
+    format!("{count} {noun}  optimal {optimal} (default 1-2-3 labels)")
 }
 
 /// The fixed-width font every text view that shows aligned columns uses (the
@@ -1703,6 +1707,17 @@ fn main() {
             history_title.set_font(&bold);
         }
         let history_header: StaticText = StaticText::builder(&history_panel).with_label("").build();
+        // The header's width is fixed at the widest it can get (a four-digit
+        // count at the largest disc count), so the panel, and the board beside
+        // it, keep their size while the count changes ("1 move" is narrower
+        // than "0 moves"). wxDragon has no no-autoresize style; the sizer
+        // lays the header out at this minimum width either way.
+        history_header.set_min_size(Size::new(
+            history_header
+                .get_text_extent(&history_header_text(9999, (1u64 << MAX_DISKS) - 1))
+                .width,
+            -1,
+        ));
         let history_list: ListBox = ListBox::builder(&history_panel).build();
         if let Some(mono) = monospace_font() {
             history_list.set_font(&mono);

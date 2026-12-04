@@ -100,6 +100,18 @@ _OK_ACCENT: wx.Colour = wx.Colour(40, 150, 60)
 _NO_ACCENT: wx.Colour = wx.Colour(200, 55, 55)
 
 
+def history_header_text(count: int, optimal: int) -> str:
+    """The move-history panel's count line.
+
+    >>> history_header_text(1, 7)
+    '1 move · optimal 7 (default 1-2-3 labels)'
+    >>> history_header_text(2, 7)
+    '2 moves · optimal 7 (default 1-2-3 labels)'
+    """
+    noun: str = "move" if count == 1 else "moves"
+    return f"{count} {noun} · optimal {optimal} (default 1-2-3 labels)"
+
+
 class _LegalMoveDiagram(wx.Panel):
     """A small figure teaching the one rule: a smaller disc may rest on a
     larger one (left, allowed); a larger disc may never rest on a smaller one
@@ -509,7 +521,21 @@ class HanoiFrame(wx.Frame):
         title_font: wx.Font = title.GetFont()
         title_font.MakeBold()
         title.SetFont(title_font)
-        self._history_header = wx.StaticText(panel, label="")
+        # The header's width is fixed at the widest it can get (a four-digit
+        # count at the largest disc count) and longer text is ellipsized, so
+        # the panel, and the board beside it, keep their size while the count
+        # changes ("1 move" is narrower than "0 moves").
+        self._history_header = wx.StaticText(
+            panel, label="", style=wx.ST_NO_AUTORESIZE | wx.ST_ELLIPSIZE_END
+        )
+        self._history_header.SetMinSize(
+            wx.Size(
+                self._history_header.GetTextExtent(
+                    history_header_text(9999, 2**MAX_DISKS - 1)
+                ).width,
+                -1,
+            )
+        )
         self._history_list = wx.ListBox(panel)
         self._history_list.SetFont(mono)
         # Clicking a move (or arrowing through them) shows the board as it was
@@ -1208,11 +1234,8 @@ class HanoiFrame(wx.Frame):
             self._history_list.SetSelection(self._review_count - 1)
         if self._history_back is not None:
             self._history_back.Enable(self._review_count is not None)
-        count: int = len(moves)
-        noun: str = "move" if count == 1 else "moves"
         self._history_header.SetLabel(
-            f"{count} {noun} · optimal {self.session.min_moves()} "
-            "(default 1-2-3 labels)"
+            history_header_text(len(moves), self.session.min_moves())
         )
 
     def _update_goal(self) -> None:
