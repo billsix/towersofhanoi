@@ -6,6 +6,7 @@ llvmpipe in Xvfb is enough). Run it from the Python subproject:
 
     cd python
     podman run --rm --entrypoint /bin/bash \
+      -e PYGLFW_LIBRARY=/usr/lib64/libglfw.so.3 \
       -v "$PWD":/hanoi-python:Z hanoi-python \
       -c 'dnf install -y xorg-x11-server-Xvfb >/dev/null 2>&1; \
           cd /hanoi-python && xvfb-run -a -s "-screen 0 1280x800x24" \
@@ -52,7 +53,11 @@ def run_frames(app: HanoiGL, renderer: GlfwRenderer, count: int) -> None:
 
 
 def drag(
-    app: HanoiGL, renderer: GlfwRenderer, size: int, from_peg: int, to_peg: int
+    app: HanoiGL,
+    renderer: GlfwRenderer,
+    size: int,
+    from_peg: int,
+    to_peg: int,
 ) -> None:
     """Pick disc `size` off `from_peg`, carry it over `to_peg`, drop it, and
     run frames until it lands (the mouse is simulated by calling the app's

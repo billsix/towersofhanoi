@@ -130,7 +130,11 @@ class Recorder:
         del self.default_moves[count:]
 
     def to_recipe(
-        self, name: str, disk_count: int, start_peg: int = 1, goal_peg: int = 3
+        self,
+        name: str,
+        disk_count: int,
+        start_peg: int = 1,
+        goal_peg: int = 3,
     ) -> Recipe:
         """Freeze the recorded moves into a named `Recipe`.
 
@@ -193,7 +197,9 @@ def replay_default_moves(
         [[1], [], []]
     """
     game: HanoiGame = HanoiGame(
-        num_disks=num_disks, start_peg=start_peg, goal_peg=goal_peg
+        num_disks=num_disks,
+        start_peg=start_peg,
+        goal_peg=goal_peg,
     )
     from_default: int
     to_default: int
@@ -303,7 +309,9 @@ class StepResult:
 
 
 def apply_iter(
-    recipe: Recipe, game: HanoiGame, labelling: Labelling
+    recipe: Recipe,
+    game: HanoiGame,
+    labelling: Labelling,
 ) -> Iterator[StepResult]:
     """Replay `recipe` against `game` under `labelling`.
 
@@ -362,7 +370,9 @@ def apply_iter(
     to_label: int
     for from_label, to_label in recipe.default_moves:
         physical: tuple[int, int] | None = labels_to_towers(
-            labelling, from_label, to_label
+            labelling,
+            from_label,
+            to_label,
         )
         if physical is None:
             yield StepResult(
@@ -405,7 +415,9 @@ def apply_iter(
 
 
 def apply(
-    recipe: Recipe, game: HanoiGame, labelling: Labelling
+    recipe: Recipe,
+    game: HanoiGame,
+    labelling: Labelling,
 ) -> list[StepResult]:
     """Exhaust `apply_iter` and return all results.
 
@@ -485,7 +497,8 @@ def format_rebinding(labelling: Labelling) -> list[str]:
 
 
 def rebound_moves(
-    moves: Sequence[tuple[int, int]], labelling: Labelling
+    moves: Sequence[tuple[int, int]],
+    labelling: Labelling,
 ) -> tuple[tuple[int, int], ...]:
     """Rewrite each move onto the 1-indexed physical pegs it lands on.
 
@@ -628,20 +641,28 @@ class Comparison:
     rows: tuple[ComparisonRow, ...]
 
     def colour_of(self, peg: int, renamed: bool) -> int:
-        """The colour label of a peg in the comparison: its peg in `first`.
+        """The colour label of a peg in the comparison: its role's colour.
 
-        A peg of `first` keeps its own number as colour label; a peg of the
-        renamed or second column takes the label of the `first` peg that
-        renames to it, so a peg and its image share a colour.
+        A peg's role in its recipe is I (initial, the start peg), T
+        (temporary, the third peg) or G (goal), coloured 1, 2 and 3 in every
+        comparison. The renaming maps each role of `first` to the same role of
+        `second`, so a peg and its image share a colour.
 
         Args:
             peg: A 1-indexed peg number.
-            renamed: Whether `peg` is in the renamed or second column.
+            renamed: Whether `peg` is in the renamed or second column, so
+                named in `second`.
 
         Returns:
             The colour label 1, 2 or 3 (the palette of labels 1, 2, 3).
+
+        Examples:
+            >>> a: Recipe = Recipe("a", 2, ((1, 2), (1, 3), (2, 3)), 2, 1)
+            >>> c: Comparison = compare(a, a)
+            >>> [c.colour_of(peg, renamed=False) for peg in (1, 2, 3)]
+            [3, 1, 2]
         """
-        return self.renaming.index(peg) + 1 if renamed else peg
+        return role_pegs(self.second if renamed else self.first).index(peg) + 1
 
     @property
     def differing(self) -> int:
@@ -649,8 +670,37 @@ class Comparison:
         return sum(1 for row in self.rows if not row.matches)
 
 
+# The roles of the three pegs in a recipe, in colour order: I (initial, the
+# start peg), T (temporary, the third peg), G (goal).
+ROLES: tuple[str, str, str] = ("I", "T", "G")
+ROLE_LEGEND: str = "I = initial, T = temporary, G = goal"
+
+
+def role_pegs(recipe: Recipe) -> tuple[int, int, int]:
+    """The pegs bound to the roles I, T and G by a recipe.
+
+    Args:
+        recipe: A recipe.
+
+    Returns:
+        Its start peg, its third peg and its goal peg.
+
+    Examples:
+        >>> role_pegs(Recipe("b", 2, ((2, 3), (2, 1), (3, 1)), 2, 1))
+        (2, 3, 1)
+    """
+    return (
+        recipe.start_peg,
+        6 - recipe.start_peg - recipe.goal_peg,
+        recipe.goal_peg,
+    )
+
+
 def peg_renaming(
-    first_start: int, first_goal: int, second_start: int, second_goal: int
+    first_start: int,
+    first_goal: int,
+    second_start: int,
+    second_goal: int,
 ) -> tuple[int, int, int]:
     """The renaming that turns the first pair of pegs into the second.
 
@@ -707,11 +757,15 @@ def compare(first: Recipe, second: Recipe) -> Comparison:
     if first.disk_count != second.disk_count:
         raise ValueError(COMPARE_SAME_DISC_COUNT)
     renaming: tuple[int, int, int] = peg_renaming(
-        first.start_peg, first.goal_peg, second.start_peg, second.goal_peg
+        first.start_peg,
+        first.goal_peg,
+        second.start_peg,
+        second.goal_peg,
     )
 
     def at(
-        moves: tuple[tuple[int, int], ...], i: int
+        moves: tuple[tuple[int, int], ...],
+        i: int,
     ) -> tuple[int, int] | None:
         """Return `moves[i]`, or None past the end.
 
@@ -734,7 +788,11 @@ def compare(first: Recipe, second: Recipe) -> Comparison:
         b: tuple[int, int] | None = at(second.default_moves, i)
         rows.append(
             ComparisonRow(
-                i + 1, a, renamed, b, renamed is not None and renamed == b
+                i + 1,
+                a,
+                renamed,
+                b,
+                renamed is not None and renamed == b,
             )
         )
     return Comparison(first, second, renaming, tuple(rows))
@@ -749,164 +807,305 @@ COMPARE_SAME_DISC_COUNT: str = (
 Segment = tuple[str, int]
 
 
-def comparison_segments(comparison: Comparison) -> list[list[Segment]]:
-    """The comparison as lines of coloured segments.
+def comparison_heading(comparison: Comparison) -> str:
+    """The line naming both recipes, their pegs and the disc count.
 
-    Every front-end draws these lines; one without colour joins the texts
-    (`format_comparison`). Each peg number is its own segment, coloured by
-    `Comparison.colour_of`; a row whose moves differ ends in ``  *``.
+    Args:
+        comparison: The comparison to describe.
+
+    Returns:
+        The heading.
+    """
+    first: Recipe = comparison.first
+    second: Recipe = comparison.second
+    return (
+        f"Comparing {first.name!r} (peg {first.start_peg} to peg "
+        f"{first.goal_peg}) with {second.name!r} (peg {second.start_peg} to "
+        f"peg {second.goal_peg}), {first.disk_count} discs:"
+    )
+
+
+def renaming_rows(comparison: Comparison) -> list[tuple[Segment, Segment]]:
+    """The renaming as a table: one row per peg of the first recipe.
+
+    A row holds ``peg p`` of the first recipe and the peg it becomes in the
+    second, both in the colour of `p`.
 
     Args:
         comparison: The comparison to draw.
 
     Returns:
-        The lines: a heading, the renaming, the column headings, one line per
-        step, and a summary.
-    """
-    first: Recipe = comparison.first
-    second: Recipe = comparison.second
+        Three rows, for pegs 1, 2 and 3 of the first recipe.
 
-    def move_cell(
-        move: tuple[int, int] | None, step: int, renamed: bool
-    ) -> list[Segment]:
-        """The segments of one move cell, ``<step>: <from> -> <to>``.
+    Examples:
+        >>> a: Recipe = Recipe("a", 2, ((1, 2), (1, 3), (2, 3)), 1, 3)
+        >>> b: Recipe = Recipe("b", 2, ((2, 3), (2, 1), (3, 1)), 2, 1)
+        >>> renaming_rows(compare(a, b))[0]
+        (('peg 1', 1), ('peg 2', 1))
+    """
+    return [
+        (
+            (f"peg {peg}", comparison.colour_of(peg, False)),
+            (
+                f"peg {comparison.renaming[peg - 1]}",
+                comparison.colour_of(peg, False),
+            ),
+        )
+        for peg in (1, 2, 3)
+    ]
+
+
+def binding_rows(comparison: Comparison) -> list[tuple[Segment, Segment]]:
+    """The roles as variables: one row per role, each recipe's peg for it.
+
+    A row holds ``I = <peg>`` for the first recipe and for the second, both in
+    the role's colour, so a reader sees the colours as the variables I, T and
+    G, bound to different pegs by each recipe.
+
+    Args:
+        comparison: The comparison to draw.
+
+    Returns:
+        Three rows, for I, T and G.
+
+    Examples:
+        >>> a: Recipe = Recipe("a", 2, ((1, 2), (1, 3), (2, 3)), 1, 3)
+        >>> b: Recipe = Recipe("b", 2, ((2, 3), (2, 1), (3, 1)), 2, 1)
+        >>> binding_rows(compare(a, b))
+        [(('I = 1', 1), ('I = 2', 1)), (('T = 2', 2), ('T = 3', 2)), \
+(('G = 3', 3), ('G = 1', 3))]
+    """
+    firsts: tuple[int, int, int] = role_pegs(comparison.first)
+    seconds: tuple[int, int, int] = role_pegs(comparison.second)
+    return [
+        ((f"{role} = {firsts[k]}", k + 1), (f"{role} = {seconds[k]}", k + 1))
+        for k, role in enumerate(ROLES)
+    ]
+
+
+def comparison_list_segments(
+    comparison: Comparison,
+    second: bool,
+) -> list[list[Segment]]:
+    """One recipe's moves as coloured list rows, one row per step.
+
+    A row is ``<step>: <from> -> <to>`` with each peg number its own segment,
+    coloured by `Comparison.colour_of` (the second recipe's pegs in the colour
+    of the first-recipe peg that renames to them), ending in a plain ``  *``
+    when the step's moves differ under the renaming. It is empty past the end
+    of a shorter recipe, so the two lists always line up step for step.
+
+    Args:
+        comparison: The comparison to draw.
+        second: The second recipe's moves if True, else the first's.
+
+    Returns:
+        The rows, as segments.
+
+    Examples:
+        >>> a: Recipe = Recipe("a", 2, ((1, 2), (1, 3), (2, 3)), 1, 3)
+        >>> b: Recipe = Recipe("b", 2, ((2, 3), (2, 1), (3, 2)), 2, 1)
+        >>> comparison_list_segments(compare(a, b), second=True)[2]
+        [('3: ', 0), ('3', 2), (' -> ', 0), ('2', 1), ('  *', 0)]
+    """
+    rows: list[list[Segment]] = []
+    row: ComparisonRow
+    for row in comparison.rows:
+        move: tuple[int, int] | None = row.second if second else row.first
+        cell: list[Segment] = (
+            []
+            if move is None
+            else [
+                (f"{row.step}: ", 0),
+                (str(move[0]), comparison.colour_of(move[0], second)),
+                (" -> ", 0),
+                (str(move[1]), comparison.colour_of(move[1], second)),
+            ]
+        )
+        rows.append(cell if row.matches else [*cell, ("  *", 0)])
+    return rows
+
+
+def comparison_list(comparison: Comparison, second: bool) -> list[str]:
+    """One recipe's moves as plain list rows: `comparison_list_segments`,
+    each row's texts joined.
+
+    Args:
+        comparison: The comparison to draw.
+        second: The second recipe's moves if True, else the first's.
+
+    Returns:
+        The rows.
+
+    Examples:
+        >>> a: Recipe = Recipe("a", 2, ((1, 2), (1, 3), (2, 3)), 1, 3)
+        >>> b: Recipe = Recipe("b", 2, ((2, 3), (2, 1), (3, 2)), 2, 1)
+        >>> comparison_list(compare(a, b), second=True)
+        ['1: 2 -> 3', '2: 2 -> 1', '3: 3 -> 2  *']
+    """
+    return [
+        "".join(text for text, _ in row)
+        for row in comparison_list_segments(comparison, second)
+    ]
+
+
+def renamed_step_segments(comparison: Comparison, step: int) -> list[Segment]:
+    """One step of the first recipe renamed, beside the second's move.
+
+    The line a GUI shows under the two lists for the selected step. Each peg
+    number is its own segment, coloured by `Comparison.colour_of`.
+
+    Args:
+        comparison: The comparison.
+        step: A 1-indexed step.
+
+    Returns:
+        The line's segments.
+
+    Examples:
+        >>> a: Recipe = Recipe("a", 2, ((1, 2), (1, 3), (2, 3)), 1, 3)
+        >>> b: Recipe = Recipe("b", 2, ((2, 3), (2, 1), (3, 2)), 2, 1)
+        >>> c: Comparison = compare(a, b)
+        >>> "".join(text for text, _ in renamed_step_segments(c, 3))
+        "Step 3: 'a' 2 -> 3, renamed 3 -> 1; 'b' 3 -> 2 (differs)."
+        >>> renamed_step_segments(c, 3)[1:3]
+        [('2', 2), (' -> ', 0)]
+    """
+    row: ComparisonRow = comparison.rows[step - 1]
+    first: str = comparison.first.name
+    second: str = comparison.second.name
+
+    def move_segments(move: tuple[int, int], renamed: bool) -> list[Segment]:
+        """The two coloured pegs of a move, ``<from> -> <to>``.
 
         Args:
-            move: The move, or None for an empty cell.
-            step: The 1-indexed step number.
-            renamed: Whether the cell is in the renamed or second column.
+            move: The move.
+            renamed: Whether its pegs are named in the second recipe.
 
         Returns:
-            The cell's segments; empty for an empty cell.
+            Three segments.
         """
-        if move is None:
-            return []
         return [
-            (f"{step}: ", 0),
             (str(move[0]), comparison.colour_of(move[0], renamed)),
             (" -> ", 0),
             (str(move[1]), comparison.colour_of(move[1], renamed)),
         ]
 
-    def padded(cell: list[Segment], width: int) -> list[Segment]:
-        """Pad a cell with spaces to `width` characters.
-
-        Args:
-            cell: The cell's segments.
-            width: The column width.
-
-        Returns:
-            The segments plus one blank segment of padding.
-        """
-        used: int = sum(len(text) for text, _ in cell)
-        return [*cell, (" " * (width - used), 0)]
-
-    headers: tuple[str, str, str] = (first.name, "Renamed", second.name)
-    cells: list[tuple[list[Segment], list[Segment], list[Segment]]] = [
-        (
-            move_cell(row.first, row.step, False),
-            move_cell(row.renamed, row.step, True),
-            move_cell(row.second, row.step, True),
-        )
-        for row in comparison.rows
-    ]
-    widths: list[int] = [
-        max(
-            [
-                len(headers[column]),
-                *(sum(len(t) for t, _ in cell[column]) for cell in cells),
-            ]
-        )
-        for column in range(3)
-    ]
-    renaming: list[Segment] = [("  Renaming: ", 0)]
-    peg: int
-    for peg in (1, 2, 3):
-        if peg > 1:
-            renaming.append((", ", 0))
-        image: int = comparison.renaming[peg - 1]
-        renaming += [
-            ("peg ", 0),
-            (str(peg), peg),
-            (" -> peg ", 0),
-            (str(image), peg),
-        ]
-    lines: list[list[Segment]] = [
-        [
-            (
-                f"Comparing {first.name!r} (peg {first.start_peg} to peg "
-                f"{first.goal_peg}) with {second.name!r} (peg "
-                f"{second.start_peg} to peg {second.goal_peg}), "
-                f"{first.disk_count} discs:",
-                0,
-            )
-        ],
-        renaming,
-        [
-            (
-                "  "
-                + "   ".join(
-                    h.ljust(w) for h, w in zip(headers, widths)
-                ).rstrip(),
-                0,
-            )
-        ],
-        [("  " + "   ".join("-" * w for w in widths), 0)],
-    ]
-    row: ComparisonRow
-    cell: tuple[list[Segment], list[Segment], list[Segment]]
-    for row, cell in zip(comparison.rows, cells):
-        line: list[Segment] = [
-            ("  ", 0),
-            *padded(cell[0], widths[0]),
-            ("   ", 0),
-            *padded(cell[1], widths[1]),
-            ("   ", 0),
-            *padded(cell[2], widths[2]),
-        ]
-        if not row.matches:
-            line.append(("  *", 0))
-        lines.append(line)
-    differing: int = comparison.differing
-    lines.append(
-        [
-            (
-                "  Every move matches under the renaming."
-                if differing == 0
-                else f"  {differing} of {len(comparison.rows)} steps "
-                f"{'differs' if differing == 1 else 'differ'} (marked *).",
-                0,
-            )
+    left: list[Segment] = (
+        [(f"Step {step}: {first!r} has no move", 0)]
+        if row.first is None or row.renamed is None
+        else [
+            (f"Step {step}: {first!r} ", 0),
+            *move_segments(row.first, False),
+            (", renamed ", 0),
+            *move_segments(row.renamed, True),
         ]
     )
-    return lines
+    right: list[Segment] = (
+        [(f"; {second!r} has no move", 0)]
+        if row.second is None
+        else [(f"; {second!r} ", 0), *move_segments(row.second, True)]
+    )
+    return [*left, *right, (" (differs)." if not row.matches else ".", 0)]
+
+
+def comparison_summary(comparison: Comparison) -> str:
+    """The line counting the steps that differ.
+
+    Args:
+        comparison: The comparison.
+
+    Returns:
+        The summary.
+    """
+    differing: int = comparison.differing
+    if differing == 0:
+        return "Every move matches under the renaming."
+    verb: str = "differs" if differing == 1 else "differ"
+    return f"{differing} of {len(comparison.rows)} steps {verb} (marked *)."
 
 
 def format_comparison(comparison: Comparison) -> list[str]:
-    """The comparison as plain text lines, for a front-end without colour.
+    """The comparison as plain text lines, for a front-end without lists.
 
-    Trailing spaces are trimmed.
+    The heading, the renaming table, the roles as variables (each recipe's
+    peg for I, T and G), the two recipes' moves in two columns, and the
+    summary. Trailing spaces are trimmed.
 
     Args:
         comparison: The comparison to draw.
 
     Returns:
-        The lines of `comparison_segments`, each joined.
+        The lines.
 
     Examples:
         >>> a: Recipe = Recipe("a", 2, ((1, 2), (1, 3), (2, 3)), 1, 3)
         >>> b: Recipe = Recipe("b", 2, ((2, 3), (2, 1), (3, 2)), 2, 1)
         >>> print("\\n".join(format_comparison(compare(a, b))))
         Comparing 'a' (peg 1 to peg 3) with 'b' (peg 2 to peg 1), 2 discs:
-          Renaming: peg 1 -> peg 2, peg 2 -> peg 3, peg 3 -> peg 1
-          a           Renamed     b
-          ---------   ---------   ---------
-          1: 1 -> 2   1: 2 -> 3   1: 2 -> 3
-          2: 1 -> 3   2: 2 -> 1   2: 2 -> 1
-          3: 2 -> 3   3: 3 -> 1   3: 3 -> 2  *
+          Renaming:
+            a       b
+            -----   -----
+            peg 1   peg 2
+            peg 2   peg 3
+            peg 3   peg 1
+          Variables (I = initial, T = temporary, G = goal):
+            a       b
+            -----   -----
+            I = 1   I = 2
+            T = 2   T = 3
+            G = 3   G = 1
+          a           b
+          ---------   ---------
+          1: 1 -> 2   1: 2 -> 3
+          2: 1 -> 3   2: 2 -> 1
+          3: 2 -> 3   3: 3 -> 2  *
           1 of 3 steps differs (marked *).
     """
+
+    def columns(left: list[str], right: list[str], indent: str) -> list[str]:
+        """Two columns under the two recipe names, with a rule.
+
+        Args:
+            left: The first column's rows.
+            right: The second column's rows.
+            indent: The spaces before each line.
+
+        Returns:
+            The header, the rule and one line per row, trimmed.
+        """
+        names: tuple[str, str] = (comparison.first.name, comparison.second.name)
+        widths: tuple[int, int] = (
+            max(len(text) for text in [names[0], *left]),
+            max(len(text.removesuffix("  *")) for text in [names[1], *right]),
+        )
+        return [
+            f"{indent}{a.ljust(widths[0])}   {b}".rstrip()
+            for a, b in [
+                names,
+                ("-" * widths[0], "-" * widths[1]),
+                *zip(left, right),
+            ]
+        ]
+
+    renaming: list[tuple[Segment, Segment]] = renaming_rows(comparison)
+    first_column: list[str] = [
+        cell.removesuffix("  *") for cell in comparison_list(comparison, False)
+    ]
     return [
-        "".join(text for text, _ in line).rstrip()
-        for line in comparison_segments(comparison)
+        comparison_heading(comparison),
+        "  Renaming:",
+        *columns(
+            [left[0] for left, _ in renaming],
+            [right[0] for _, right in renaming],
+            indent="    ",
+        ),
+        f"  Variables ({ROLE_LEGEND}):",
+        *columns(
+            [left[0] for left, _ in binding_rows(comparison)],
+            [right[0] for _, right in binding_rows(comparison)],
+            indent="    ",
+        ),
+        *columns(first_column, comparison_list(comparison, True), indent="  "),
+        f"  {comparison_summary(comparison)}",
     ]

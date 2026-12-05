@@ -71,7 +71,8 @@ def test_byhand_page_matches_generator(n: int) -> None:
     """``docs/source/byhandN.rst`` equals the generator's output (no drift)."""
     generator: ModuleType = _load_generator()
     page: Callable[[int], str] = cast(
-        "Callable[[int], str]", vars(generator)["page"]
+        "Callable[[int], str]",
+        vars(generator)["page"],
     )
     expected: str = page(n)
     actual: str = (_DOCS / f"byhand{n}.rst").read_text()

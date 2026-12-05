@@ -16,6 +16,9 @@ import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.Spinner
+import android.widget.TableLayout
+import android.widget.TableRow
+import android.widget.TextView
 import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -510,8 +513,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * The recipe comparison: two choosers over the comparison text, each peg number in the
-     * colour of its colour label, so a peg of the first recipe and its image share a colour.
+     * The recipe comparison: two choosers over the renaming table, the two recipes' moves as the
+     * two columns of one table (a tap selects the step in both), and the selected step renamed.
+     * Every peg number is in the colour of its colour label, so a peg of the first recipe and its
+     * image share a colour.
      */
     private fun buildCompareRecipes(builder: AlertDialog.Builder, state: DialogState.CompareRecipes) {
         val content: DialogCompareRecipesBinding = DialogCompareRecipesBinding.inflate(layoutInflater)
@@ -538,36 +543,101 @@ class MainActivity : AppCompatActivity() {
         for (chooser: Spinner in choosers) {
             chooser.onItemSelectedListener = onChoose
         }
-        content.compareText.text = comparisonText(state.result)
+        showComparison(content, listOf(state.first, state.second), state.result)
         builder
             .setTitle(R.string.dialog_compare_title)
             .setView(content.root)
             .setPositiveButton(R.string.dialog_close) { _, _ -> session.dismissDialog() }
     }
 
-    /** The comparison's lines with each peg number coloured and bold, or the engine's message. */
-    private fun comparisonText(result: CompareResult): CharSequence {
-        val compared: CompareResult.Compared =
-            result as? CompareResult.Compared ?: return result.lines.joinToString("\n")
+    /** Fills the comparison dialog from [result] of the recipes [names], or the engine's message. */
+    private fun showComparison(
+        content: DialogCompareRecipesBinding,
+        names: List<String>,
+        result: CompareResult,
+    ) {
+        val compared: CompareResult.Compared? = result as? CompareResult.Compared
+        val shown: Boolean = compared != null
+        content.compareRenamingLabel.isVisible = shown
+        content.compareRenaming.isVisible = shown
+        content.compareVariables.isVisible = shown
+        content.compareMoves.isVisible = shown
+        content.compareStep.isVisible = shown
+        content.compareSummary.isVisible = shown
+        if (compared == null) {
+            content.compareHeading.text = result.lines.joinToString("\n")
+            return
+        }
+        content.compareHeading.text = compared.heading
+
+        fun cell(text: CharSequence, bold: Boolean = false): TextView =
+            TextView(this).apply {
+                this.text = text
+                setPadding(0, 0, resources.getDimensionPixelSize(R.dimen.gap), 0)
+                typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.MONOSPACE
+            }
+
+        fun headerRow(table: TableLayout) {
+            table.addView(TableRow(this).apply { names.forEach { name: String -> addView(cell(name, bold = true)) } })
+        }
+
+        content.compareRenaming.removeAllViews()
+        headerRow(content.compareRenaming)
+        for (row: List<ComparisonSegment> in compared.renamingRows) {
+            content.compareRenaming.addView(
+                TableRow(this).apply { row.forEach { segment: ComparisonSegment -> addView(cell(coloured(listOf(segment)))) } },
+            )
+        }
+        content.compareBindings.removeAllViews()
+        headerRow(content.compareBindings)
+        for (row: List<ComparisonSegment> in compared.bindingRows) {
+            content.compareBindings.addView(
+                TableRow(this).apply { row.forEach { segment: ComparisonSegment -> addView(cell(coloured(listOf(segment)))) } },
+            )
+        }
+        content.compareMoves.removeAllViews()
+        headerRow(content.compareMoves)
+        val rows: List<TableRow> =
+            compared.firstMoves.zip(compared.secondMoves).map {
+                (left: List<ComparisonSegment>, right: List<ComparisonSegment>) ->
+                TableRow(this).apply {
+                    setBackgroundResource(R.drawable.bg_row)
+                    minimumHeight = resources.getDimensionPixelSize(R.dimen.touch_target)
+                    addView(cell(coloured(left)))
+                    addView(cell(coloured(right)))
+                }
+            }
+
+        fun select(index: Int) {
+            rows.forEachIndexed { i: Int, row: TableRow -> row.isActivated = i == index }
+            content.compareStep.text = coloured(compared.steps[index])
+        }
+        rows.forEachIndexed { index: Int, row: TableRow ->
+            row.setOnClickListener { select(index) }
+            content.compareMoves.addView(row)
+        }
+        content.compareSummary.text = compared.summary
+        if (rows.isNotEmpty()) {
+            select(0)
+        }
+    }
+
+    /** [segments] joined, each peg number coloured and bold in its colour label's colour. */
+    private fun coloured(segments: List<ComparisonSegment>): CharSequence {
         val labelColours: List<Int> =
             listOf(R.color.label_1, R.color.label_2, R.color.label_3).map { id: Int ->
                 ContextCompat.getColor(this, id)
             }
         val text: SpannableStringBuilder = SpannableStringBuilder()
-        compared.segments.forEachIndexed { index: Int, line: List<ComparisonSegment> ->
-            if (index > 0) {
-                text.append("\n")
-            }
-            for (segment: ComparisonSegment in line) {
-                if (segment.colourLabel == 0) {
-                    text.append(segment.text)
-                } else {
-                    text.inSpans(
-                        ForegroundColorSpan(labelColours[segment.colourLabel - 1]),
-                        StyleSpan(Typeface.BOLD),
-                    ) {
-                        append(segment.text)
-                    }
+        for (segment: ComparisonSegment in segments) {
+            if (segment.colourLabel == 0) {
+                text.append(segment.text)
+            } else {
+                text.inSpans(
+                    ForegroundColorSpan(labelColours[segment.colourLabel - 1]),
+                    StyleSpan(Typeface.BOLD),
+                ) {
+                    append(segment.text)
                 }
             }
         }

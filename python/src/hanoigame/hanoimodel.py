@@ -164,7 +164,8 @@ class HanoiGame:
             if is_valid_move(from_p, to_p):
 
                 def make_action(
-                    from_peg_idx: int, to_peg_idx: int
+                    from_peg_idx: int,
+                    to_peg_idx: int,
                 ) -> Callable[[], None]:
                     """Build the closure that performs one specific move."""
 

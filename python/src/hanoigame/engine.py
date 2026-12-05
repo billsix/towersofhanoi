@@ -105,7 +105,9 @@ class GameSession:
             ValueError: If the start and goal pegs are the same.
         """
         self.game = HanoiGame(
-            num_disks=num_disks, start_peg=start_peg, goal_peg=goal_peg
+            num_disks=num_disks,
+            start_peg=start_peg,
+            goal_peg=goal_peg,
         )
         self.labelling: Labelling = Labelling.ONE_TWO_THREE
         self.recorder = Recorder()
@@ -141,7 +143,9 @@ class GameSession:
             'solve-3-2to3'
         """
         return default_recipe_name(
-            self.num_disks, self.start_peg + 1, self.goal_peg + 1
+            self.num_disks,
+            self.start_peg + 1,
+            self.goal_peg + 1,
         )
 
     @property
@@ -218,7 +222,9 @@ class GameSession:
         )
 
     def move_teaching_lines(
-        self, cmd: Command, result: "DispatchResult"
+        self,
+        cmd: Command,
+        result: "DispatchResult",
     ) -> list[str]:
         """Extra teaching lines a TEXT frontend should print after a plain
         move: the three-column rebinding table for that single move, but only
@@ -314,7 +320,9 @@ class GameSession:
             redrawn board), or a one-line explanation if the move is illegal.
         """
         physical: tuple[int, int] | None = labels_to_towers(
-            self.labelling, cmd.from_label, cmd.to_label
+            self.labelling,
+            cmd.from_label,
+            cmd.to_label,
         )
         if physical is None:
             return [f"Label out of range: {cmd.from_label}, {cmd.to_label}."]
@@ -386,7 +394,8 @@ class GameSession:
         # the default labelling. The GUI shows the same three panels as scroll
         # lists. See tasks/record-recipe-bindings-and-show-rebinding.md.
         table: list[str] = format_rebinding_table(
-            recipe.default_moves, self.labelling
+            recipe.default_moves,
+            self.labelling,
         )
         show_table: bool = bool(table)
         if show_table:
@@ -396,7 +405,8 @@ class GameSession:
         step: int
         result: StepResult
         for step, result in enumerate(
-            apply_iter(recipe, self.game, self.labelling), start=1
+            apply_iter(recipe, self.game, self.labelling),
+            start=1,
         ):
             if result.ok:
                 # When the three-panel table is shown it already lists every

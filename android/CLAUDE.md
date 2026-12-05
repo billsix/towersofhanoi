@@ -29,9 +29,8 @@ conforms to. The two engines compared, with measurements:
   `uniffi-bindgen`), `generateUniffiBindings` writes the Kotlin bindings to
   `build/generated/uniffi/` (**never edit them; change the Rust and rebuild**), and
   `cargoNdkBuild` builds `libhanoigame_uniffi.so` for `arm64-v8a` and `x86_64` into
-  `build/jniLibs/`. Its tests run the test kit against the Rust code on the JVM;
-  `RustGoldenTranscriptTest` lists the 18 lines the Rust crate words differently from
-  the oracle.
+  `build/jniLibs/`. Its tests run the test kit and the golden transcripts against the
+  Rust code on the JVM; every line matches the oracle.
 - `app/` — the Android application: XML layouts with view binding, stock AndroidX only
   (no Material Components, no Fossify `Commons`, no Compose). Tablet layouts in
   `res/layout-sw600dp/`, phone layouts in `res/layout/`. The flavour dimension `engine`
@@ -239,7 +238,7 @@ touch are unverified. Kotlin paths are under
 | 20 Win celebration, save at the new-game boundary | met | `game/GameSession.kt` (`celebrate`, `leaveForNewGame`) |
 | 21 History review | met | `game/GameSession.kt` (`reviewMove`, `confirmTruncate`) |
 | 22 Fixed-width text views | met | the `Mono` style: history, recipe steps, rebinding, the comparison. The board is drawn, not text |
-| 23 Compare two recipes | met | `game/GameSession.kt` (`openCompare`, `chooseCompared`), `dialog_compare_recipes.xml`; the engine's `compareRecipes` (both engines, the test kit's compare tests and `compare-recipes` golden). Peg numbers coloured by label in `MainActivity.kt` (`comparisonText`) |
+| 23 Compare two recipes | met | `game/GameSession.kt` (`openCompare`, `chooseCompared`), `dialog_compare_recipes.xml`; the engine's `compareRecipes` (both engines, the test kit's compare tests and `compare-recipes` golden). The renaming table with the Variables table (I, T, G) beside it, the two move columns in one table (a tap selects the step in both) and the selected step renamed, peg numbers coloured by role, in `MainActivity.kt` (`showComparison`, `coloured`) |
 
 Departures from the section 6.2 advice, chosen for touch: an illegal move is reported in
 the feedback line under the board (bold, in the error colour, announced to accessibility

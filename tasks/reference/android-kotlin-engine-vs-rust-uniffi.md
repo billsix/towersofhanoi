@@ -123,24 +123,13 @@ bindings. The APK holds two ABIs; a device uses one.
 
 The same golden transcripts (`android/engine-testkit/src/main/resources/golden/`,
 generated from the Python oracle) and the same 22 interface cases run against both
-engines (`android/engine-testkit/`). The Kotlin engine passes all of it. The Rust engine
-passes six of the seven transcripts exactly; in `illegal-moves` it words 18 error lines
-of the text command grammar differently from the oracle.
-`android/engine-rust/src/test/kotlin/com/github/billsix/hanoi/engine/rust/RustGoldenTranscriptTest.kt`
-lists each with what the crate says, and fails if the crate changes in either direction:
-
-- text the player typed is quoted with Rust's `{:?}` (double quotes) where Python writes
-  `repr` (13 lines: unrecognised commands and unparsed moves);
-- a refused `relabel` prints its labels as `[1, 1, 1]`, not `(1, 1, 1)` (2 lines);
-- a recipe name holding a single quote is not quoted as `repr` quotes it (1 line);
-- **a move or relabel number that does not fit a `u32` makes
-  `hanoigame::commands::parse` panic** (`rust/hanoigame/src/commands.rs`, the
-  `.parse().unwrap()` calls). The wrapper crate catches the panic and answers with a
-  message of its own (2 lines).
-
-The app has no text input, so none of these lines can appear on its screen; they are
-differences between `rust/hanoigame` and `python/src/hanoigame`, found by putting the
-crate behind the same tests.
+engines (`android/engine-testkit/`), and both engines pass all of it. Until 2026-12-04
+the Rust engine worded 18 error lines of the text command grammar differently from the
+oracle (Rust's `{:?}` quoting for Python's `repr`, `[1, 1, 1]` for `(1, 1, 1)`) and its
+parser panicked on a number too large for a `u32`; the crate now matches the oracle, and
+`rust/hanoigame/tests/rejection_messages.rs` keeps those lines in the Rust subproject's
+own tests (record:
+`tasks/archive/2026/12/04/rust-hanoigame-parse-panic-and-message-parity.md`).
 
 What `hanoigame` does not have, and the wrapper crate therefore holds: the "How to play"
 text (the Python `presenter` has it), the typed reason a move is refused, the

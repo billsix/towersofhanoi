@@ -159,7 +159,8 @@ class Driver:
             case "!board-after":
                 session = self.current()
                 return presenter.render(
-                    session.state_after(int(argument)), session.labelling
+                    session.state_after(int(argument)),
+                    session.labelling,
                 )
             case _:
                 raise ValueError(f"unknown directive: {step!r}")
@@ -278,7 +279,7 @@ SCENARIOS: dict[str, tuple[str, list[str]]] = {
             "123",
             "it's",
             'say "hi"',
-            "say \"hi\" it's",
+            'say "hi" it\'s',
             "back\\slash",
             "tab\there",
             "relabel",

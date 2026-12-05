@@ -1,3 +1,4 @@
+;; -*- lexical-binding: t; -*-
 ;; Emacs config for the hanoi Python subproject: helm, Python editing with lsp-mode +
 ;; basedpyright (lsp-pyright). basedpyright-langserver is pip-installed in the image.
 ;; Layout: github.com/billsix/runClaudeInContainer tasks/reference/emacs-container-contract.md.

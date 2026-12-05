@@ -99,18 +99,94 @@ fn is_digits(s: &str) -> bool {
     !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit())
 }
 
+/// `text` quoted as Python's `repr` quotes a string: in single quotes, or in
+/// double quotes when it holds a single quote and no double quote; a backslash,
+/// the quote in use, tab, newline, carriage return and the other ASCII control
+/// characters escaped. The oracle's messages quote what the player typed this
+/// way.
+///
+/// # Examples
+/// ```
+/// use hanoigame::commands::py_repr;
+/// assert_eq!(py_repr("wat"), "'wat'");
+/// assert_eq!(py_repr("it's"), "\"it's\"");
+/// assert_eq!(py_repr("say \"hi\" it's"), "'say \"hi\" it\\'s'");
+/// assert_eq!(py_repr("tab\there"), "'tab\\there'");
+/// ```
+pub fn py_repr(text: &str) -> String {
+    let quote: char = if text.contains('\'') && !text.contains('"') {
+        '"'
+    } else {
+        '\''
+    };
+    let body: String = text
+        .chars()
+        .map(|c: char| -> String {
+            match c {
+                '\\' => "\\\\".to_string(),
+                '\t' => "\\t".to_string(),
+                '\n' => "\\n".to_string(),
+                '\r' => "\\r".to_string(),
+                c if c == quote => format!("\\{c}"),
+                c if c < ' ' || c == '\x7f' => format!("\\x{:02x}", u32::from(c)),
+                c => c.to_string(),
+            }
+        })
+        .collect();
+    format!("{quote}{body}{quote}")
+}
+
+/// A label the player typed, as digits: the number Python's `int` reads from
+/// them, as text (no leading zeros, any size), and as a `u32` when it fits.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Label {
+    text: String,
+    value: Option<u32>,
+}
+
+impl Label {
+    /// The label read from `digits` (ASCII digits, non-empty).
+    fn new(digits: &str) -> Label {
+        let trimmed: &str = digits.trim_start_matches('0');
+        Label {
+            text: if trimmed.is_empty() { "0" } else { trimmed }.to_string(),
+            value: digits.parse().ok(),
+        }
+    }
+
+    /// The label's value when it is a peg label, 1, 2 or 3.
+    fn peg(&self) -> Option<u32> {
+        self.value.filter(|value: &u32| (1..=3).contains(value))
+    }
+}
+
+/// Labels as Python prints a tuple of them: `(1, 1, 1)`.
+///
+/// # Examples
+/// ```
+/// use hanoigame::commands::py_tuple;
+/// assert_eq!(py_tuple(&["3", "2", "1"]), "(3, 2, 1)");
+/// ```
+pub fn py_tuple<T: std::fmt::Display>(items: &[T]) -> String {
+    let inner: Vec<String> = items.iter().map(|item: &T| item.to_string()).collect();
+    format!("({})", inner.join(", "))
+}
+
 /// A `Move` for labels `a` -> `b`, or an `Error` when they are out of 1..=3 or
 /// equal.
-fn move_or_error(a: u32, b: u32) -> Command {
-    if !(1..=3).contains(&a) || !(1..=3).contains(&b) {
-        return Command::Error(format!("move labels must be 1, 2, or 3 — got {a} and {b}"));
-    }
-    if a == b {
-        return Command::Error(format!("can't move from peg {a} to itself"));
+fn move_or_error(a: &Label, b: &Label) -> Command {
+    let (Some(from_label), Some(to_label)) = (a.peg(), b.peg()) else {
+        return Command::Error(format!(
+            "move labels must be 1, 2, or 3 — got {} and {}",
+            a.text, b.text
+        ));
+    };
+    if from_label == to_label {
+        return Command::Error(format!("can't move from peg {from_label} to itself"));
     }
     Command::Move {
-        from_label: a,
-        to_label: b,
+        from_label,
+        to_label,
     }
 }
 
@@ -146,26 +222,24 @@ pub fn parse(line: &str) -> Command {
         let a: &str = s[..idx].trim();
         let b: &str = s[idx + 2..].trim();
         if is_digits(a) && is_digits(b) {
-            return move_or_error(a.parse().unwrap(), b.parse().unwrap());
+            return move_or_error(&Label::new(a), &Label::new(b));
         }
         return Command::Error(format!(
-            "couldn't parse move {s:?} — expected '<from> -> <to>', e.g. '1 -> 3'"
+            "couldn't parse move {} — expected '<from> -> <to>', e.g. '1 -> 3'",
+            py_repr(s)
         ));
     }
 
     // Bare two-digit shorthand: "13" -> 1 to 3.
     if is_digits(s) && s.len() == 2 {
-        let digits: &[u8] = s.as_bytes();
-        let a: u32 = u32::from(digits[0] - b'0');
-        let b: u32 = u32::from(digits[1] - b'0');
-        return move_or_error(a, b);
+        return move_or_error(&Label::new(&s[..1]), &Label::new(&s[1..]));
     }
 
     let parts: Vec<&str> = s.split_whitespace().collect();
 
     // Spaced two-token move: "1 3".
     if parts.len() == 2 && is_digits(parts[0]) && is_digits(parts[1]) {
-        return move_or_error(parts[0].parse().unwrap(), parts[1].parse().unwrap());
+        return move_or_error(&Label::new(parts[0]), &Label::new(parts[1]));
     }
 
     match parts[0].to_lowercase().as_str() {
@@ -175,19 +249,27 @@ pub fn parse(line: &str) -> Command {
                     "relabel takes three labels, e.g. 'relabel 2 1 3'".to_string(),
                 );
             }
-            let labels: [u32; 3] = [
-                parts[1].parse().unwrap(),
-                parts[2].parse().unwrap(),
-                parts[3].parse().unwrap(),
-            ];
-            let mut sorted: [u32; 3] = labels;
+            let labels: Vec<Label> = parts[1..]
+                .iter()
+                .map(|part: &&str| Label::new(part))
+                .collect();
+            let values: Vec<u32> = labels
+                .iter()
+                .filter_map(|label: &Label| label.peg())
+                .collect();
+            let mut sorted: Vec<u32> = values.clone();
             sorted.sort_unstable();
             if sorted != [1, 2, 3] {
+                let texts: Vec<&str> = labels
+                    .iter()
+                    .map(|label: &Label| label.text.as_str())
+                    .collect();
                 return Command::Error(format!(
-                    "relabel needs a permutation of 1,2,3 — got {labels:?}"
+                    "relabel needs a permutation of 1,2,3 — got {}",
+                    py_tuple(&texts)
                 ));
             }
-            Command::Relabel(labels)
+            Command::Relabel([values[0], values[1], values[2]])
         }
         "save" => name_cmd(&parts, "save", Command::Save),
         "apply" => name_cmd(&parts, "apply", Command::Apply),
@@ -203,7 +285,8 @@ pub fn parse(line: &str) -> Command {
             Command::Compare(parts[1..].join(" "))
         }
         _ => Command::Error(format!(
-            "unrecognised command: {s:?}. Type 'help' for the command list."
+            "unrecognised command: {}. Type 'help' for the command list.",
+            py_repr(s)
         )),
     }
 }

@@ -67,13 +67,20 @@ from .presenter import (
     format_win_celebration,
 )
 from .recipe import (
+    ROLE_LEGEND,
     Comparison,
     Recipe,
     RecipeRegistry,
+    Segment,
+    binding_rows,
     compare,
-    comparison_segments,
+    comparison_heading,
+    comparison_list_segments,
+    comparison_summary,
     rebinding,
     rebound_moves,
+    renamed_step_segments,
+    renaming_rows,
 )
 
 if typing.TYPE_CHECKING:
@@ -157,7 +164,11 @@ def carry_y(num_disks: int) -> float:
 
 
 def collides_with_peg(
-    x: float, y: float, size: int, num_disks: int, peg: int
+    x: float,
+    y: float,
+    size: int,
+    num_disks: int,
+    peg: int,
 ) -> bool:
     """Whether a disc centred at (x, y) would intersect a peg's cylinder.
 
@@ -195,7 +206,10 @@ def collides_with_peg(
 
 
 def collides_with_any_peg(
-    x: float, y: float, size: int, num_disks: int
+    x: float,
+    y: float,
+    size: int,
+    num_disks: int,
 ) -> bool:
     """Whether a disc at (x, y) would intersect any of the three pegs."""
     return any(
@@ -245,7 +259,10 @@ def rgb_bytes_to_id(red: int, green: int, blue: int) -> int:
 
 
 def disc_mesh(
-    inner_radius: float, outer_radius: float, thickness: float, sides: int = 48
+    inner_radius: float,
+    outer_radius: float,
+    thickness: float,
+    sides: int = 48,
 ) -> tuple[NDArray[np.float32], NDArray[np.uint32]]:
     """A flat washer lying in the xz plane, centred on y = 0, as vertices and
     triangle indices.
@@ -275,7 +292,8 @@ def disc_mesh(
     """
     angles: NDArray[np.float64] = np.linspace(0.0, 2.0 * math.pi, sides + 1)
     ring: NDArray[np.float64] = np.stack(
-        [np.cos(angles), np.zeros_like(angles), np.sin(angles)], axis=-1
+        [np.cos(angles), np.zeros_like(angles), np.sin(angles)],
+        axis=-1,
     )
     lift: NDArray[np.float64] = np.array([0.0, thickness / 2.0, 0.0])
     up: NDArray[np.float64] = np.tile([0.0, 1.0, 0.0], (sides + 1, 1))
@@ -317,7 +335,8 @@ def _grid_indices(rows: int, columns: int) -> NDArray[np.uint32]:
     right: NDArray[np.uint32] = corner + columns + 1
     return (
         np.stack(
-            [corner, right, corner + 1, corner + 1, right, right + 1], axis=-1
+            [corner, right, corner + 1, corner + 1, right, right + 1],
+            axis=-1,
         )
         .reshape(-1)
         .astype(np.uint32)
@@ -325,7 +344,9 @@ def _grid_indices(rows: int, columns: int) -> NDArray[np.uint32]:
 
 
 def cylinder_mesh(
-    radius: float, height: float, sides: int = 24
+    radius: float,
+    height: float,
+    sides: int = 24,
 ) -> tuple[NDArray[np.float32], NDArray[np.uint32]]:
     """An upright cylinder (base at y = 0) with a flat top cap.
 
@@ -336,14 +357,16 @@ def cylinder_mesh(
     """
     angles: NDArray[np.float64] = np.linspace(0.0, 2.0 * math.pi, sides + 1)
     ring: NDArray[np.float64] = np.stack(
-        [np.cos(angles), np.zeros_like(angles), np.sin(angles)], axis=-1
+        [np.cos(angles), np.zeros_like(angles), np.sin(angles)],
+        axis=-1,
     )
     bottom: NDArray[np.float64] = np.concatenate([radius * ring, ring], axis=-1)
     top: NDArray[np.float64] = bottom + np.array([0, height, 0, 0, 0, 0])
     side: NDArray[np.uint32] = _grid_indices(1, sides)
     up: NDArray[np.float64] = np.array([0.0, 1.0, 0.0])
     cap_ring: NDArray[np.float64] = np.concatenate(
-        [radius * ring + height * up, np.tile(up, (sides + 1, 1))], axis=-1
+        [radius * ring + height * up, np.tile(up, (sides + 1, 1))],
+        axis=-1,
     )
     cap_centre: NDArray[np.float64] = np.array([[0.0, height, 0.0, *up]])
     first_cap: int = 2 * (sides + 1)
@@ -362,7 +385,9 @@ def cylinder_mesh(
 
 
 def box_mesh(
-    width: float, height: float, depth: float
+    width: float,
+    height: float,
+    depth: float,
 ) -> tuple[NDArray[np.float32], NDArray[np.uint32]]:
     """A box centred on x and z, standing on y = 0, with flat-shaded faces.
 
@@ -490,7 +515,10 @@ class MovingDisc:
         return False
 
     def _slide_towards(
-        self, goal_x: float, step: float, num_disks: int
+        self,
+        goal_x: float,
+        step: float,
+        num_disks: int,
     ) -> None:
         """Move x toward goal_x by at most `step`, unless that would collide."""
         clamped: float = min(max(goal_x, peg_x(0)), peg_x(2))
@@ -588,7 +616,9 @@ class Mesh:
     ebo: int = dataclasses.field(init=False)
 
     def __post_init__(
-        self, vertices: NDArray[np.float32], indices: NDArray[np.uint32]
+        self,
+        vertices: NDArray[np.float32],
+        indices: NDArray[np.uint32],
     ) -> None:
         """Upload the vertices and indices into a new VAO."""
         self.count = int(indices.size)
@@ -597,7 +627,10 @@ class Mesh:
         self.vbo = GL.glGenBuffers(1)
         GL.glBindBuffer(GL.GL_ARRAY_BUFFER, self.vbo)
         GL.glBufferData(
-            GL.GL_ARRAY_BUFFER, vertices.nbytes, vertices, GL.GL_STATIC_DRAW
+            GL.GL_ARRAY_BUFFER,
+            vertices.nbytes,
+            vertices,
+            GL.GL_STATIC_DRAW,
         )
         self.ebo = GL.glGenBuffers(1)
         GL.glBindBuffer(GL.GL_ELEMENT_ARRAY_BUFFER, self.ebo)
@@ -610,18 +643,31 @@ class Mesh:
         stride: int = 6 * 4
         GL.glEnableVertexAttribArray(0)
         GL.glVertexAttribPointer(
-            0, 3, GL.GL_FLOAT, GL.GL_FALSE, stride, ctypes.c_void_p(0)
+            0,
+            3,
+            GL.GL_FLOAT,
+            GL.GL_FALSE,
+            stride,
+            ctypes.c_void_p(0),
         )
         GL.glEnableVertexAttribArray(1)
         GL.glVertexAttribPointer(
-            1, 3, GL.GL_FLOAT, GL.GL_FALSE, stride, ctypes.c_void_p(12)
+            1,
+            3,
+            GL.GL_FLOAT,
+            GL.GL_FALSE,
+            stride,
+            ctypes.c_void_p(12),
         )
 
     def draw(self) -> None:
         """Draw the triangles (a program must be in use)."""
         GL.glBindVertexArray(self.vao)
         GL.glDrawElements(
-            GL.GL_TRIANGLES, self.count, GL.GL_UNSIGNED_INT, ctypes.c_void_p(0)
+            GL.GL_TRIANGLES,
+            self.count,
+            GL.GL_UNSIGNED_INT,
+            ctypes.c_void_p(0),
         )
 
 
@@ -655,11 +701,17 @@ class PickBuffer:
         self.width, self.height = max(width, 1), max(height, 1)
         GL.glBindRenderbuffer(GL.GL_RENDERBUFFER, self.color)
         GL.glRenderbufferStorage(
-            GL.GL_RENDERBUFFER, GL.GL_RGBA8, self.width, self.height
+            GL.GL_RENDERBUFFER,
+            GL.GL_RGBA8,
+            self.width,
+            self.height,
         )
         GL.glBindRenderbuffer(GL.GL_RENDERBUFFER, self.depth)
         GL.glRenderbufferStorage(
-            GL.GL_RENDERBUFFER, GL.GL_DEPTH_COMPONENT24, self.width, self.height
+            GL.GL_RENDERBUFFER,
+            GL.GL_DEPTH_COMPONENT24,
+            self.width,
+            self.height,
         )
         GL.glBindFramebuffer(GL.GL_FRAMEBUFFER, self.fbo)
         GL.glFramebufferRenderbuffer(
@@ -858,6 +910,7 @@ class HanoiGL:
         view: The open rebinding view or recipe list, or None.
         compare_names: The two recipes the open Compare section sets side by
             side (feature-spec §4.12), or None when it is closed.
+        compare_step: The 0-indexed step selected in the Compare section.
         review_count: History review (§4.11): how many moves the board shows,
             or None for the live game.
         pending: A move or apply waiting on "Continue from here?".
@@ -900,6 +953,7 @@ class HanoiGL:
     goal_peg_value: int = 2
     view: RebindingView | None = None
     compare_names: list[str] | None = None
+    compare_step: int = 0
     review_count: int | None = None
     pending: PendingAction | None = None
     illegal_message: str = ""
@@ -1284,7 +1338,8 @@ class HanoiGL:
                 ms.translate(ms.MatrixStack.model, *position)
                 self._load_matrices(self.lit)
                 GL.glUniform3f(
-                    GL.glGetUniformLocation(self.lit, "color"), *colour
+                    GL.glGetUniformLocation(self.lit, "color"),
+                    *colour,
                 )
                 mesh.draw()
 
@@ -1302,7 +1357,8 @@ class HanoiGL:
         GL.glEnable(GL.GL_DEPTH_TEST)
         GL.glUseProgram(self.pick)
         GL.glUniform1f(
-            GL.glGetUniformLocation(self.pick, "brightness"), brightness
+            GL.glGetUniformLocation(self.pick, "brightness"),
+            brightness,
         )
         self._set_view_projection()
         mesh: Mesh
@@ -1325,7 +1381,10 @@ class HanoiGL:
             ms.MatrixStack.modelviewprojection
         )
         GL.glUniformMatrix4fv(
-            GL.glGetUniformLocation(program, "mvp"), 1, GL.GL_TRUE, mvp
+            GL.glGetUniformLocation(program, "mvp"),
+            1,
+            GL.GL_TRUE,
+            mvp,
         )
         if program != self.lit:
             return
@@ -1358,7 +1417,9 @@ class HanoiGL:
             x: float
             y: float
             x, y = self.screen_point(
-                peg_x(peg), BASE_TOP - BASE_HEIGHT, PEG_SPACING / 2.0
+                peg_x(peg),
+                BASE_TOP - BASE_HEIGHT,
+                PEG_SPACING / 2.0,
             )
             red: float
             green: float
@@ -1555,7 +1616,8 @@ class HanoiGL:
         self.moving = None
         if moving.target != moving.source:
             self.make_move(
-                self._label(moving.source), self._label(moving.target)
+                self._label(moving.source),
+                self._label(moving.target),
             )
 
     def _board_input(self) -> None:
@@ -1587,7 +1649,8 @@ class HanoiGL:
         ):
             self.end_orbit()
         if not io.want_capture_keyboard and not imgui.is_popup_open(
-            "", imgui.PopupFlags_.any_popup_id
+            "",
+            imgui.PopupFlags_.any_popup_id,
         ):
             self._keyboard_move()
             if imgui.is_key_pressed(imgui.Key.p):
@@ -1633,7 +1696,8 @@ class HanoiGL:
                 n: int
                 for n in range(1, MAX_DISKS + 1):
                     if imgui.menu_item_simple(
-                        f"{n} discs", selected=self.session.num_disks == n
+                        f"{n} discs",
+                        selected=self.session.num_disks == n,
                     ):
                         self.request_new_game(n)
                 # The start and goal pegs for the games started from here
@@ -1677,7 +1741,8 @@ class HanoiGL:
             labels: tuple[int, int, int]
             for labels in RELABEL_PERMUTATIONS:
                 if imgui.menu_item_simple(
-                    "%d %d %d" % labels, selected=labels == current
+                    "%d %d %d" % labels,
+                    selected=labels == current,
                 ):
                     self.relabel(labels)
             imgui.end_menu()
@@ -1690,9 +1755,11 @@ class HanoiGL:
                 self.popups_to_open.append("Save recipe")
             names: list[str] = self.registry.names()
             if imgui.menu_item_simple(
-                "Compare recipes...", enabled=len(names) >= 2
+                "Compare recipes...",
+                enabled=len(names) >= 2,
             ):
                 self.compare_names = names[:2]
+                self.compare_step = 0
             imgui.separator()
             if not names:
                 imgui.menu_item_simple("(no saved recipes yet)", enabled=False)
@@ -1708,7 +1775,8 @@ class HanoiGL:
                     if imgui.menu_item_simple("View"):
                         self.view_recipe(name)
                     if imgui.menu_item_simple(
-                        "Apply", enabled=not self.session.is_won()
+                        "Apply",
+                        enabled=not self.session.is_won(),
                     ):
                         self.apply_recipe(name)
                     imgui.end_menu()
@@ -1716,7 +1784,9 @@ class HanoiGL:
         imgui.end_disabled()
         if imgui.begin_menu("View"):
             if imgui.menu_item_simple(
-                "Show pick buffer", "P", selected=self.show_pick_buffer
+                "Show pick buffer",
+                "P",
+                selected=self.show_pick_buffer,
             ):
                 self.show_pick_buffer = not self.show_pick_buffer
             if imgui.menu_item_simple("Reset camera", "R"):
@@ -1785,7 +1855,9 @@ class HanoiGL:
             " default 1-2-3 labels)"
         )
         imgui.begin_child(
-            "history", imgui.ImVec2(0, 150), imgui.ChildFlags_.borders
+            "history",
+            imgui.ImVec2(0, 150),
+            imgui.ChildFlags_.borders,
         )
         if not moves:
             imgui.text_disabled("(no moves yet)")
@@ -1793,7 +1865,8 @@ class HanoiGL:
         for index, line in enumerate(format_move_tally(moves)):
             clicked: bool
             clicked, _selected = imgui.selectable(
-                f"{line}##history{index}", self.review_count == index + 1
+                f"{line}##history{index}",
+                self.review_count == index + 1,
             )
             if clicked:
                 self.review_move(index + 1)
@@ -1812,12 +1885,35 @@ class HanoiGL:
 
     def _compare_view(self, names: list[str]) -> None:
         """Compare (feature-spec §4.12): two recipe combos over the
-        comparison, each peg number drawn in its colour so a peg of the first
-        recipe and its image in the second share a colour.
+        comparison. The renaming is a small table; the two recipes' moves are
+        the two columns of one table, so a click selects the step in both and
+        they scroll together; the selected step, renamed, is shown under it.
+        To the right of everything, the roles I, T and G as variables, each
+        recipe's peg for each. Every peg number is drawn in its role's colour,
+        so a peg of the first recipe and its image in the second share a
+        colour.
 
         Args:
             names: The two chosen recipe names; a combo choice replaces one.
         """
+
+        def coloured(segments: list[Segment]) -> None:
+            """Draw segments on one line, each peg number in its colour."""
+            index: int
+            piece: str
+            colour_label: int
+            for index, (piece, colour_label) in enumerate(segments):
+                if index > 0:
+                    imgui.same_line(0, 0)
+                if colour_label == 0:
+                    imgui.text(ascii_text(piece))
+                else:
+                    red, green, blue = LABEL_COLOURS[colour_label - 1]
+                    imgui.text_colored(
+                        imgui.ImVec4(red, green, blue, 1.0),
+                        piece,
+                    )
+
         imgui.text("Compare recipes")
         saved: list[str] = self.registry.names()
         side: int
@@ -1828,6 +1924,7 @@ class HanoiGL:
                 for name in saved:
                     if imgui.selectable(name, name == names[side])[0]:
                         names[side] = name
+                        self.compare_step = 0
                 imgui.end_combo()
             if side == 0:
                 imgui.same_line()
@@ -1841,25 +1938,106 @@ class HanoiGL:
             except ValueError as error:
                 imgui.text_wrapped(str(error))
             else:
-                imgui.begin_child(
-                    "compare", imgui.ImVec2(0, 200), imgui.ChildFlags_.borders
-                )
-                line: list[tuple[str, int]]
-                for line in comparison_segments(comparison):
-                    index: int
-                    piece: str
-                    colour_label: int
-                    for index, (piece, colour_label) in enumerate(line):
-                        if index > 0:
-                            imgui.same_line(0, 0)
-                        if colour_label == 0:
-                            imgui.text(ascii_text(piece))
-                        else:
-                            red, green, blue = LABEL_COLOURS[colour_label - 1]
-                            imgui.text_colored(
-                                imgui.ImVec4(red, green, blue, 1.0), piece
+                # A layout table: the comparison on the left, the roles as
+                # variables to the right of everything.
+                if imgui.begin_table("compare-layout", 2):
+                    imgui.table_setup_column(
+                        "comparison",
+                        imgui.TableColumnFlags_.width_stretch,
+                    )
+                    imgui.table_setup_column(
+                        "variables",
+                        imgui.TableColumnFlags_.width_fixed,
+                    )
+                    imgui.table_next_row()
+                    imgui.table_set_column_index(0)
+                    imgui.text_wrapped(
+                        ascii_text(comparison_heading(comparison))
+                    )
+                    imgui.text("Renaming:")
+                    if imgui.begin_table(
+                        "renaming",
+                        2,
+                        imgui.TableFlags_.sizing_fixed_fit,
+                    ):
+                        imgui.table_setup_column(first.name)
+                        imgui.table_setup_column(second.name)
+                        imgui.table_headers_row()
+                        row: tuple[Segment, Segment]
+                        for row in renaming_rows(comparison):
+                            imgui.table_next_row()
+                            column: int
+                            for column in (0, 1):
+                                imgui.table_set_column_index(column)
+                                coloured([row[column]])
+                        imgui.end_table()
+                    lefts: list[list[Segment]] = [
+                        [segment for segment in cells if segment != ("  *", 0)]
+                        for cells in comparison_list_segments(comparison, False)
+                    ]
+                    rights: list[list[Segment]] = comparison_list_segments(
+                        comparison,
+                        True,
+                    )
+                    if imgui.begin_table(
+                        "compare",
+                        2,
+                        imgui.TableFlags_.borders
+                        | imgui.TableFlags_.sizing_stretch_prop
+                        | imgui.TableFlags_.scroll_y,
+                        imgui.ImVec2(0, 200),
+                    ):
+                        imgui.table_setup_column(first.name)
+                        imgui.table_setup_column(second.name)
+                        imgui.table_headers_row()
+                        step: int
+                        for step in range(len(lefts)):
+                            imgui.table_next_row()
+                            imgui.table_set_column_index(0)
+                            # An empty selectable spans the row; the coloured
+                            # cells are drawn over it.
+                            clicked: bool
+                            clicked, _selected = imgui.selectable(
+                                f"##compare{step}",
+                                self.compare_step == step,
+                                imgui.SelectableFlags_.span_all_columns
+                                | imgui.SelectableFlags_.allow_overlap,
                             )
-                imgui.end_child()
+                            if clicked:
+                                self.compare_step = step
+                            imgui.same_line(0, 0)
+                            coloured(lefts[step] or [(" ", 0)])
+                            imgui.table_set_column_index(1)
+                            coloured(rights[step] or [(" ", 0)])
+                        imgui.end_table()
+                    coloured(
+                        renamed_step_segments(
+                            comparison,
+                            min(self.compare_step, len(lefts) - 1) + 1,
+                        )
+                    )
+                    imgui.text(comparison_summary(comparison))
+                    imgui.table_set_column_index(1)
+                    imgui.text("Variables:")
+                    if imgui.begin_table(
+                        "variables",
+                        2,
+                        imgui.TableFlags_.sizing_fixed_fit,
+                    ):
+                        imgui.table_setup_column(first.name)
+                        imgui.table_setup_column(second.name)
+                        imgui.table_headers_row()
+                        binding: tuple[Segment, Segment]
+                        for binding in binding_rows(comparison):
+                            imgui.table_next_row()
+                            for column in (0, 1):
+                                imgui.table_set_column_index(column)
+                                coloured([binding[column]])
+                        imgui.end_table()
+                    legend_line: str
+                    for legend_line in ROLE_LEGEND.split(", "):
+                        imgui.text_disabled(legend_line)
+                    imgui.end_table()
         if imgui.button("Close##compare"):
             self.compare_names = None
 
@@ -1887,7 +2065,8 @@ class HanoiGL:
             imgui.table_headers_row()
             key: tuple[tuple[int, int], ...] = rebinding(view.labelling)
             rebound: tuple[tuple[int, int], ...] = rebound_moves(
-                view.moves, view.labelling
+                view.moves,
+                view.labelling,
             )
             used: tuple[int, ...] = (
                 view.moves[view.selected] if view.selected is not None else ()
@@ -1938,7 +2117,9 @@ class HanoiGL:
         flags: int = imgui.WindowFlags_.always_auto_resize
 
         imgui.set_next_window_pos(
-            centre, imgui.Cond_.appearing, imgui.ImVec2(0.5, 0.5)
+            centre,
+            imgui.Cond_.appearing,
+            imgui.ImVec2(0.5, 0.5),
         )
         if imgui.begin_popup_modal("Illegal move", None, flags)[0]:
             imgui.text(ascii_text(self.illegal_message))
@@ -1947,13 +2128,16 @@ class HanoiGL:
             imgui.end_popup()
 
         imgui.set_next_window_pos(
-            centre, imgui.Cond_.appearing, imgui.ImVec2(0.5, 0.5)
+            centre,
+            imgui.Cond_.appearing,
+            imgui.ImVec2(0.5, 0.5),
         )
         if imgui.begin_popup_modal("Save recipe", None, flags)[0]:
             imgui.text("Name this recipe:")
             _changed: bool
             _changed, self.recipe_name = imgui.input_text(
-                "##name", self.recipe_name
+                "##name",
+                self.recipe_name,
             )
             if imgui.button("Save") and self.recipe_name.strip():
                 self.save_recipe(self.recipe_name.strip())
@@ -1964,7 +2148,9 @@ class HanoiGL:
             imgui.end_popup()
 
         imgui.set_next_window_pos(
-            centre, imgui.Cond_.appearing, imgui.ImVec2(0.5, 0.5)
+            centre,
+            imgui.Cond_.appearing,
+            imgui.ImVec2(0.5, 0.5),
         )
         if imgui.begin_popup_modal("You solved it!", None, flags)[0]:
             line: str
@@ -1976,7 +2162,9 @@ class HanoiGL:
             imgui.end_popup()
 
         imgui.set_next_window_pos(
-            centre, imgui.Cond_.appearing, imgui.ImVec2(0.5, 0.5)
+            centre,
+            imgui.Cond_.appearing,
+            imgui.ImVec2(0.5, 0.5),
         )
         if imgui.begin_popup_modal("Save solution?", None, flags)[0]:
             imgui.text("Save your solution as a recipe before starting over?")
@@ -1992,7 +2180,9 @@ class HanoiGL:
             imgui.end_popup()
 
         imgui.set_next_window_pos(
-            centre, imgui.Cond_.appearing, imgui.ImVec2(0.5, 0.5)
+            centre,
+            imgui.Cond_.appearing,
+            imgui.ImVec2(0.5, 0.5),
         )
         if imgui.begin_popup_modal("How to Play", None, flags)[0]:
             imgui.text(ascii_text(HOWTO_TEXT))
@@ -2010,7 +2200,9 @@ class HanoiGL:
             imgui.end_popup()
 
         imgui.set_next_window_pos(
-            centre, imgui.Cond_.appearing, imgui.ImVec2(0.5, 0.5)
+            centre,
+            imgui.Cond_.appearing,
+            imgui.ImVec2(0.5, 0.5),
         )
         if imgui.begin_popup_modal("Continue from here?", None, flags)[0]:
             count: int = self.review_count or 0
@@ -2088,7 +2280,11 @@ def main(argv: Sequence[str] = ()) -> None:
     glfw.window_hint(glfw.OPENGL_PROFILE, glfw.OPENGL_CORE_PROFILE)
     glfw.window_hint(glfw.OPENGL_FORWARD_COMPAT, glfw.TRUE)  # macOS needs it
     window: "GLFWWindow" = glfw.create_window(
-        1280, 800, "Towers of Hanoi 3D", None, None
+        1280,
+        800,
+        "Towers of Hanoi 3D",
+        None,
+        None,
     )
     if not window:
         glfw.terminate()

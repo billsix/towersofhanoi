@@ -9,3 +9,9 @@ f81f8b3a431c4e10267f414adc092a7bf9381bd1
 
 # cpp: reformat with the fleet clang-format (2026-12-03)
 e43381147ab5b78be0cf65adaf7d7224244cc853
+
+# ruff format of the files that had drifted, before the trailing commas
+a2f7f4b8bb81e2ff76eb6fb0f45e1e83ffa13c8a
+
+# ruff format after trailing commas: wrapped calls stack one argument per line
+03ddfbae1b6b0f5df5bebd282187679677b67c2c

@@ -88,7 +88,10 @@ assert len(marked) == 2 and "label 1" in marked[0] and "label 3" in marked[1], (
 )
 # Replacing the dialog (the next apply) must stop the old one's scroll timer.
 frame._show_rebinding_dialog(
-    title="smoke2", intro="smoke2", left_header="Recipe moves", moves=[(1, 2)]
+    title="smoke2",
+    intro="smoke2",
+    left_header="Recipe moves",
+    moves=[(1, 2)],
 )
 
 # History review: clicking a history row shows the board after that move;
@@ -100,7 +103,8 @@ frame._on_board_drop(0, 2)  # 2. big disc 1 -> 3
 assert frame._history_list is not None
 frame._history_list.SetSelection(0)
 history_evt: wx.CommandEvent = wx.CommandEvent(
-    wx.wxEVT_LISTBOX, frame._history_list.GetId()
+    wx.wxEVT_LISTBOX,
+    frame._history_list.GetId(),
 )
 frame._history_list.GetEventHandler().ProcessEvent(history_evt)
 assert frame._review_count == 1, frame._review_count
@@ -182,11 +186,43 @@ frame.registry.save(Recipe("solve-1-1to3", 1, ((1, 3),), 1, 3))
 frame._refresh()
 assert frame._recipe_compare_item.IsEnabled()
 frame._show_compare_dialog("solve-1-1to3", "solve-1-2to1")
-assert frame._compare_text is not None
-compared: str = frame._compare_text.GetValue()
-assert "Renaming: peg 1 -> peg 2, peg 2 -> peg 3, peg 3 -> peg 1" in compared, (
-    compared
+assert frame._compare_view is not None
+table_cells, compare_lists, step_line, compare_summary = frame._compare_view
+renaming_table: list[str] = [cell.GetLabel() for cell in table_cells]
+assert renaming_table == [
+    "solve-1-1to3",
+    "solve-1-2to1",
+    "peg 1",
+    "peg 2",
+    "peg 2",
+    "peg 3",
+    "peg 3",
+    "peg 1",
+], renaming_table
+# The rows are HTML, each peg number bold in its colour label's colour.
+left_row: str = compare_lists[0].GetString(0)
+right_row: str = compare_lists[1].GetString(0)
+assert compare_lists[0].GetCount() == compare_lists[1].GetCount() == 1
+assert left_row.startswith("<tt>1: <b><font color=")
+assert "3</font>" in left_row
+assert (
+    right_row.startswith("<tt>1: <b><font color=") and "1</font>" in right_row
 )
-assert "Every move matches under the renaming." in compared, compared
+assert step_line.GetValue() == (
+    "Step 1: 'solve-1-1to3' 1 -> 3, renamed 2 -> 1; 'solve-1-2to1' 2 -> 1."
+), step_line.GetValue()
+assert compare_summary.GetLabel() == "Every move matches under the renaming."
+# The roles as variables, to the right: each recipe's peg for I, T and G.
+bindings: list[str] = [cell.GetLabel() for cell in frame._compare_bindings]
+assert bindings == [
+    "solve-1-1to3",
+    "solve-1-2to1",
+    "I = 1",
+    "I = 2",
+    "T = 2",
+    "T = 3",
+    "G = 3",
+    "G = 1",
+], bindings
 
 print("SMOKE OK", frame._history_list.GetCount())

@@ -15,7 +15,7 @@
 //! the life of the session (only one game is active at a time — a new game
 //! takes a fresh session over the same registry once the old one is dropped).
 
-use crate::commands::{Command, HELP_TEXT};
+use crate::commands::{py_repr, py_tuple, Command, HELP_TEXT};
 use crate::model::{HanoiGame, Move, PegChoiceError};
 use crate::presenter::{
     change_labels_on_pegs, default_recipe_name, format_move_tally, labelling_for, labels_to_towers,
@@ -228,9 +228,9 @@ impl<'r> GameSession<'r> {
             .with_pegs(self.start_peg() as u32 + 1, self.goal_peg() as u32 + 1);
         self.registry.save(recipe);
         if overwrote {
-            format!("Overwrote recipe '{name}'.")
+            format!("Overwrote recipe {}.", py_repr(&name))
         } else {
-            format!("Saved recipe '{name}'.")
+            format!("Saved recipe {}.", py_repr(&name))
         }
     }
 
@@ -296,7 +296,7 @@ impl<'r> GameSession<'r> {
 
     fn handle_relabel(&mut self, labels: [u32; 3]) -> Vec<String> {
         let Some(new_labelling) = labelling_for(&labels) else {
-            return vec![format!("No labelling matches {labels:?}.")];
+            return vec![format!("No labelling matches {}.", py_tuple(&labels))];
         };
         self.labelling = new_labelling;
         let [a, b, c] = labels;
@@ -308,12 +308,13 @@ impl<'r> GameSession<'r> {
     fn handle_apply(&mut self, name: &str) -> Vec<String> {
         let Some(recipe) = self.registry.get(name).cloned() else {
             return vec![format!(
-                "No recipe named '{name}'. Try 'list' to see saved recipes."
+                "No recipe named {}. Try 'list' to see saved recipes.",
+                py_repr(name)
             )];
         };
         let mut lines: Vec<String> = vec![format!(
-            "Applying recipe '{}' ({} moves):",
-            recipe.name,
+            "Applying recipe {} ({} moves):",
+            py_repr(&recipe.name),
             recipe.default_moves.len()
         )];
         let table: Vec<String> =
@@ -359,13 +360,14 @@ impl<'r> GameSession<'r> {
     fn handle_show(&self, name: &str) -> Vec<String> {
         let Some(recipe) = self.registry.get(name) else {
             return vec![format!(
-                "No recipe named '{name}'. Try 'list' to see saved recipes."
+                "No recipe named {}. Try 'list' to see saved recipes.",
+                py_repr(name)
             )];
         };
         let n: usize = recipe.default_moves.len();
         let mut lines: Vec<String> = vec![format!(
-            "Recipe '{}' ({} discs, peg {} to peg {}, {n} move{plural}):",
-            recipe.name,
+            "Recipe {} ({} discs, peg {} to peg {}, {n} move{plural}):",
+            py_repr(&recipe.name),
             recipe.disk_count,
             recipe.start_peg,
             recipe.goal_peg,
@@ -393,7 +395,8 @@ impl<'r> GameSession<'r> {
     fn handle_compare(&self, names: &str) -> Vec<String> {
         let Some((first, second)) = self.split_compare_names(names) else {
             return vec![format!(
-                "No two saved recipes are named in '{names}'. Try 'list' to see saved recipes."
+                "No two saved recipes are named in {}. Try 'list' to see saved recipes.",
+                py_repr(names)
             )];
         };
         match (self.registry.get(&first), self.registry.get(&second)) {

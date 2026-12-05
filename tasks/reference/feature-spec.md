@@ -327,20 +327,43 @@ Each feature lists *what it does*, what the UI must let the user **see**/**do**,
   `recipe.comparison_segments`, `recipe.format_comparison`; the text command
   `compare <name> <name>`, `engine.GameSession._handle_compare`, where a name may hold
   spaces and every split is tried.)
-- **See:** a heading naming both recipes with their pegs; the renaming
-  (`Renaming: peg 1 -> peg 2, peg 2 -> peg 3, peg 3 -> peg 1`); three aligned columns,
-  first recipe | renamed | second recipe, one row per step, a differing row ending in
-  `*`; and a summary (`Every move matches under the renaming.` or
-  `1 of 7 steps differs (marked *).`). **Colour:** each peg number is drawn in the
-  colour of its label palette (§3, "Colour follows the label": labels 1, 2, 3 are blue,
-  yellow, red): in the first column by its own number, in the renamed and second columns
-  by the first-recipe peg that renames to it, so a peg and its image share a colour; the
-  renaming line uses the same colours. The colour of every piece comes with the text
-  from `comparison_segments`, so every UI colours the same pieces. A text UI without
-  colour shows the same text.
+- **See:** a heading naming both recipes with their pegs; the renaming as a small table
+  headed by the two recipe names, one row per peg of the first recipe (`peg 1` beside
+  the peg it becomes, `peg 2`); the two recipes' moves side by side, one row per step
+  (`3: 2 -> 3`), a row whose moves differ under the renaming ending in `*`; the selected
+  step with the first recipe's move renamed
+  (`Step 3: 'a' 2 -> 3, renamed 3 -> 1; 'b' 3 -> 2 (differs).`); and a summary
+  (`Every move matches under the renaming.` or `1 of 7 steps differs (marked *).`).
+  There is no column of renamed moves: the table and the selected step carry the
+  renaming. **The variables:** to the right of everything, a **Variables** table headed
+  by the two recipe names gives each recipe's peg for each **role**: **I** (initial, the
+  start peg), **T** (temporary, the third peg) and **G** (goal), one row per role
+  (`I = 1` beside `I = 2`), under the legend `I = initial, T = temporary, G = goal`. It
+  teaches that a recipe is written over the variables I, T, G and a solve binds them to
+  peg numbers, as the book's byhand pages do. Roles are only ever letters, never digits,
+  so they are not mistaken for the peg labellings (§4.3). On a phone-width screen the
+  table may sit beside the renaming table instead, so the move columns keep the width.
+  **Colour follows the role:** I is colour 1, T colour 2, G colour 3 (the label palette
+  of §3: blue, yellow, red) in every comparison. Each peg number in the renaming table,
+  the two move lists and the selected-step line is drawn in the colour of its role in
+  its own recipe, which the renaming preserves, so a peg and its image share a colour;
+  the Variables rows are drawn in their role's colour. A wx UI draws the move lists as
+  HTML list boxes, or as one rich text view where the binding has none (wxDragon). The
+  pieces come from `recipe.renaming_rows`, `recipe.comparison_list_segments`,
+  `recipe.renamed_step_segments`, `recipe.binding_rows` (with `recipe.ROLE_LEGEND`),
+  `recipe.comparison_heading` and `recipe.comparison_summary`, so every UI shows the
+  same text and colours the same pieces. A text UI prints `recipe.format_comparison`:
+  the heading, the renaming table, the Variables table with its legend, the two move
+  columns and the summary; there the letters are their own marker (William Emerison Six
+  <billsix@gmail.com>, 2026-12-04; records
+  `tasks/archive/2026/12/04/compare-recipes-table-and-linked-lists.md` and
+  `tasks/archive/2026/12/04/compare-recipes-pegs-as-variables-i-t-g.md`).
 - **Do:** choose the two recipes (a GUI: Recipe → Compare Recipes…, enabled once two
   recipes are saved, with two recipe choosers; a text UI: `compare <a> <b>`, with tab
-  completion of both names).
+  completion of both names). In a GUI the two move lists are **linked** as the rebinding
+  lists are (§4.8): selecting a step in one selects it in the other and shows it renamed
+  under them, and scrolling one scrolls the other; the first step is selected when the
+  view opens.
 - **Why:** two solves of the same tower from different pegs are one recipe with the pegs
   renamed. Seeing the renaming beside the matching moves is the "relabel" of solve
   small, relabel, replay (§1), shown on the learner's own solutions (William Emerison
@@ -473,8 +496,10 @@ script).
 22. **Fixed-width text views** (§6.2, GUIs): the text board, move history, recipe view,
     rebinding view and comparison use a monospace font.
 23. **Compare two recipes** (§4.12): the renaming from the start and goal pegs, the
-    three columns with differing steps marked, the summary, pegs coloured by the
-    first-recipe peg they come from (where the UI has colour); same disc count only.
+    renaming table, the Variables table (each recipe's peg for I, T and G, with the
+    legend) to the right, the two move lists with differing steps marked, the selected
+    step renamed, the summary, pegs coloured by their role (where the UI has colour);
+    same disc count only.
 
 ## Python conformance (the authority) — reconciled 2026-10-25
 

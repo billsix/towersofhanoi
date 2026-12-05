@@ -357,10 +357,21 @@ abstract class HanoiEngineContract {
         val expected: List<String> =
             listOf(
                 "Comparing 'a' (peg 1 to peg 3) with 'b' (peg 2 to peg 1), 1 discs:",
-                "  Renaming: peg 1 -> peg 2, peg 2 -> peg 3, peg 3 -> peg 1",
-                "  a           Renamed     b",
-                "  ---------   ---------   ---------",
-                "  1: 1 -> 3   1: 2 -> 1   1: 2 -> 1",
+                "  Renaming:",
+                "    a       b",
+                "    -----   -----",
+                "    peg 1   peg 2",
+                "    peg 2   peg 3",
+                "    peg 3   peg 1",
+                "  Variables (I = initial, T = temporary, G = goal):",
+                "    a       b",
+                "    -----   -----",
+                "    I = 1   I = 2",
+                "    T = 2   T = 3",
+                "    G = 3   G = 1",
+                "  a           b",
+                "  ---------   ---------",
+                "  1: 1 -> 3   1: 2 -> 1",
                 "  Every move matches under the renaming.",
             )
         assertEquals(expected, drive(engine, listOf("compare a b")))
@@ -368,8 +379,40 @@ abstract class HanoiEngineContract {
         assertEquals(listOf(2, 3, 1), compared.renaming)
         assertEquals(0, compared.differing)
         assertEquals(expected, compared.lines)
-        // The renamed peg 1 of row 1 takes the colour of peg 3, the first-recipe peg it came from.
-        assertEquals(ComparisonSegment("1", 3), compared.segments[4][10])
+        // Each peg number in its role's colour: I (peg 1 of a, peg 2 of b) is 1, G (3 and 1) is 3.
+        assertEquals(
+            listOf(
+                listOf(
+                    ComparisonSegment("1: ", 0),
+                    ComparisonSegment("1", 1),
+                    ComparisonSegment(" -> ", 0),
+                    ComparisonSegment("3", 3),
+                ),
+            ),
+            compared.firstMoves,
+        )
+        assertEquals(
+            listOf(
+                listOf(
+                    ComparisonSegment("1: ", 0),
+                    ComparisonSegment("2", 1),
+                    ComparisonSegment(" -> ", 0),
+                    ComparisonSegment("1", 3),
+                ),
+            ),
+            compared.secondMoves,
+        )
+        assertEquals(listOf(ComparisonSegment("peg 3", 3), ComparisonSegment("peg 1", 3)), compared.renamingRows[2])
+        // The roles as variables, each in its role's colour: T is peg 2 of a and peg 3 of b.
+        assertEquals(listOf(ComparisonSegment("T = 2", 2), ComparisonSegment("T = 3", 2)), compared.bindingRows[1])
+        assertEquals("Every move matches under the renaming.", compared.summary)
+        val step: List<ComparisonSegment> = compared.steps[0]
+        assertEquals(
+            "Step 1: 'a' 1 -> 3, renamed 2 -> 1; 'b' 2 -> 1.",
+            step.joinToString("") { segment: ComparisonSegment -> segment.text },
+        )
+        // The renamed peg 1 takes the colour of peg 3, the first-recipe peg it came from.
+        assertEquals(ComparisonSegment("1", 3), step[7])
         assertEquals(
             listOf("No two saved recipes are named in 'a ghost'. Try 'list' to see saved recipes."),
             drive(engine, listOf("compare a ghost")),

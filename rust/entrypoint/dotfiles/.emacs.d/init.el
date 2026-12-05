@@ -1,3 +1,4 @@
+;; -*- lexical-binding: t; -*-
 ;; Emacs config for the hanoi Rust subproject: helm, Rust editing with lsp-mode +
 ;; rust-analyzer (installed via dnf, on PATH).
 ;; Layout: github.com/billsix/runClaudeInContainer tasks/reference/emacs-container-contract.md.

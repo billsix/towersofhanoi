@@ -77,7 +77,8 @@ PAIR_BLUE: int = 5  # also used by presenter.peg_color
 
 @contextmanager
 def stdscr_attr(
-    stdscr: curses.window, attr: int
+    stdscr: curses.window,
+    attr: int,
 ) -> Generator[None, None, None]:
     """Turn a curses attribute on for the body, then off again.
 
@@ -114,7 +115,8 @@ def _redraw(
     """
 
     def _draw_hint(
-        stdscr: curses.window, hint_lines: Sequence[str] | None = None
+        stdscr: curses.window,
+        hint_lines: Sequence[str] | None = None,
     ) -> None:
         """Draw ``HINT_AREA_LINES`` rows of hint text just above the prompt.
 
@@ -186,7 +188,9 @@ def _redraw(
         # -- the full numbered tally is the 'history' command). (feature-spec
         # §3.5/§6.1.)
         goal: str = presenter.format_goal(
-            session.num_disks, session.start_peg, session.goal_peg
+            session.num_disks,
+            session.start_peg,
+            session.goal_peg,
         )
         text: str = (
             f" {goal}    "
@@ -266,7 +270,8 @@ def _redraw(
         if relabelled:
             for i in range(3):
                 with stdscr_attr(
-                    stdscr, color_pair(peg_color(Labelling.ONE_TWO_THREE, i))
+                    stdscr,
+                    color_pair(peg_color(Labelling.ONE_TWO_THREE, i)),
                 ):
                     stdscr.addstr(base_y + 3, cx(i), str(i + 1))
 
@@ -550,7 +555,10 @@ def _play_game(
             return None
 
     session: GameSession = GameSession(
-        num_disks=n, registry=registry, start_peg=start_peg, goal_peg=goal_peg
+        num_disks=n,
+        registry=registry,
+        start_peg=start_peg,
+        goal_peg=goal_peg,
     )
     # Open with the Tier-1 onboarding in the message area; the first move's
     # feedback replaces it.
@@ -639,11 +647,15 @@ def _main(stdscr: curses.window) -> None:
             stdscr.clear()
             with stdscr_attr(stdscr, color_pair(PAIR_MESSAGE)):
                 stdscr.addstr(
-                    1, 2, "Towers of Hanoi — type 'help' for commands."
+                    1,
+                    2,
+                    "Towers of Hanoi — type 'help' for commands.",
                 )
             with stdscr_attr(stdscr, color_pair(PAIR_DEFAULT)):
                 stdscr.addstr(
-                    3, 2, f"How many discs? (1-{MAX_DISKS}, or 'quit')"
+                    3,
+                    2,
+                    f"How many discs? (1-{MAX_DISKS}, or 'quit')",
                 )
                 stdscr.addstr(4, 2, f"({presenter.NEW_GAME_PEG_HINT})")
             if reason:
@@ -657,7 +669,8 @@ def _main(stdscr: curses.window) -> None:
             if s in ("quit", "q", "exit"):
                 return None
             choice: tuple[int, int, int] | str = presenter.parse_new_game(
-                s, MAX_DISKS
+                s,
+                MAX_DISKS,
             )
             if isinstance(choice, tuple):
                 return choice
@@ -684,7 +697,10 @@ def _main(stdscr: curses.window) -> None:
         if choice is None:
             return
         play_again: bool | None = _play_game(
-            stdscr, *choice, registry, first_win=not won_before
+            stdscr,
+            *choice,
+            registry,
+            first_win=not won_before,
         )
         if play_again is None:  # left without winning
             return

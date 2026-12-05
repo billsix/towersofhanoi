@@ -313,7 +313,12 @@ class GraphicsBoardRenderer(BoardRenderer):
         h: int
         w, h = self._panel.GetSize()
         bg: wx.GraphicsBrush = gc.CreateLinearGradientBrush(
-            0, 0, 0, h, _BG_TOP, _BG_BOTTOM
+            0,
+            0,
+            0,
+            h,
+            _BG_TOP,
+            _BG_BOTTOM,
         )
         gc.SetBrush(bg)
         gc.SetPen(wx.TRANSPARENT_PEN)
@@ -322,7 +327,10 @@ class GraphicsBoardRenderer(BoardRenderer):
         gc.DrawPath(path)
 
     def _paint_game(
-        self, gc: wx.GraphicsContext, game: HanoiGame, labelling: Labelling
+        self,
+        gc: wx.GraphicsContext,
+        game: HanoiGame,
+        labelling: Labelling,
     ) -> None:
         """Draw the base, pegs, discs, and label badges for `game`.
 
@@ -398,7 +406,11 @@ class GraphicsBoardRenderer(BoardRenderer):
             gc.SetPen(wx.Pen(_PEG_DARK, 1))
             path: wx.GraphicsPath = gc.CreatePath()
             path.AddRoundedRectangle(
-                cx - peg_w / 2, peg_top_y, peg_w, peg_h, peg_w / 2
+                cx - peg_w / 2,
+                peg_top_y,
+                peg_w,
+                peg_h,
+                peg_w / 2,
             )
             gc.DrawPath(path)
 
@@ -418,7 +430,12 @@ class GraphicsBoardRenderer(BoardRenderer):
                 disc_w: float = self._disc_width(size, n, max_disc_w)
                 y: float = base_y - (stack_idx + 1) * disc_h * 1.04
                 self._draw_disc(
-                    gc, cx, y, disc_w, disc_h, self._disc_colour(size)
+                    gc,
+                    cx,
+                    y,
+                    disc_w,
+                    disc_h,
+                    self._disc_colour(size),
                 )
 
         # The disc currently being dragged follows the cursor.
@@ -537,7 +554,12 @@ class GraphicsBoardRenderer(BoardRenderer):
         light: wx.Colour = self._lighten(colour, 0.30)
         dark: wx.Colour = self._darken(colour, 0.22)
         brush: wx.GraphicsBrush = gc.CreateLinearGradientBrush(
-            cx, y, cx, y + h, light, dark
+            cx,
+            y,
+            cx,
+            y + h,
+            light,
+            dark,
         )
         gc.SetBrush(brush)
         gc.SetPen(wx.Pen(self._darken(colour, 0.45), 1))

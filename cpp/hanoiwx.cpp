@@ -19,6 +19,7 @@
 #include <wx/config.h>
 #include <wx/dcbuffer.h>
 #include <wx/graphics.h>
+#include <wx/htmllbox.h>
 #include <wx/spinctrl.h>
 #include <wx/textdlg.h>
 #include <wx/timer.h>
@@ -173,6 +174,14 @@ void draw_badge(wxGraphicsContext& gc,
 }
 
 int optimal_moves(int n) { return (1 << n) - 1; }
+
+// The move-history panel's count line.
+wxString history_header_text(std::size_t count, int optimal) {
+  return wxString::Format("%zu %s  optimal %d (default 1-2-3 labels)",
+                          count,
+                          count == 1 ? "move" : "moves",
+                          optimal);
+}
 
 // Candidate paths for the shared XRC: the /ui mount (the Makefile mounts the
 // repo-root ui/ there), then the in-tree symlink, then a couple of fallbacks.
@@ -813,7 +822,21 @@ class HanoiFrame : public wxFrame {
     wxFont title_font = title->GetFont();
     title_font.MakeBold();
     title->SetFont(title_font);
-    history_header_ = new wxStaticText(panel, wxID_ANY, "");
+    // The header's width is fixed at the widest it can get (a four-digit
+    // count at the largest disc count) and longer text is ellipsized, so
+    // the panel, and the board beside it, keep their size while the
+    // count changes ("1 move" is narrower than "0 moves").
+    history_header_ = new wxStaticText(panel,
+                                       wxID_ANY,
+                                       "",
+                                       wxDefaultPosition,
+                                       wxDefaultSize,
+                                       wxST_NO_AUTORESIZE | wxST_ELLIPSIZE_END);
+    history_header_->SetMinSize(wxSize(
+        history_header_
+            ->GetTextExtent(history_header_text(9999, optimal_moves(kMaxDisks)))
+            .GetWidth(),
+        -1));
     history_list_ = new wxListBox(panel, wxID_ANY);
     history_list_->SetFont(mono);
     // Tall enough for twelve rows of the list's own font.
@@ -1224,11 +1247,96 @@ class HanoiFrame : public wxFrame {
     }
   }
 
-  // Recipe menu -> <name> -> View: show a saved recipe's steps; under a
-  // relabelling, the three-panel rebinding view instead (hanoigui.py
-  // _view_recipe).
+  // Link two list boxes of the same row count: selecting a row selects the
+  // same row on the other side and calls `on_select` with its index, and
+  // scrolling one scrolls the other to the same top row. A native list box
+  // doesn't report every scroll as a wx event, so a timer polls the top rows:
+  // whichever moved since the last tick leads. The timer stops when `dlg` is
+  // destroyed. (A programmatic SetSelection fires no event, so no feedback
+  // loop.)
+  // The first visible row of a list, and scrolling it so `row` is first: a
+  // wxListBox (the rebinding view) and a wxSimpleHtmlListBox (the compare
+  // view) spell these differently.
+  static int top_row(const wxListBox* list) { return list->GetTopItem(); }
+  static int top_row(const wxSimpleHtmlListBox* list) {
+    return static_cast<int>(list->GetVisibleRowsBegin());
+  }
+  static void set_top_row(wxListBox* list, int row) { list->SetFirstItem(row); }
+  static void set_top_row(wxSimpleHtmlListBox* list, int row) {
+    list->ScrollToRow(static_cast<std::size_t>(row));
+  }
+
+  template <typename List>
+  static void link_lists(wxDialog* dlg,
+                         List* left,
+                         List* right,
+                         const std::function<void(int)>& on_select) {
+    auto mirror = [on_select](List* src, List* dst) {
+      return [on_select, src, dst](wxCommandEvent&) {
+        const int i = src->GetSelection();
+        if (i == wxNOT_FOUND) {
+          return;
+        }
+        dst->SetSelection(i);
+        set_top_row(dst, top_row(src));
+        on_select(i);
+      };
+    };
+    left->Bind(wxEVT_LISTBOX, mirror(left, right));
+    right->Bind(wxEVT_LISTBOX, mirror(right, left));
+    auto* timer = new wxTimer(dlg);
+    auto tops = std::make_shared<std::array<int, 2>>(
+        std::array<int, 2>{top_row(left), top_row(right)});
+    dlg->Bind(wxEVT_TIMER, [left, right, tops](wxTimerEvent&) {
+      const std::array<int, 2> now{top_row(left), top_row(right)};
+      if (now[0] != (*tops)[0]) {
+        set_top_row(right, now[0]);
+      } else if (now[1] != (*tops)[1]) {
+        set_top_row(left, now[1]);
+      } else {
+        // Neither list scrolled since the last tick.
+      }
+      *tops = {top_row(left), top_row(right)};
+    });
+    timer->Start(100);
+    dlg->Bind(wxEVT_DESTROY, [dlg, timer](wxWindowDestroyEvent& evt) {
+      if (evt.GetEventObject() == dlg) {
+        timer->Stop();
+        delete timer;
+      }
+      evt.Skip();
+    });
+  }
+
+  // A list row of coloured segments as HTML in a fixed-width font: a
+  // segment with colour label 0 is plain, one with label `n` is bold in label
+  // n's colour. An empty row is a non-breaking space, so it keeps its height.
+  static wxString segments_html(const std::vector<hanoi::Segment>& segments) {
+    wxString html = "<tt>";
+    for (const hanoi::Segment& segment : segments) {
+      wxString text = wxString::FromUTF8(segment.text);
+      text.Replace("&", "&amp;");
+      text.Replace("<", "&lt;");
+      text.Replace(">", "&gt;");
+      if (segment.colour_label == 0) {
+        html += text;
+      } else {
+        html +=
+            "<b><font color=\"" +
+            kLabelColours[static_cast<std::size_t>(segment.colour_label - 1)]
+                .GetAsString(wxC2S_HTML_SYNTAX) +
+            "\">" + text + "</font></b>";
+      }
+    }
+    return html + (segments.empty() ? "&nbsp;</tt>" : "</tt>");
+  }
+
   // Recipe > Compare Recipes (feature-spec §4.12): two recipe choosers over
-  // the comparison, each peg number in its label colour so a peg of the first
+  // the heading, the renaming as a table, the two recipes' moves as two linked
+  // HTML lists (selecting a step selects it in both, and they scroll
+  // together), and the selected step renamed with the summary; to the right
+  // of everything, the roles I, T and G as variables, each recipe's peg for
+  // each. Every peg number is in its role's colour, so a peg of the first
   // recipe and its image in the second share a colour.
   void show_compare_dialog() {
     const std::vector<std::string> names = registry_.names();
@@ -1243,7 +1351,7 @@ class HanoiFrame : public wxFrame {
                  wxID_ANY,
                  "Compare recipes",
                  wxDefaultPosition,
-                 wxSize(720, 520),
+                 wxSize(920, 640),
                  wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER);
     auto* first =
         new wxChoice(&dlg, wxID_ANY, wxDefaultPosition, wxDefaultSize, choices);
@@ -1251,47 +1359,139 @@ class HanoiFrame : public wxFrame {
         new wxChoice(&dlg, wxID_ANY, wxDefaultPosition, wxDefaultSize, choices);
     first->SetSelection(0);
     second->SetSelection(1);
-    auto* text = new wxTextCtrl(&dlg,
-                                wxID_ANY,
-                                "",
-                                wxDefaultPosition,
-                                wxDefaultSize,
-                                wxTE_MULTILINE | wxTE_READONLY | wxTE_RICH2);
     const wxFont mono(wxFontInfo(12).Family(wxFONTFAMILY_TELETYPE));
     const wxFont bold(wxFontInfo(12).Family(wxFONTFAMILY_TELETYPE).Bold());
-    text->SetFont(mono);
-    const wxColour plain = text->GetForegroundColour();
+    auto* heading = new wxStaticText(&dlg, wxID_ANY, "");
+    // The renaming table and the variables table: two header cells, then
+    // three coloured rows each.
+    auto* table = new wxFlexGridSizer(2, 4, 24);
+    auto* bindings = new wxFlexGridSizer(2, 4, 24);
+    std::array<wxStaticText*, 8> cells{};
+    std::array<wxStaticText*, 8> binding_cells{};
+    for (std::size_t i = 0; i < cells.size(); ++i) {
+      cells[i] = new wxStaticText(&dlg, wxID_ANY, "");
+      cells[i]->SetFont(i < 2 ? mono.Bold() : bold);
+      table->Add(cells[i]);
+      binding_cells[i] = new wxStaticText(&dlg, wxID_ANY, "");
+      binding_cells[i]->SetFont(i < 2 ? mono.Bold() : bold);
+      bindings->Add(binding_cells[i]);
+    }
+    // Write a table's names, then its coloured rows.
+    const auto fill =
+        [](std::array<wxStaticText*, 8>& targets,
+           const std::array<std::string, 2>& header,
+           const std::vector<std::array<hanoi::Segment, 2>>& rows) {
+          std::size_t cell = 0;
+          for (const std::string& name : header) {
+            targets[cell++]->SetLabel(wxString::FromUTF8(name));
+          }
+          for (const std::array<hanoi::Segment, 2>& row : rows) {
+            for (const hanoi::Segment& segment : row) {
+              targets[cell]->SetForegroundColour(
+                  kLabelColours[static_cast<std::size_t>(segment.colour_label -
+                                                         1)]);
+              targets[cell++]->SetLabel(wxString::FromUTF8(segment.text));
+            }
+          }
+        };
+    std::array<wxStaticText*, 2> list_headers{};
+    // HTML list boxes, so each peg number in a row can have its colour.
+    std::array<wxSimpleHtmlListBox*, 2> lists{};
+    auto* columns = new wxBoxSizer(wxHORIZONTAL);
+    for (std::size_t side = 0; side < 2; ++side) {
+      auto* column = new wxBoxSizer(wxVERTICAL);
+      list_headers[side] = new wxStaticText(&dlg, wxID_ANY, "");
+      list_headers[side]->SetFont(mono.Bold());
+      lists[side] = new wxSimpleHtmlListBox(&dlg, wxID_ANY);
+      lists[side]->SetMinSize(wxSize(220, 14 * lists[side]->GetCharHeight()));
+      column->Add(list_headers[side], 0, wxBOTTOM, 4);
+      column->Add(lists[side], 1, wxEXPAND);
+      columns->Add(column, 1, wxEXPAND | (side == 0 ? wxRIGHT : wxLEFT), 4);
+    }
+    auto* step_line = new wxTextCtrl(
+        &dlg,
+        wxID_ANY,
+        "",
+        wxDefaultPosition,
+        wxSize(-1, 40),
+        wxTE_MULTILINE | wxTE_READONLY | wxTE_RICH2 | wxTE_NO_VSCROLL);
+    step_line->SetFont(mono);
+    auto* summary = new wxStaticText(&dlg, wxID_ANY, "");
+    const wxColour plain = step_line->GetForegroundColour();
+    std::optional<hanoi::Comparison> comparison;
+
+    const auto show_step = [&](int index) {
+      step_line->Clear();
+      if (!comparison || index < 0) {
+        return;
+      }
+      for (const hanoi::Segment& segment :
+           hanoi::renamed_step_segments(*comparison,
+                                        static_cast<std::size_t>(index) + 1)) {
+        // SetDefaultStyle merges, so a plain piece names the plain colour,
+        // or it would keep the last peg's colour.
+        step_line->SetDefaultStyle(
+            segment.colour_label == 0
+                ? wxTextAttr(plain, wxNullColour, mono)
+                : wxTextAttr(kLabelColours[static_cast<std::size_t>(
+                                 segment.colour_label - 1)],
+                             wxNullColour,
+                             bold));
+        step_line->AppendText(wxString::FromUTF8(segment.text));
+      }
+      step_line->SetInsertionPoint(0);
+    };
     const auto draw = [&, this]() {
-      text->Clear();
       const hanoi::Recipe* a =
           registry_.get(names[static_cast<std::size_t>(first->GetSelection())]);
       const hanoi::Recipe* b = registry_.get(
           names[static_cast<std::size_t>(second->GetSelection())]);
-      const std::optional<hanoi::Comparison> comparison =
+      comparison =
           a != nullptr && b != nullptr ? hanoi::compare(*a, *b) : std::nullopt;
+      for (wxSimpleHtmlListBox* list : lists) {
+        list->Clear();
+      }
       if (!comparison) {
-        text->SetDefaultStyle(wxTextAttr(plain, wxNullColour, mono));
-        text->AppendText(hanoi::COMPARE_SAME_DISC_COUNT);
+        heading->SetLabel(hanoi::COMPARE_SAME_DISC_COUNT);
+        for (wxStaticText* cell : cells) {
+          cell->SetLabel("");
+        }
+        for (wxStaticText* cell : binding_cells) {
+          cell->SetLabel("");
+        }
+        for (wxStaticText* header : list_headers) {
+          header->SetLabel("");
+        }
+        summary->SetLabel("");
+        step_line->Clear();
+        dlg.Layout();
         return;
       }
-      for (const std::vector<hanoi::Segment>& line :
-           hanoi::comparison_segments(*comparison)) {
-        for (const hanoi::Segment& segment : line) {
-          // SetDefaultStyle merges, so a plain piece names the plain colour,
-          // or it would keep the last peg's colour.
-          text->SetDefaultStyle(
-              segment.colour_label == 0
-                  ? wxTextAttr(plain, wxNullColour, mono)
-                  : wxTextAttr(kLabelColours[static_cast<std::size_t>(
-                                   segment.colour_label - 1)],
-                               wxNullColour,
-                               bold));
-          text->AppendText(wxString::FromUTF8(segment.text));
+      heading->SetLabel(wxString::FromUTF8(
+          hanoi::comparison_heading(*comparison) + "\nRenaming:"));
+      const std::array<std::string, 2> recipe_names{comparison->first.name,
+                                                    comparison->second.name};
+      fill(cells, recipe_names, hanoi::renaming_rows(*comparison));
+      fill(binding_cells, recipe_names, hanoi::binding_rows(*comparison));
+      for (std::size_t side = 0; side < 2; ++side) {
+        list_headers[side]->SetLabel(wxString::FromUTF8(recipe_names[side]));
+        for (const std::vector<hanoi::Segment>& row :
+             hanoi::comparison_list_segments(*comparison, side == 1)) {
+          // The `*` marking a differing step shows on the right only.
+          lists[side]->Append(
+              segments_html(side == 0 ? hanoi::without_mark(row) : row));
         }
-        text->AppendText("\n");
       }
-      text->SetInsertionPoint(0);
+      summary->SetLabel(
+          wxString::FromUTF8(hanoi::comparison_summary(*comparison)));
+      if (!comparison->rows.empty()) {
+        lists[0]->SetSelection(0);
+        lists[1]->SetSelection(0);
+        show_step(0);
+      }
+      dlg.Layout();
     };
+    link_lists(&dlg, lists[0], lists[1], show_step);
     first->Bind(wxEVT_CHOICE, [&](wxCommandEvent&) { draw(); });
     second->Bind(wxEVT_CHOICE, [&](wxCommandEvent&) { draw(); });
     auto* choosers = new wxBoxSizer(wxHORIZONTAL);
@@ -1300,15 +1500,37 @@ class HanoiFrame : public wxFrame {
                   0,
                   wxALIGN_CENTER_VERTICAL);
     choosers->Add(second, 1, wxLEFT, 8);
+    auto* left = new wxBoxSizer(wxVERTICAL);
+    left->Add(heading, 0, wxEXPAND);
+    left->Add(table, 0, wxLEFT | wxTOP, 8);
+    left->Add(columns, 1, wxEXPAND | wxTOP, 8);
+    left->Add(step_line, 0, wxEXPAND | wxTOP, 8);
+    left->Add(summary, 0, wxEXPAND | wxTOP, 8);
+    // The variables, to the right of everything else.
+    auto* variables = new wxBoxSizer(wxVERTICAL);
+    variables->Add(new wxStaticText(&dlg, wxID_ANY, "Variables:"),
+                   0,
+                   wxBOTTOM,
+                   4);
+    variables->Add(bindings, 0, wxLEFT | wxBOTTOM, 8);
+    wxString legend = wxString::FromUTF8(hanoi::ROLE_LEGEND);
+    legend.Replace(", ", "\n");
+    variables->Add(new wxStaticText(&dlg, wxID_ANY, legend), 0, wxLEFT, 8);
+    auto* body = new wxBoxSizer(wxHORIZONTAL);
+    body->Add(left, 1, wxEXPAND);
+    body->Add(variables, 0, wxLEFT, 16);
     auto* sizer = new wxBoxSizer(wxVERTICAL);
     sizer->Add(choosers, 0, wxEXPAND | wxALL, 8);
-    sizer->Add(text, 1, wxEXPAND | wxLEFT | wxRIGHT, 8);
+    sizer->Add(body, 1, wxEXPAND | wxLEFT | wxRIGHT, 8);
     sizer->Add(new wxButton(&dlg, wxID_OK, "Close"), 0, wxALL, 8);
     dlg.SetSizer(sizer);
     draw();
     dlg.ShowModal();
   }
 
+  // Recipe menu -> <name> -> View: show a saved recipe's steps; under a
+  // relabelling, the three-panel rebinding view instead (hanoigui.py
+  // _view_recipe).
   void view_recipe(const std::string& name) {
     const hanoi::Recipe* r = registry_.get(name);
     if (r == nullptr) {
@@ -1486,48 +1708,9 @@ class HanoiFrame : public wxFrame {
     }
 
     // Selecting a move selects the same row on the other side and marks the
-    // key. Both lists have one row per move, so the same index is the same
-    // move. (A programmatic SetSelection fires no event, so no feedback loop.)
-    auto mirror = [set_key](wxListBox* src, wxListBox* dst) {
-      return [set_key, src, dst](wxCommandEvent&) {
-        const int i = src->GetSelection();
-        if (i == wxNOT_FOUND) {
-          return;
-        }
-        dst->SetSelection(i);
-        dst->SetFirstItem(src->GetTopItem());
-        set_key(i);
-      };
-    };
-    left->Bind(wxEVT_LISTBOX, mirror(left, right));
-    right->Bind(wxEVT_LISTBOX, mirror(right, left));
-
-    // Scrolling one list scrolls the other to the same top row. A native list
-    // box doesn't report every scroll as a wx event, so poll the top rows:
-    // whichever moved since the last tick leads.
-    auto* timer = new wxTimer(dlg);
-    auto tops = std::make_shared<std::array<int, 2>>(
-        std::array<int, 2>{left->GetTopItem(), right->GetTopItem()});
-    dlg->Bind(wxEVT_TIMER, [left, right, tops](wxTimerEvent&) {
-      const std::array<int, 2> now{left->GetTopItem(), right->GetTopItem()};
-      if (now[0] != (*tops)[0]) {
-        right->SetFirstItem(now[0]);
-      } else if (now[1] != (*tops)[1]) {
-        left->SetFirstItem(now[1]);
-      } else {
-        // Neither list scrolled since the last tick.
-      }
-      *tops = {left->GetTopItem(), right->GetTopItem()};
-    });
-    timer->Start(100);
-    // Stop polling before the dialog goes, however it is destroyed.
-    dlg->Bind(wxEVT_DESTROY, [dlg, timer](wxWindowDestroyEvent& evt) {
-      if (evt.GetEventObject() == dlg) {
-        timer->Stop();
-        delete timer;
-      }
-      evt.Skip();
-    });
+    // key; both lists have one row per move, so the same index is the same
+    // move.
+    link_lists(dlg, left, right, set_key);
 
     dlg->Bind(
         wxEVT_BUTTON,
@@ -1668,12 +1851,8 @@ class HanoiFrame : public wxFrame {
     if (history_back_ != nullptr) {
       history_back_->Enable(review_count_ > 0);
     }
-    const std::size_t count = moves.size();
     history_header_->SetLabel(
-        wxString::Format("%zu %s  optimal %d (default 1-2-3 labels)",
-                         count,
-                         count == 1 ? "move" : "moves",
-                         optimal_moves(game_.num_disks())));
+        history_header_text(moves.size(), optimal_moves(game_.num_disks())));
   }
 
   // The persistent goal line in the status bar (field 0) for the current disc

@@ -80,6 +80,8 @@ struct App {
   // as indices into registry.names().
   int compare_first = 0;
   int compare_second = 1;
+  // The 0-indexed step selected in the comparison.
+  int compare_step = 0;
   std::string illegal_msg;      // pending illegal-move reason (-> popup)
   bool open_illegal = false;    // request to open the illegal-move popup
   bool want_quit = false;       // native: exit the loop
@@ -672,6 +674,7 @@ void draw_menubar(App& app) {
                         recipe_names.size() >= 2)) {
       app.compare_first = 0;
       app.compare_second = 1;
+      app.compare_step = 0;
       app.open_compare = true;
     }
     ImGui::Separator();
@@ -813,9 +816,31 @@ void draw_discard_save_modal(App& app) {
   }
 }
 
+// Draw coloured segments on one line, each peg number in its label colour.
+void draw_segments(const std::vector<hanoi::Segment>& line) {
+  for (std::size_t i = 0; i < line.size(); ++i) {
+    if (i > 0) {
+      ImGui::SameLine(0.0f, 0.0f);
+    }
+    const hanoi::Segment& segment = line[i];
+    if (segment.colour_label == 0) {
+      ImGui::TextUnformatted(segment.text.c_str());
+    } else {
+      ImGui::PushStyleColor(
+          ImGuiCol_Text,
+          kLabelColors[static_cast<std::size_t>(segment.colour_label - 1)]);
+      ImGui::TextUnformatted(segment.text.c_str());
+      ImGui::PopStyleColor();
+    }
+  }
+}
+
 // Recipe > Compare recipes (feature-spec §4.12): two recipe choosers over the
-// comparison, each peg number in its label colour so a peg of the first recipe
-// and its image in the second share a colour.
+// heading, the renaming as a table, the two recipes' moves as the two columns
+// of one selectable table (a click selects the step in both, and they scroll
+// together), and the selected step renamed with the summary. Peg numbers are
+// in their label colour, so a peg of the first recipe and its image in the
+// second share a colour.
 void draw_compare_modal(App& app) {
   if (app.open_compare) {
     ImGui::OpenPopup("Compare recipes");
@@ -840,6 +865,7 @@ void draw_compare_modal(App& app) {
         if (ImGui::Selectable(names[i].c_str(),
                               static_cast<int>(i) == chosen)) {
           chosen = static_cast<int>(i);
+          app.compare_step = 0;
         }
       }
       ImGui::EndCombo();
@@ -859,33 +885,93 @@ void draw_compare_modal(App& app) {
     const std::optional<hanoi::Comparison> comparison =
         first != nullptr && second != nullptr ? hanoi::compare(*first, *second)
                                               : std::nullopt;
-    ImGui::BeginChild("comparison",
-                      ImVec2(0.0f, -ImGui::GetFrameHeightWithSpacing()),
-                      ImGuiChildFlags_None,
-                      ImGuiWindowFlags_HorizontalScrollbar);
     if (!comparison) {
       ImGui::TextUnformatted(hanoi::COMPARE_SAME_DISC_COUNT);
     } else {
-      for (const std::vector<hanoi::Segment>& line :
-           hanoi::comparison_segments(*comparison)) {
-        for (std::size_t i = 0; i < line.size(); ++i) {
-          if (i > 0) {
-            ImGui::SameLine(0.0f, 0.0f);
-          }
-          const hanoi::Segment& segment = line[i];
-          if (segment.colour_label == 0) {
-            ImGui::TextUnformatted(segment.text.c_str());
-          } else {
-            ImGui::PushStyleColor(ImGuiCol_Text,
-                                  kLabelColors[static_cast<std::size_t>(
-                                      segment.colour_label - 1)]);
-            ImGui::TextUnformatted(segment.text.c_str());
-            ImGui::PopStyleColor();
+      // The comparison on the left; the roles as variables to the right of
+      // everything, each in a child window above the Close button.
+      const float variables_width = 16.0f * ImGui::GetFontSize();
+      const ImVec2 left_size(-variables_width,
+                             -ImGui::GetFrameHeightWithSpacing());
+      ImGui::BeginChild("comparison", left_size);
+      ImGui::TextUnformatted(hanoi::comparison_heading(*comparison).c_str());
+      ImGui::TextUnformatted("Renaming:");
+      if (ImGui::BeginTable("renaming", 2, ImGuiTableFlags_SizingFixedFit)) {
+        ImGui::TableSetupColumn(comparison->first.name.c_str());
+        ImGui::TableSetupColumn(comparison->second.name.c_str());
+        ImGui::TableHeadersRow();
+        for (const std::array<hanoi::Segment, 2>& row :
+             hanoi::renaming_rows(*comparison)) {
+          for (const hanoi::Segment& cell : row) {
+            ImGui::TableNextColumn();
+            draw_segments({cell});
           }
         }
+        ImGui::EndTable();
       }
+      const std::vector<std::vector<hanoi::Segment>> lefts =
+          hanoi::comparison_list_segments(*comparison, false);
+      const std::vector<std::vector<hanoi::Segment>> rights =
+          hanoi::comparison_list_segments(*comparison, true);
+      app.compare_step =
+          std::clamp(app.compare_step, 0, static_cast<int>(lefts.size()) - 1);
+      const float below = 3.0f * ImGui::GetTextLineHeightWithSpacing() +
+                          ImGui::GetFrameHeightWithSpacing();
+      if (ImGui::BeginTable("moves",
+                            2,
+                            ImGuiTableFlags_ScrollY | ImGuiTableFlags_RowBg |
+                                ImGuiTableFlags_SizingStretchSame,
+                            ImVec2(0.0f, -below))) {
+        ImGui::TableSetupScrollFreeze(0, 1);
+        ImGui::TableSetupColumn(comparison->first.name.c_str());
+        ImGui::TableSetupColumn(comparison->second.name.c_str());
+        ImGui::TableHeadersRow();
+        for (std::size_t i = 0; i < lefts.size(); ++i) {
+          ImGui::TableNextRow();
+          ImGui::TableNextColumn();
+          // An empty selectable spans the row; the coloured cells are
+          // drawn over it.
+          const std::string id = "##step" + std::to_string(i);
+          if (ImGui::Selectable(id.c_str(),
+                                static_cast<int>(i) == app.compare_step,
+                                ImGuiSelectableFlags_SpanAllColumns |
+                                    ImGuiSelectableFlags_AllowOverlap)) {
+            app.compare_step = static_cast<int>(i);
+          }
+          ImGui::SameLine(0.0f, 0.0f);
+          draw_segments(hanoi::without_mark(lefts[i]));
+          ImGui::TableNextColumn();
+          draw_segments(rights[i]);
+        }
+        ImGui::EndTable();
+      }
+      draw_segments(hanoi::renamed_step_segments(
+          *comparison,
+          static_cast<std::size_t>(app.compare_step) + 1));
+      ImGui::TextUnformatted(hanoi::comparison_summary(*comparison).c_str());
+      ImGui::EndChild();
+      ImGui::SameLine();
+      ImGui::BeginChild("variables",
+                        ImVec2(0.0f, -ImGui::GetFrameHeightWithSpacing()));
+      ImGui::TextUnformatted("Variables:");
+      if (ImGui::BeginTable("variables", 2, ImGuiTableFlags_SizingFixedFit)) {
+        ImGui::TableSetupColumn(comparison->first.name.c_str());
+        ImGui::TableSetupColumn(comparison->second.name.c_str());
+        ImGui::TableHeadersRow();
+        for (const std::array<hanoi::Segment, 2>& row :
+             hanoi::binding_rows(*comparison)) {
+          for (const hanoi::Segment& cell : row) {
+            ImGui::TableNextColumn();
+            draw_segments({cell});
+          }
+        }
+        ImGui::EndTable();
+      }
+      ImGui::TextDisabled("I = initial");
+      ImGui::TextDisabled("T = temporary");
+      ImGui::TextDisabled("G = goal");
+      ImGui::EndChild();
     }
-    ImGui::EndChild();
   }
   if (ImGui::Button("Close")) {
     ImGui::CloseCurrentPopup();

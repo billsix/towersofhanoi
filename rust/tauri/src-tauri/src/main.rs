@@ -28,7 +28,8 @@ use hanoigame::engine::{DispatchResult, GameSession};
 use hanoigame::model::HanoiGame;
 use hanoigame::presenter::{self, change_labels_on_pegs, Labelling};
 use hanoigame::recipe::{
-    apply, compare, comparison_segments, rebinding, rebound_moves, replay_default_moves,
+    apply, binding_rows, compare, comparison_heading, comparison_list_segments, comparison_summary,
+    rebinding, rebound_moves, renamed_step_segments, renaming_rows, replay_default_moves,
     RecipeRegistry, Recorder, Segment, StepResult,
 };
 
@@ -444,11 +445,21 @@ fn apply_recipe(state: State<'_, Mutex<AppState>>, name: String) -> Snapshot {
 }
 
 /// Two recipes side by side (feature-spec §4.12), returned by
-/// `compare_recipes`: the comparison as lines of `(text, colour label)`
-/// segments (colour label 0 is the default colour), or the refusal.
-#[derive(Serialize)]
+/// `compare_recipes`: the heading, the two recipe names, the renaming table
+/// (rows of `(text, colour label)` segments), the two move lists (one row per
+/// step, as coloured segments), each step renamed (segments, one line per step), and the summary; or
+/// the refusal, with everything else empty.
+#[derive(Serialize, Default)]
 struct ComparisonView {
-    lines: Vec<Vec<Segment>>,
+    heading: String,
+    names: [String; 2],
+    renaming: Vec<(Segment, Segment)>,
+    /// The roles I, T and G as variables: each recipe's peg for each role.
+    bindings: Vec<(Segment, Segment)>,
+    first: Vec<Vec<Segment>>,
+    second: Vec<Vec<Segment>>,
+    steps: Vec<Vec<Segment>>,
+    summary: String,
     refusal: Option<String>,
 }
 
@@ -459,21 +470,34 @@ fn compare_recipes(
     second: String,
 ) -> ComparisonView {
     let st: std::sync::MutexGuard<'_, AppState> = state.lock().unwrap();
+    let refused = |why: &str| -> ComparisonView {
+        ComparisonView {
+            refusal: Some(why.to_string()),
+            ..ComparisonView::default()
+        }
+    };
     match (st.registry.get(&first), st.registry.get(&second)) {
         (Some(a), Some(b)) => match compare(a, b) {
             Ok(comparison) => ComparisonView {
-                lines: comparison_segments(&comparison),
+                heading: comparison_heading(&comparison),
+                names: [a.name.clone(), b.name.clone()],
+                renaming: renaming_rows(&comparison),
+                bindings: binding_rows(&comparison),
+                // The `*` marking a differing step shows on the right only.
+                first: comparison_list_segments(&comparison, false)
+                    .into_iter()
+                    .map(|cell| cell.into_iter().filter(|(text, _)| text != "  *").collect())
+                    .collect(),
+                second: comparison_list_segments(&comparison, true),
+                steps: (1..=comparison.rows.len())
+                    .map(|step| renamed_step_segments(&comparison, step))
+                    .collect(),
+                summary: comparison_summary(&comparison),
                 refusal: None,
             },
-            Err(refusal) => ComparisonView {
-                lines: Vec::new(),
-                refusal: Some(refusal.to_string()),
-            },
+            Err(refusal) => refused(refusal),
         },
-        _ => ComparisonView {
-            lines: Vec::new(),
-            refusal: Some("No such recipe.".to_string()),
-        },
+        _ => refused("No such recipe."),
     }
 }
 
