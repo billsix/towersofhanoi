@@ -40,7 +40,9 @@ select = [
        'F401', 'F811', 'E402', 'I001', 'TID252', "F841",
        "E302", "E231", "B006", "B007", "B008", "UP007",
        "UP035", "S311", "S602", "T201",
-       "E", "F", "I"
+       "E", "F", "I",
+       # Shadowing a builtin is an error (the shared Python coding standard).
+       "A001", "A002", "A005", "PLR1704", "PLW2901", "F402",
        ]
 ignore = []
 
