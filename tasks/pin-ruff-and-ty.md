@@ -1,42 +1,27 @@
-# Pin ruff and ty so the Python gates stop moving with Fedora
+# ruff and ty are pinned, so the Python gates no longer move with Fedora (done 2026-12-15)
 
-**Status:** in progress
+`make check-format` and `make type-check` in `python/` (both CI jobs) used ruff and ty
+from dnf, unpinned, so an image rebuild could turn them red with no change here. dnf's
+ty went from 0.0.99 to 0.0.107 to 1.2.0 during Fedora 44 and 45, renaming rules each
+time. The maintainer asked for the fix (William Emerison Six <billsix@gmail.com>,
+2026-12-15). The fleet rule is that a gate tool that must not move comes from PyPI with
+a pin (github.com/billsix/runClaudeInContainer `tasks/reference/fedora-45.md`, "dnf").
 
-**Priority:** 4
+## What changed
 
-**Difficulty:** 2
+- `python/requirements.txt` pins `ruff==0.17.7` and `ty==1.4.0`, the latest on PyPI on
+  2026-12-15 (dnf had ruff 0.17.6 and ty 1.2.0). Both images pip-install that file into
+  `/usr/local`; the root book image bind-mounts the same file.
+- `ruff` and `ty` left the dnf lists in `python/entrypoint/01-install-base.sh` and
+  `entrypoint/01-install-base.sh`.
+- `python/CLAUDE.md` and `tasks/reference/architecture-overview.md` say where the two
+  come from.
 
-**Created:** 2026-12-15 (William Emerison Six <billsix@gmail.com>)
+## Checks
 
-## BLUF
-
-`make check-format` and `make type-check` in `python/` (both CI jobs) use ruff and ty
-from dnf, unpinned, so an image rebuild can turn the gates red with no change here.
-dnf's ty went from 0.0.99 to 0.0.107 to 1.2.0 during Fedora 44 and 45, renaming rules
-each time. Pin both from PyPI. Done means the image installs fixed versions and the CI
-jobs pass on a fresh build.
-
-## Context
-
-- ruff and ty come from `python/entrypoint/01-install-base.sh` and
-  `entrypoint/01-install-base.sh` (the root book image, whose `format.sh` and
-  `type-check.sh` also run them).
-- Both images already pip-install `python/requirements.txt`, an exact-version list, into
-  `/usr/local`; the root image bind-mounts the same file.
-- The fleet rule for a gate tool (github.com/billsix/runClaudeInContainer
-  `tasks/reference/fedora-45.md`, "dnf"): a tool that must not move comes from PyPI with
-  a pin.
-- The maintainer asked for this fix (William Emerison Six <billsix@gmail.com>,
-  2026-12-15).
-
-## Plan
-
-1. Add `ruff==0.17.7` and `ty==1.4.0` (the latest on PyPI, 2026-12-15) to
-   `python/requirements.txt`; drop `ruff` and `ty` from both `01-install-base.sh`.
-2. Fresh `make image` in `python/`; run the CI jobs (`make ci-local` at the root); fix
-   any finding the new versions bring.
-3. Update `python/CLAUDE.md` where it says where ruff and ty come from.
-
-## Open questions
-
-None.
+- `tools/ci_local.py --only` ran the four jobs this change can affect, with images built
+  without the layer cache: `python-type-check` and `python-test` passed, with ruff
+  0.17.7 and ty 1.4.0 installed and "All checks passed!". The two check-format jobs ran
+  the formatters with no changes; they failed only because this work was not yet
+  committed, and passed on the re-run after the commit.
+- Not run: the Rust and C++ jobs. This change does not touch their images.
