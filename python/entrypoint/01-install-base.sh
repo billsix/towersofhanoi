@@ -26,13 +26,11 @@ dnf install -y clear \
               python3 \
               tmux \
               nano \
-              ruff \
               python3-isort \
               python3-pip \
               python3-pysnooper \
               python3-pytest \
               python3-termcolor \
-              python3-wxpython4 \
-              ty || status=1
+              python3-wxpython4 || status=1
 
 exit $status

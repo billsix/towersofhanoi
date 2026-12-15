@@ -198,8 +198,9 @@ Google-docstringed**, and stays that way via a gate:
 - **`make type-check`** runs `ty` (Astral) over `src` then `tests` in-container
   (`entrypoint/type-check.sh` — portable host/container, *accumulating* so both steps
   always run and any diagnostic fails the gate). Kept **separate** from `make format`
-  (ruff) so formatting stays fast; `ty` is installed in the base image, so no Dockerfile
-  dep was needed beyond `COPY`ing the script.
+  (ruff) so formatting stays fast. ruff and ty are pinned in `python/requirements.txt`
+  and pip-installed from PyPI, not dnf, so a Fedora update cannot change the gates'
+  findings.
 - **Maximal local annotations are a deliberate hanoi-specific choice** (2026-09-15):
   *every* binding is annotated — every signature (params + returns), and every local,
   module constant, and loop/unpack/`with`-as target — not just the ones that "add
