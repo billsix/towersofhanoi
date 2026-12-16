@@ -88,6 +88,9 @@ from .recipe import (
 )
 
 MAX_DISKS: int = 10
+# The frame's client area at start (the window less its title bar, menu bar
+# and borders), widened to the layout's minimum if that is larger.
+INITIAL_CLIENT_SIZE: wx.Size = wx.Size(1100, 600)
 DEFAULT_DISKS: int = 3
 
 ALL_RELABEL_PERMUTATIONS: tuple[tuple[int, int, int], ...] = (
@@ -229,7 +232,7 @@ class HanoiFrame(wx.Frame):
 
     def __init__(self) -> None:
         """Build the menu bar, status bar, panel, and start a default game."""
-        super().__init__(None, title="Towers of Hanoi", size=wx.Size(1100, 650))
+        super().__init__(None, title="Towers of Hanoi")
         self.registry = RecipeRegistry()
         # Assigned by `_new_game`, which __init__ calls below before the frame
         # is ever shown, so every handler sees a live session — hence the
@@ -483,6 +486,19 @@ class HanoiFrame(wx.Frame):
         frame_sizer: wx.BoxSizer = wx.BoxSizer(wx.VERTICAL)
         frame_sizer.Add(row, proportion=1, flag=wx.EXPAND)
         self.SetSizer(frame_sizer)
+        # Size the client area, never the whole frame: on Wayland the title
+        # bar is drawn by GTK and wx learns its size only after the frame is
+        # mapped, so a frame size given up front is corrected after the first
+        # moves and the board visibly shrinks. The client area is at least
+        # the layout's minimum, which on Wayland exceeds the default width.
+        minimum: wx.Size = frame_sizer.GetMinSize()
+        self.SetMinClientSize(minimum)
+        self.SetClientSize(
+            wx.Size(
+                max(INITIAL_CLIENT_SIZE.width, minimum.width),
+                max(INITIAL_CLIENT_SIZE.height, minimum.height),
+            )
+        )
         self.Center()
 
     def _hide_recipe_sidebar(self) -> None:

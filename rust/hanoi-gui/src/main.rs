@@ -1674,10 +1674,7 @@ fn main() {
             Config::new("hanoi-wx", Some("hanoi"), None, None, ConfigStyle::empty());
         let show_howto_on_start: bool = config.read_bool(CONFIG_SHOW_HOWTO, true);
 
-        let frame: Frame = Frame::builder()
-            .with_title("Towers of Hanoi")
-            .with_size(Size::new(1040, 660))
-            .build();
+        let frame: Frame = Frame::builder().with_title("Towers of Hanoi").build();
 
         // --- Menu bar, built in code (the shared XRC stays untouched) ---
         // The menu bar is built in code and dispatched by id through
@@ -1929,6 +1926,11 @@ fn main() {
         let frame_sizer: BoxSizer = BoxSizer::builder(Orientation::Vertical).build();
         frame_sizer.add_sizer(&row, 1, SizerFlag::Expand, 0);
         frame.set_sizer(frame_sizer, true);
+        // Size the client area, never the whole frame: on Wayland the title bar
+        // is drawn by GTK and wx learns its size only after the frame is mapped,
+        // so a frame size given up front is corrected after the first moves and
+        // the board visibly shrinks.
+        frame.set_client_size(Size::new(1040, 610));
 
         let state: Rc<RefCell<GuiState>> = Rc::new(RefCell::new(GuiState {
             registry: RecipeRegistry::new(),
