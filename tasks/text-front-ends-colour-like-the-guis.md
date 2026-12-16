@@ -1,12 +1,6 @@
 # Colour the text front-ends the way the GUIs do
 
-**Status:** in progress (go-ahead 2026-12-16)
-
-**Priority:** 3
-
-**Difficulty:** 4
-
-**Created:** 2026-12-16 (William Emerison Six <billsix@gmail.com>)
+**Done:** 2026-12-16 (asked for by William Emerison Six <billsix@gmail.com>)
 
 ## What was asked
 
@@ -15,50 +9,59 @@
 > commit unsigned, do the work, commit unsigned, archive, commit unsigned. I noticed it
 > on the rust one CLI, look at all of them and fix them
 
-## BLUF
+## What was found
 
 The GUIs colour the board's peg labels by label and every peg number in a recipe
 comparison by its role (I blue, T yellow, G red; `tasks/reference/feature-spec.md` §3
-and §4.12). The text front-ends do less: the two CLIs (Python `hanoi-cli`, Rust
-`hanoi-cli`) colour nothing, and the two TUIs (Python curses `hanoi`, Rust ratatui
-`hanoi`) colour only the board's label rows. Done means all four colour the board labels
-and the comparison as the GUIs do, from shared segment helpers in each language's
-library, with plain text when the output is not a terminal.
+and §4.12). Of the four text front-ends, the two CLIs (Python `hanoi-cli`, Rust
+`hanoi-cli`) coloured nothing, and the two TUIs (Python curses `hanoi`, Rust ratatui
+`hanoi`) coloured only the board's label rows. A comparison reached every text front-end
+as plain lines from `engine.dispatch`. C++ has no text front-end.
 
-## Context
+## What changed
 
-- The comparison's coloured pieces already exist: `recipe.renaming_rows`,
-  `recipe.binding_rows` and `recipe.comparison_list_segments` (Python
-  `python/src/hanoigame/recipe.py`, Rust `rust/hanoigame/src/recipe.rs`) return segments
-  `(text, colour)`, colour 0 plain and 1–3 the label palette. `recipe.format_comparison`
-  joins them into plain lines, which is all a text UI gets from `engine.dispatch` today.
-- The board: `presenter.render` returns plain lines; the TUIs rebuild the label rows to
-  colour them (`presenter.peg_color`).
-- The feature spec (§4.12) says a text UI prints `format_comparison` and "there the
-  letters are their own marker"; this task changes that.
-- Text front-ends: Python `python/src/hanoigame/hanoicli.py` and `hanoigame.py`; Rust
-  `rust/hanoi-cli/src/main.rs` and `rust/hanoi/src/main.rs`. C++ has no text front-end;
-  the bash demos are scripts, not the game.
+- **Library, both languages** (`python/src/hanoigame/`, `rust/hanoigame/src/`):
+  - `presenter.Segment` (moved from `recipe`, which re-exports it),
+    `presenter.colour_label_digits` and `presenter.render_segments`: the board's lines
+    with each label digit in its label's colour.
+  - `recipe.format_comparison_segments`: the comparison's lines as segments, peg numbers
+    coloured by `Comparison.colour_of`; `format_comparison` now joins them, so the plain
+    and coloured texts cannot drift.
+  - `DispatchResult.segments`: a `compare` command's coloured lines (empty for every
+    other command), beside the plain `lines`.
+- **CLIs:** `wants_colour` decides once per run: a terminal, `TERM` not `dumb`,
+  `NO_COLOR` unset (https://no-color.org). `ansi_line` writes bold ANSI 34, 33, 31 for
+  colours 1, 2, 3. The board and a comparison are coloured; piped output and the tests
+  are unchanged. The Rust CLI gains `run_with_colour`; `run` stays plain for the tests.
+- **TUIs:** the message area and the pager take coloured lines; a coloured line draws
+  its peg numbers bold in the label colour and the rest white, so colour 2 (yellow)
+  stands apart from the yellow message text.
+- **Feature spec:** §4.12 and §6.1 now say a text UI colours the comparison and the
+  board labels on a colour terminal.
 
 ## Decisions
 
-The maintainer asked for the work to be done without further questions; the agent made
-these choices, for him to review here.
+The maintainer asked for the work without further questions; the agent made these
+choices, for him to review.
 
-1. **One coloured form per output, in the library.** `recipe.format_comparison_segments`
-   returns the comparison's lines as segments and `format_comparison` joins them, so the
-   plain and coloured texts cannot drift. `presenter.render_segments` does the same for
-   the board, colouring each label digit by its label (the reference `1 2 3` row by the
-   default label).
-2. **`DispatchResult` carries the coloured lines** beside the plain ones (`segments`,
-   empty unless a command has a coloured form, today only `compare`), so a front-end
-   never calls `compare` itself.
-3. **The palette is the GUIs': colour 1 blue, 2 yellow, 3 red.** In a terminal those are
-   the ANSI colours 34, 33 and 31, bold, so they read on light and dark backgrounds.
-4. **A CLI colours only a terminal:** ANSI codes only when its output is a TTY, `TERM`
-   is not `dumb` and `NO_COLOR` is unset (https://no-color.org). Piped output and the
-   tests stay plain text.
-5. **The TUIs colour the comparison in their message area** with the colour pairs they
-   already use for the labels.
-6. **What the GUIs do not colour stays plain** (the recipe view, the rebinding table,
-   the move history), so the text front-ends match the GUIs, not exceed them.
+1. One coloured form per output, in the library, with the plain form derived from it.
+2. `DispatchResult` carries the coloured lines, so no front-end calls `compare` itself.
+3. The GUIs' palette: blue, yellow, red, bold in a terminal.
+4. A CLI colours only a terminal, honouring `TERM=dumb` and `NO_COLOR`.
+5. The TUIs colour the comparison with the pairs they already use for the labels.
+6. What the GUIs leave plain stays plain (the recipe view, the rebinding table, the move
+   history).
+
+## Checks
+
+- Python: `format.sh` and `type-check.sh` clean; `pytest` 168 passed, 2 skipped (with
+  `--ignore=src/hanoigame/hanoigl.py`, whose `imgui_bundle` import fails in the current
+  image, unrelated). New: doctests for the segment helpers and `ansi_line`, and
+  `test_terminal_output_colours_labels_and_compare` (a fake terminal, with and without
+  `NO_COLOR`).
+- Rust: `cargo fmt`, `cargo check --workspace --all-targets` with no warnings, and
+  `cargo test` for `hanoigame`, `hanoi-cli` and `hanoi`: 115 passed. New: doctests for
+  the segment helpers and `colour_marks_labels_and_compare_pegs`.
+- On a real terminal (tmux, `capture-pane -e`): both CLIs print the board's label row in
+  blue, yellow and red; both TUIs show a two-recipe comparison with every peg number in
+  its role's colour, in the renaming table, the Variables table and both move columns.
