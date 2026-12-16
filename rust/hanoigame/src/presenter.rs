@@ -226,6 +226,83 @@ fn digit_char(d: usize) -> char {
     char::from_digit(d as u32, 10).expect("label digit is 1..=9")
 }
 
+/// One piece of a coloured line: its text and the colour label (1, 2 or 3) it is
+/// drawn in, or 0 for the default colour. The labels' palette is blue, yellow,
+/// red (feature-spec §3).
+pub type Segment = (String, u32);
+
+/// Split a line into segments, each digit 1-3 coloured as its label.
+///
+/// Colour follows the label, and a peg-label row prints the labels themselves,
+/// so each digit is drawn in its own label's colour; runs of other characters
+/// are one plain segment (colour 0).
+///
+/// # Examples
+/// ```
+/// use hanoigame::presenter::{colour_label_digits, Segment};
+/// let segments: Vec<Segment> = colour_label_digits("  2    1  ");
+/// assert_eq!(
+///     segments,
+///     vec![
+///         ("  ".to_string(), 0),
+///         ("2".to_string(), 2),
+///         ("    ".to_string(), 0),
+///         ("1".to_string(), 1),
+///         ("  ".to_string(), 0),
+///     ]
+/// );
+/// assert!(colour_label_digits("").is_empty());
+/// ```
+pub fn colour_label_digits(line: &str) -> Vec<Segment> {
+    let mut segments: Vec<Segment> = Vec::new();
+    for ch in line.chars() {
+        let colour: u32 = match ch {
+            '1'..='3' => ch.to_digit(10).expect("a digit"),
+            _ => 0,
+        };
+        match segments.last_mut() {
+            Some((text, 0)) if colour == 0 => text.push(ch),
+            _ => segments.push((ch.to_string(), colour)),
+        }
+    }
+    segments
+}
+
+/// [`render`], with each peg label coloured by its label: the peg-label rows
+/// (the active labelling and, when relabelled, the default reference row) are
+/// split by [`colour_label_digits`], every other line is one plain segment.
+///
+/// # Examples
+/// ```
+/// use hanoigame::{HanoiGame, Labelling};
+/// use hanoigame::presenter::{render_segments, Segment};
+/// let lines: Vec<Vec<Segment>> = render_segments(&HanoiGame::new(1), Labelling::OneTwoThree);
+/// assert_eq!(
+///     lines.last().unwrap(),
+///     &vec![
+///         ("1".to_string(), 1),
+///         ("     ".to_string(), 0),
+///         ("2".to_string(), 2),
+///         ("     ".to_string(), 0),
+///         ("3".to_string(), 3),
+///     ]
+/// );
+/// ```
+pub fn render_segments(game: &HanoiGame, labelling: Labelling) -> Vec<Vec<Segment>> {
+    let label_rows_start: usize = game.num_disks as usize + 2;
+    render(game, labelling)
+        .into_iter()
+        .enumerate()
+        .map(|(index, line): (usize, String)| -> Vec<Segment> {
+            if index >= label_rows_start {
+                colour_label_digits(&line)
+            } else {
+                vec![(line, 0)]
+            }
+        })
+        .collect()
+}
+
 /// Render the board top-to-bottom as plain ASCII lines.
 ///
 /// Rows 0..=num_disks are the peg verticals with discs overlaid, then the base

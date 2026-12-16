@@ -50,7 +50,7 @@ from dataclasses import dataclass, field
 from typing import Optional
 
 from .hanoimodel import HanoiGame, ValidMove
-from .presenter import Labelling, label_to_tower, labels_to_towers
+from .presenter import Labelling, Segment, label_to_tower, labels_to_towers
 
 
 @dataclass(frozen=True)
@@ -802,10 +802,6 @@ COMPARE_SAME_DISC_COUNT: str = (
     "Only recipes of the same disc count can be compared."
 )
 
-# One piece of a comparison line: its text and the colour label (1, 2 or 3) it
-# is drawn in, or 0 for the default colour.
-Segment = tuple[str, int]
-
 
 def comparison_heading(comparison: Comparison) -> str:
     """The line naming both recipes, their pegs and the disc count.
@@ -1062,8 +1058,72 @@ def format_comparison(comparison: Comparison) -> list[str]:
           3: 2 -> 3   3: 3 -> 2  *
           1 of 3 steps differs (marked *).
     """
+    return [
+        "".join(text for text, _ in line)
+        for line in format_comparison_segments(comparison)
+    ]
 
-    def columns(left: list[str], right: list[str], indent: str) -> list[str]:
+
+def format_comparison_segments(comparison: Comparison) -> list[list[Segment]]:
+    """`format_comparison` as coloured segments, one list per line.
+
+    The same lines, with every peg number in the renaming table, the
+    Variables table and the two move columns coloured by
+    `Comparison.colour_of`, as the GUIs draw them (feature-spec §4.12); a
+    text front-end on a colour terminal prints these.
+
+    Args:
+        comparison: The comparison to draw.
+
+    Returns:
+        The lines, as segments.
+
+    Examples:
+        >>> a: Recipe = Recipe("a", 2, ((1, 2), (1, 3), (2, 3)), 1, 3)
+        >>> b: Recipe = Recipe("b", 2, ((2, 3), (2, 1), (3, 2)), 2, 1)
+        >>> lines: list[list[Segment]] = format_comparison_segments(
+        ...     compare(a, b),
+        ... )
+        >>> lines[5]
+        [('    ', 0), ('peg 2', 2), ('   ', 0), ('peg 3', 2)]
+        >>> lines[-2]
+        [('  ', 0), ('3: ', 0), ('2', 2), (' -> ', 0), ('3', 3), ('   ', 0), \
+('3: ', 0), ('3', 2), (' -> ', 0), ('2', 1), ('  *', 0)]
+    """
+
+    def text(cell: Sequence[Segment]) -> str:
+        """The plain text of a cell.
+
+        Args:
+            cell: The cell's segments.
+
+        Returns:
+            Their texts joined.
+        """
+        return "".join(piece for piece, _ in cell)
+
+    def trimmed(line: list[Segment]) -> list[Segment]:
+        """`line` without empty segments or trailing spaces.
+
+        Args:
+            line: A line's segments.
+
+        Returns:
+            The segments, the last one's trailing spaces removed (and any
+            segment left empty dropped).
+        """
+        kept: list[Segment] = [segment for segment in line if segment[0]]
+        while kept and not kept[-1][0].rstrip():
+            kept.pop()
+        if kept:
+            kept[-1] = (kept[-1][0].rstrip(), kept[-1][1])
+        return kept
+
+    def columns(
+        left: list[list[Segment]],
+        right: list[list[Segment]],
+        indent: str,
+    ) -> list[list[Segment]]:
         """Two columns under the two recipe names, with a rule.
 
         Args:
@@ -1076,36 +1136,52 @@ def format_comparison(comparison: Comparison) -> list[str]:
         """
         names: tuple[str, str] = (comparison.first.name, comparison.second.name)
         widths: tuple[int, int] = (
-            max(len(text) for text in [names[0], *left]),
-            max(len(text.removesuffix("  *")) for text in [names[1], *right]),
+            max(len(text(cell)) for cell in [[(names[0], 0)], *left]),
+            max(
+                len(text(cell).removesuffix("  *"))
+                for cell in [[(names[1], 0)], *right]
+            ),
         )
+        rows: list[tuple[list[Segment], list[Segment]]] = [
+            ([(names[0], 0)], [(names[1], 0)]),
+            ([("-" * widths[0], 0)], [("-" * widths[1], 0)]),
+            *zip(left, right),
+        ]
         return [
-            f"{indent}{a.ljust(widths[0])}   {b}".rstrip()
-            for a, b in [
-                names,
-                ("-" * widths[0], "-" * widths[1]),
-                *zip(left, right),
-            ]
+            trimmed(
+                [
+                    (indent, 0),
+                    *a,
+                    (" " * (widths[0] - len(text(a))) + "   ", 0),
+                    *b,
+                ],
+            )
+            for a, b in rows
         ]
 
     renaming: list[tuple[Segment, Segment]] = renaming_rows(comparison)
-    first_column: list[str] = [
-        cell.removesuffix("  *") for cell in comparison_list(comparison, False)
-    ]
+    bindings: list[tuple[Segment, Segment]] = binding_rows(comparison)
     return [
-        comparison_heading(comparison),
-        "  Renaming:",
+        [(comparison_heading(comparison), 0)],
+        [("  Renaming:", 0)],
         *columns(
-            [left[0] for left, _ in renaming],
-            [right[0] for _, right in renaming],
+            [[left] for left, _ in renaming],
+            [[right] for _, right in renaming],
             indent="    ",
         ),
-        f"  Variables ({ROLE_LEGEND}):",
+        [(f"  Variables ({ROLE_LEGEND}):", 0)],
         *columns(
-            [left[0] for left, _ in binding_rows(comparison)],
-            [right[0] for _, right in binding_rows(comparison)],
+            [[left] for left, _ in bindings],
+            [[right] for _, right in bindings],
             indent="    ",
         ),
-        *columns(first_column, comparison_list(comparison, True), indent="  "),
-        f"  {comparison_summary(comparison)}",
+        *columns(
+            [
+                [segment for segment in row if segment != ("  *", 0)]
+                for row in comparison_list_segments(comparison, False)
+            ],
+            comparison_list_segments(comparison, True),
+            indent="  ",
+        ),
+        [(f"  {comparison_summary(comparison)}", 0)],
     ]

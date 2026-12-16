@@ -354,10 +354,15 @@ Each feature lists *what it does*, what the UI must let the user **see**/**do**,
   `recipe.comparison_heading` and `recipe.comparison_summary`, so every UI shows the
   same text and colours the same pieces. A text UI prints `recipe.format_comparison`:
   the heading, the renaming table, the Variables table with its legend, the two move
-  columns and the summary; there the letters are their own marker (William Emerison Six
-  <billsix@gmail.com>, 2026-12-04; records
+  columns and the summary. On a colour terminal it prints the same lines in colour, from
+  `recipe.format_comparison_segments` (carried as `DispatchResult.segments`): a CLI with
+  ANSI codes, unless its output is not a terminal, `TERM` is `dumb` or `NO_COLOR` is
+  set; a TUI with its colour pairs. Without colour the letters are their own marker
+  (William Emerison Six <billsix@gmail.com>, 2026-12-04, and for the text UIs' colour
+  2026-12-16; records
   `tasks/archive/2026/12/04/compare-recipes-table-and-linked-lists.md` and
-  `tasks/archive/2026/12/04/compare-recipes-pegs-as-variables-i-t-g.md`).
+  `tasks/archive/2026/12/04/compare-recipes-pegs-as-variables-i-t-g.md` and
+  `tasks/archive/2026/12/16/text-front-ends-colour-like-the-guis.md`).
 - **Do:** choose the two recipes (a GUI: Recipe → Compare Recipes…, enabled once two
   recipes are saved, with two recipe choosers; a text UI: `compare <a> <b>`, with tab
   completion of both names). In a GUI the two move lists are **linked** as the rebinding
@@ -400,6 +405,12 @@ features and the "what it must show" list are mandatory, the presentation is not
   (`format_rebinding_table`); after a single move under a relabelling, a text UI may
   print that one move's rebinding inline (`engine.move_teaching_lines`). Keep a **plain
   stdin/stdout** mode usable by screen readers (no curses required).
+- **Colour as the GUIs do, where the terminal has colour:** the board's peg labels by
+  label (`presenter.render_segments`) and a comparison's peg numbers by role
+  (`DispatchResult.segments`), in the label palette (blue, yellow, red; bold ANSI 34,
+  33, 31 in a CLI). A CLI writes no escape codes when its output is not a terminal,
+  `TERM` is `dumb` or `NO_COLOR` is set (https://no-color.org), so piped output and
+  tests stay plain.
 - **Apply the learning-flow tiers (§3.5):** keep the board + goal line + the move
   history as the always-present Tier-1 view (a curses TUI shows the history in a visible
   region or a toggled panel; a plain CLI prints it on demand and after each move); treat

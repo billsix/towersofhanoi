@@ -18,7 +18,7 @@
 use crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
 use ratatui::{
     layout::{Alignment, Constraint, Layout, Rect},
-    style::{Color, Style},
+    style::{Color, Modifier, Style},
     text::{Line, Span},
     widgets::Paragraph,
     DefaultTerminal, Frame,
@@ -27,7 +27,7 @@ use ratatui::{
 use hanoigame::commands::{parse, Command};
 use hanoigame::engine::{DispatchResult, GameSession};
 use hanoigame::presenter::{
-    self, change_labels_on_pegs, format_goal, parse_new_game, peg_color, Labelling,
+    self, change_labels_on_pegs, format_goal, parse_new_game, peg_color, Labelling, Segment,
     NEW_GAME_PEG_HINT,
 };
 use hanoigame::recipe::RecipeRegistry;
@@ -62,6 +62,38 @@ fn peg_fg(labelling: Labelling, tower_index: usize) -> Color {
         4 => Color::Red,
         _ => Color::White,
     }
+}
+
+/// Plain message lines as one-segment lines, for the message area and pager.
+fn plain_lines(lines: &[String]) -> Vec<Vec<Segment>> {
+    lines
+        .iter()
+        .map(|line: &String| -> Vec<Segment> { vec![(line.clone(), 0)] })
+        .collect()
+}
+
+/// One message line as a ratatui line. A plain line is drawn in `plain`; a
+/// coloured one (a recipe comparison) draws each peg number bold in its label's
+/// colour (feature-spec §4.12) and the rest in white, so the yellow of colour 2
+/// stands apart from the yellow message text.
+fn segment_line(segments: &[Segment], plain: Color) -> Line<'static> {
+    let coloured: bool = segments.iter().any(|(_, label)| *label > 0);
+    let base: Color = if coloured { Color::White } else { plain };
+    Line::from(
+        segments
+            .iter()
+            .map(|(text, label): &Segment| -> Span<'static> {
+                let style: Style = if *label == 0 {
+                    Style::default().fg(base)
+                } else {
+                    Style::default()
+                        .fg(peg_fg(Labelling::OneTwoThree, *label as usize - 1))
+                        .add_modifier(Modifier::BOLD)
+                };
+                Span::styled(text.clone(), style)
+            })
+            .collect::<Vec<Span<'static>>>(),
+    )
 }
 
 // --- Board -----------------------------------------------------------------
@@ -161,7 +193,7 @@ fn digit_char(d: usize) -> char {
 fn draw_play(
     f: &mut Frame,
     session: &GameSession,
-    msg_lines: &[String],
+    msg_lines: &[Vec<Segment>],
     hint: &[&str],
     input: &str,
 ) {
@@ -212,7 +244,7 @@ fn draw_play(
         .rev()
         .take(MSG_AREA_LINES)
         .rev()
-        .map(|s| Line::from(Span::styled(s.clone(), Style::default().fg(Color::Yellow))))
+        .map(|segments: &Vec<Segment>| -> Line { segment_line(segments, Color::Yellow) })
         .collect();
     f.render_widget(Paragraph::new(visible), messages);
 
@@ -335,16 +367,16 @@ where
 }
 
 /// Page through `lines` full-screen until the user closes it.
-fn pager(terminal: &mut DefaultTerminal, lines: &[String]) -> std::io::Result<()> {
+fn pager(terminal: &mut DefaultTerminal, lines: &[Vec<Segment>]) -> std::io::Result<()> {
     /// Render the full-screen pager for output taller than the message area.
-    fn draw_pager(f: &mut Frame, lines: &[String], top: usize) {
+    fn draw_pager(f: &mut Frame, lines: &[Vec<Segment>], top: usize) {
         let area: Rect = f.area();
         let view_h: usize = area.height.saturating_sub(1) as usize;
         let mut shown: Vec<Line> = lines
             .iter()
             .skip(top)
             .take(view_h)
-            .map(|s| Line::from(s.clone()))
+            .map(|segments: &Vec<Segment>| -> Line { segment_line(segments, Color::Reset) })
             .collect();
         while shown.len() < view_h {
             shown.push(Line::from(""));
@@ -441,7 +473,10 @@ fn play_game(
         .expect("parse_new_game only returns a valid peg pair");
     // Open with the Tier-1 onboarding in the message area; the first move's
     // feedback replaces it.
-    let mut msg: Vec<String> = HOWTO_LINES.iter().map(|s| s.to_string()).collect();
+    let mut msg: Vec<Vec<Segment>> = HOWTO_LINES
+        .iter()
+        .map(|s| vec![(s.to_string(), 0)])
+        .collect();
 
     while !session.is_won() {
         let Some(line) = read_line_on(
@@ -458,8 +493,13 @@ fn play_game(
         if result.quit {
             return Ok(None);
         }
-        let mut show: Vec<String> = result.lines.clone();
-        show.extend(session.move_teaching_lines(&cmd, &result));
+        // A comparison comes coloured (result.segments); draw that form.
+        let mut show: Vec<Vec<Segment>> = if result.segments.is_empty() {
+            plain_lines(&result.lines)
+        } else {
+            result.segments.clone()
+        };
+        show.extend(plain_lines(&session.move_teaching_lines(&cmd, &result)));
         if show.len() > MSG_AREA_LINES {
             pager(terminal, &show)?;
             msg = Vec::new();
@@ -482,7 +522,7 @@ fn play_game(
         terminal,
         // Prefilled with the default recipe name (disc count and pegs).
         &session.default_recipe_name(),
-        |f, input| draw_play(f, &session, &banner, &save_hint, input),
+        |f, input| draw_play(f, &session, &plain_lines(&banner), &save_hint, input),
         |s| s.to_string(),
     )?;
     if let Some(name) = name {
@@ -496,7 +536,7 @@ fn play_game(
     let again: Option<String> = read_line_on(
         terminal,
         "",
-        |f, input| draw_play(f, &session, &banner, &again_hint, input),
+        |f, input| draw_play(f, &session, &plain_lines(&banner), &again_hint, input),
         |s| s.to_string(),
     )?;
     Ok(Some(
@@ -581,7 +621,13 @@ mod tests {
         let mut reg = RecipeRegistry::new();
         let session = GameSession::new(3, &mut reg);
         let content = screen(60, 20, |f| {
-            draw_play(f, &session, &["hello".to_string()], &DEFAULT_HINT, "1 -> 3");
+            draw_play(
+                f,
+                &session,
+                &plain_lines(&["hello".to_string()]),
+                &DEFAULT_HINT,
+                "1 -> 3",
+            );
         });
         assert!(
             content.contains("Goal: move all 3 discs from peg 1 to peg 3"),

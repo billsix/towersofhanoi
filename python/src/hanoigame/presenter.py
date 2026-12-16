@@ -410,6 +410,71 @@ def render(game: HanoiGame, labelling: Labelling) -> list[str]:
     return lines
 
 
+# One piece of a coloured line: its text and the colour label (1, 2 or 3) it is
+# drawn in, or 0 for the default colour. The labels' palette is blue, yellow,
+# red (feature-spec §3).
+Segment = tuple[str, int]
+
+
+def colour_label_digits(line: str) -> list[Segment]:
+    """Split a line into segments, each digit 1-3 coloured as its label.
+
+    Colour follows the label, and a peg-label row prints the labels
+    themselves, so each digit is drawn in its own label's colour.
+
+    Args:
+        line: A line of text, such as a board's peg-label row.
+
+    Returns:
+        The line as segments: runs of other characters plain (colour 0), each
+        digit 1, 2 or 3 its own segment in that colour.
+
+    Examples:
+        >>> colour_label_digits("  2    1  ")
+        [('  ', 0), ('2', 2), ('    ', 0), ('1', 1), ('  ', 0)]
+        >>> colour_label_digits("")
+        []
+    """
+    segments: list[Segment] = []
+    char: str
+    for char in line:
+        colour: int = int(char) if char in "123" else 0
+        if colour == 0 and segments and segments[-1][1] == 0:
+            segments[-1] = (segments[-1][0] + char, 0)
+        else:
+            segments.append((char, colour))
+    return segments
+
+
+def render_segments(
+    game: HanoiGame,
+    labelling: Labelling,
+) -> list[list[Segment]]:
+    """`render`, with each peg label coloured by its label.
+
+    The same lines as `render`; the peg-label rows (the active labelling and,
+    when relabelled, the default reference row) are split by
+    `colour_label_digits`, every other line is one plain segment.
+
+    Args:
+        game: The game whose state is drawn.
+        labelling: The labelling that sets the peg-label row.
+
+    Returns:
+        One list of segments per line of `render`.
+
+    Examples:
+        >>> game: HanoiGame = HanoiGame(num_disks=1)
+        >>> render_segments(game, Labelling.ONE_TWO_THREE)[-1]
+        [('1', 1), ('     ', 0), ('2', 2), ('     ', 0), ('3', 3)]
+    """
+    lines: list[str] = render(game, labelling)
+    return [
+        colour_label_digits(line) if index > game.num_disks + 1 else [(line, 0)]
+        for index, line in enumerate(lines)
+    ]
+
+
 def render_with_legend(game: HanoiGame, labelling: Labelling) -> list[str]:
     """Same as `render`, but with a 'Moves: N' status line appended.
 
