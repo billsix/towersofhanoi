@@ -29,8 +29,9 @@ from contextlib import contextmanager
 from curses import (
     A_BOLD,
     COLOR_BLACK,
-    COLOR_BLUE,
     COLOR_CYAN,
+    COLOR_GREEN,
+    COLOR_MAGENTA,
     COLOR_RED,
     COLOR_WHITE,
     COLOR_YELLOW,
@@ -73,7 +74,8 @@ PAIR_DISC: int = 1
 PAIR_DEFAULT: int = 2
 PAIR_MESSAGE: int = 3
 PAIR_ERROR: int = 4
-PAIR_BLUE: int = 5  # also used by presenter.peg_color
+PAIR_GREEN: int = 5  # labels 1, 2, 3 are pairs 5, 3, 6 (presenter.peg_color)
+PAIR_MAGENTA: int = 6
 
 
 @contextmanager
@@ -733,7 +735,8 @@ def _main(stdscr: curses.window) -> None:
             init_pair(PAIR_DEFAULT, COLOR_WHITE, COLOR_BLACK)
             init_pair(PAIR_MESSAGE, COLOR_YELLOW, COLOR_BLACK)
             init_pair(PAIR_ERROR, COLOR_RED, COLOR_BLACK)
-            init_pair(PAIR_BLUE, COLOR_BLUE, COLOR_BLACK)
+            init_pair(PAIR_GREEN, COLOR_GREEN, COLOR_BLACK)
+            init_pair(PAIR_MAGENTA, COLOR_MAGENTA, COLOR_BLACK)
 
     _setup_colours()
     curs_set(0)

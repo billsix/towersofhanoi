@@ -125,6 +125,8 @@ sealed interface CompareResult {
      *   two segments each (`peg p`, and the peg it becomes), both in the colour of `p`'s role.
      * @property bindingRows the roles I, T and G as variables: one row per role, two segments
      *   each (`I = <peg>` for each recipe), both in the role's colour.
+     * @property rebindingRows the renaming in the first recipe's letters: one row per role, two
+     *   segments each (the role, and the role of the peg it becomes), each in its role's colour.
      * @property firstMoves the first recipe's moves, one row per step (`<step>: <from> -> <to>`,
      *   empty past its end), as segments with each peg number in its colour.
      * @property secondMoves the second recipe's moves, one row per step, as coloured segments; a
@@ -139,6 +141,7 @@ sealed interface CompareResult {
         val heading: String,
         val renamingRows: List<List<ComparisonSegment>>,
         val bindingRows: List<List<ComparisonSegment>>,
+        val rebindingRows: List<List<ComparisonSegment>>,
         val firstMoves: List<List<ComparisonSegment>>,
         val secondMoves: List<List<ComparisonSegment>>,
         val steps: List<List<ComparisonSegment>>,

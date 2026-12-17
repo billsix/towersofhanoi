@@ -39,12 +39,40 @@
 
 namespace {
 
-// Blue / gold / red, indexed by 0-indexed LABEL -- colour tracks the label, not
-// the physical peg (matches the ImGui front-end and presenter.peg_color). Used
-// for the peg label badges below the board.
-const std::array<wxColour, 3> kLabelColours{wxColour(70, 130, 220),
-                                            wxColour(220, 190, 60),
-                                            wxColour(220, 80, 80)};
+// Green / orange / purple, indexed by 0-indexed LABEL -- colour tracks the
+// label, not the physical peg (matches the ImGui front-end and
+// presenter.peg_color). Darker shades of the Okabe-Ito colour-blind-safe set,
+// with no blue, so they read on a light or dark list, a selected row and the
+// board (feature-spec section 3). Used for the peg label badges below the
+// board and for the roles I, T, G in a comparison.
+const std::array<wxColour, 3> kLabelColours{wxColour(0, 134, 98),
+                                            wxColour(173, 119, 0),
+                                            wxColour(163, 97, 134)};
+
+// A selected row in a coloured list: pale, with dark plain text, in place of
+// the theme's highlight, on which no label colour reads.
+const wxColour kSelectedRowBackground(228, 228, 228);
+const wxColour kSelectedRowText(0, 0, 0);
+
+// An HTML list box whose selected row stays readable in label colours: the
+// row is drawn on kSelectedRowBackground, a label colour stays, and plain text
+// turns dark. wx asks GetSelectedTextColour once per piece of text, with that
+// piece's own colour.
+class ColouredHtmlListBox : public wxSimpleHtmlListBox {
+ public:
+  explicit ColouredHtmlListBox(wxWindow* parent)
+      : wxSimpleHtmlListBox(parent, wxID_ANY) {
+    SetSelectionBackground(kSelectedRowBackground);
+  }
+
+ protected:
+  wxColour GetSelectedTextColour(const wxColour& foreground) const override {
+    return std::find(kLabelColours.begin(), kLabelColours.end(), foreground) !=
+                   kLabelColours.end()
+               ? foreground
+               : kSelectedRowText;
+  }
+};
 
 // Disc colour follows disc SIZE (identity), not the peg -- a disc keeps its
 // colour as it moves. Ten colours (cycles past 10). Ported from
@@ -1384,6 +1412,14 @@ class HanoiFrame : public wxFrame {
       binding_cells[i]->SetFont(i < 2 ? mono.Bold() : bold);
       bindings->Add(binding_cells[i]);
     }
+    // The renaming in the first recipe's letters: role, arrow, role.
+    auto* rebindings = new wxFlexGridSizer(3, 2, 6);
+    std::array<wxStaticText*, 9> rebinding_cells{};
+    for (wxStaticText*& cell : rebinding_cells) {
+      cell = new wxStaticText(&dlg, wxID_ANY, "");
+      cell->SetFont(bold);
+      rebindings->Add(cell);
+    }
     // Write a table's names, then its coloured rows.
     const auto fill =
         [](std::array<wxStaticText*, 8>& targets,
@@ -1410,7 +1446,7 @@ class HanoiFrame : public wxFrame {
       auto* column = new wxBoxSizer(wxVERTICAL);
       list_headers[side] = new wxStaticText(&dlg, wxID_ANY, "");
       list_headers[side]->SetFont(mono.Bold());
-      lists[side] = new wxSimpleHtmlListBox(&dlg, wxID_ANY);
+      lists[side] = new ColouredHtmlListBox(&dlg);
       lists[side]->SetMinSize(wxSize(220, 14 * lists[side]->GetCharHeight()));
       column->Add(list_headers[side], 0, wxBOTTOM, 4);
       column->Add(lists[side], 1, wxEXPAND);
@@ -1464,6 +1500,9 @@ class HanoiFrame : public wxFrame {
         for (wxStaticText* cell : cells) {
           cell->SetLabel("");
         }
+        for (wxStaticText* cell : rebinding_cells) {
+          cell->SetLabel("");
+        }
         for (wxStaticText* cell : binding_cells) {
           cell->SetLabel("");
         }
@@ -1481,6 +1520,17 @@ class HanoiFrame : public wxFrame {
                                                     comparison->second.name};
       fill(cells, recipe_names, hanoi::renaming_rows(*comparison));
       fill(binding_cells, recipe_names, hanoi::binding_rows(*comparison));
+      const std::vector<std::array<hanoi::Segment, 2>> rebinding =
+          hanoi::rebinding_rows(*comparison);
+      for (std::size_t row = 0; row < rebinding.size(); ++row) {
+        for (std::size_t side = 0; side < 2; ++side) {
+          wxStaticText* role = rebinding_cells[3 * row + 2 * side];
+          role->SetLabel(wxString::FromUTF8(rebinding[row][side].text));
+          role->SetForegroundColour(kLabelColours[static_cast<std::size_t>(
+              rebinding[row][side].colour_label - 1)]);
+        }
+        rebinding_cells[3 * row + 1]->SetLabel("->");
+      }
       for (std::size_t side = 0; side < 2; ++side) {
         list_headers[side]->SetLabel(wxString::FromUTF8(recipe_names[side]));
         for (const std::vector<hanoi::Segment>& row :
@@ -1523,7 +1573,18 @@ class HanoiFrame : public wxFrame {
     variables->Add(bindings, 0, wxLEFT | wxBOTTOM, 8);
     wxString legend = wxString::FromUTF8(hanoi::ROLE_LEGEND);
     legend.Replace(", ", "\n");
-    variables->Add(new wxStaticText(&dlg, wxID_ANY, legend), 0, wxLEFT, 8);
+    variables->Add(new wxStaticText(&dlg, wxID_ANY, legend),
+                   0,
+                   wxLEFT | wxBOTTOM,
+                   8);
+    wxString rebinding_heading =
+        wxString::FromUTF8(std::string(hanoi::REBINDING_HEADING) + ":");
+    rebinding_heading.Replace(" (", "\n(");
+    variables->Add(new wxStaticText(&dlg, wxID_ANY, rebinding_heading),
+                   0,
+                   wxTOP | wxBOTTOM,
+                   4);
+    variables->Add(rebindings, 0, wxLEFT, 8);
     auto* body = new wxBoxSizer(wxHORIZONTAL);
     body->Add(left, 1, wxEXPAND);
     body->Add(variables, 0, wxLEFT, 16);
@@ -1843,6 +1904,8 @@ class HanoiFrame : public wxFrame {
 
   // Repopulate the always-visible move-history panel from the recorder: every
   // move this game in the default 1-2-3 labels, with a live count vs 2^N-1.
+  // The selected row is the move the board shows (the reviewed move, or the
+  // last move in the live game), so Up and Down step on from it.
   void update_history() {
     if (history_list_ == nullptr || history_header_ == nullptr) {
       return;
@@ -1853,8 +1916,10 @@ class HanoiFrame : public wxFrame {
       history_list_->Append(
           wxString::Format("%zu. %d -> %d", i + 1, moves[i][0], moves[i][1]));
     }
-    if (review_count_ > 0) {
-      history_list_->SetSelection(review_count_ - 1);
+    if (!moves.empty()) {
+      history_list_->SetSelection(review_count_ > 0
+                                      ? review_count_ - 1
+                                      : static_cast<int>(moves.size()) - 1);
     }
     if (history_back_ != nullptr) {
       history_back_->Enable(review_count_ > 0);

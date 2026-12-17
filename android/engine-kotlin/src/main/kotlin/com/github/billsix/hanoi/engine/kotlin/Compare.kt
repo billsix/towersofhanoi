@@ -58,6 +58,9 @@ internal val ROLES: List<String> = listOf("I", "T", "G")
 /** What the role letters stand for. */
 internal const val ROLE_LEGEND: String = "I = initial, T = temporary, G = goal"
 
+/** The heading over [rebindingRows]: the renaming read in the variables. */
+internal const val REBINDING_HEADING: String = "Rebinding (in the first recipe's letters)"
+
 /** The pegs bound to the roles I, T and G by [recipe]: its start, third and goal pegs. */
 internal fun rolePegs(recipe: Recipe): List<Int> =
     listOf(recipe.startPeg, 6 - recipe.startPeg - recipe.goalPeg, recipe.goalPeg)
@@ -133,6 +136,20 @@ internal fun bindingRows(comparison: Comparison): List<List<ComparisonSegment>> 
             ComparisonSegment("$role = ${firsts[k]}", k + 1),
             ComparisonSegment("$role = ${seconds[k]}", k + 1),
         )
+    }
+}
+
+/**
+ * The renaming read in the first recipe's variables, one row per role: the role (I, T or G) of
+ * one of the first recipe's pegs, and the role in the first recipe of the peg it becomes.
+ * `I -> I, T -> G, G -> T` says the second recipe is the first with its T and G pegs swapped.
+ * Each letter is drawn in its own role's colour.
+ */
+internal fun rebindingRows(comparison: Comparison): List<List<ComparisonSegment>> {
+    val firsts: List<Int> = rolePegs(comparison.first)
+    return ROLES.mapIndexed { k: Int, role: String ->
+        val j: Int = firsts.indexOf(comparison.renaming[firsts[k] - 1])
+        listOf(ComparisonSegment(role, k + 1), ComparisonSegment(ROLES[j], j + 1))
     }
 }
 
@@ -251,6 +268,10 @@ internal fun formatComparison(comparison: Comparison): List<String> {
             bindingRows(comparison).map { row: List<ComparisonSegment> -> row[1].text },
             "    ",
         ) +
+        listOf("  $REBINDING_HEADING:") +
+        rebindingRows(comparison).map { row: List<ComparisonSegment> ->
+            "    ${row[0].text} -> ${row[1].text}"
+        } +
         columns(
             comparisonList(comparison, second = false).map { cell: String -> cell.removeSuffix("  *") },
             comparisonList(comparison, second = true),

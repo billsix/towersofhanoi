@@ -476,13 +476,13 @@ def test_terminal_output_colours_labels_and_compare(
     out: _Terminal = _Terminal()
     run(io.StringIO(script), out)
     coloured: str = out.getvalue()
-    blue: str = "\x1b[1;34m"
+    green: str = "\x1b[1;32m"
     reset: str = "\x1b[0m"
     # The label row of a 2-disc board, each label in its own colour.
-    assert f"{blue}1{reset}" in coloured
+    assert f"{green}1{reset}" in coloured
     # The renaming table's first row: peg 1 of the first recipe is its
     # initial peg (colour 1), and becomes peg 2, also colour 1.
-    assert f"    {blue}peg 1{reset}          {blue}peg 2{reset}\n" in coloured
+    assert f"    {green}peg 1{reset}          {green}peg 2{reset}\n" in coloured
     monkeypatch.setenv("NO_COLOR", "1")
     plain_out: _Terminal = _Terminal()
     run(io.StringIO(script), plain_out)

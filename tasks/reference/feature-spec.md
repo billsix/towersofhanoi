@@ -52,8 +52,16 @@ rebinding features is not a hanoi UI in this sense, even if it can solve the puz
   never moves disks. (Source: `presenter.Labelling`.)
 - **Colour follows the label, not the peg.** When a UI colours the pegs, the colour
   tracks the *label* (label 1 / 2 / 3 keep their colour across a relabel), so the
-  student can keep tracking "label 1 is the blue peg" after relabelling. (Source:
+  student can keep tracking "label 1 is the green peg" after relabelling. (Source:
   `presenter._PEG_COLOR_BY_LABEL`, `peg_color`.)
+- **The palette:** labels 1, 2, 3 are green `#008662`, orange `#AD7700` and purple
+  `#A36186`, darker shades of the Okabe–Ito colour-blind-safe set, with no blue: a
+  selected list row is blue on most desktops, and a blue (or red) peg number vanished on
+  it. They read on a light or dark list and on the board. A list whose rows carry these
+  colours draws its selected row pale (`#E4E4E4`) with dark plain text, in place of the
+  theme's highlight. A terminal uses its nearest colours: green, yellow and magenta
+  (William Emerison Six <billsix@gmail.com>, 2026-12-17; record
+  `tasks/archive/2026/12/17/role-and-label-colours-without-blue.md`).
 - **Default-label space.** Moves are recorded and stored as **physical** peg pairs
   (1-indexed = the default labelling), independent of whatever labelling was active when
   they were made. (Source: `recipe` module docstring; `engine._handle_move` records
@@ -341,20 +349,28 @@ Each feature lists *what it does*, what the UI must let the user **see**/**do**,
   (`I = 1` beside `I = 2`), under the legend `I = initial, T = temporary, G = goal`. It
   teaches that a recipe is written over the variables I, T, G and a solve binds them to
   peg numbers, as the book's byhand pages do. Roles are only ever letters, never digits,
-  so they are not mistaken for the peg labellings (§4.3). On a phone-width screen the
-  table may sit beside the renaming table instead, so the move columns keep the width.
-  **Colour follows the role:** I is colour 1, T colour 2, G colour 3 (the label palette
-  of §3: blue, yellow, red) in every comparison. Each peg number in the renaming table,
-  the two move lists and the selected-step line is drawn in the colour of its role in
-  its own recipe, which the renaming preserves, so a peg and its image share a colour;
-  the Variables rows are drawn in their role's colour. A wx UI draws the move lists as
-  HTML list boxes, or as one rich text view where the binding has none (wxDragon). The
-  pieces come from `recipe.renaming_rows`, `recipe.comparison_list_segments`,
-  `recipe.renamed_step_segments`, `recipe.binding_rows` (with `recipe.ROLE_LEGEND`),
-  `recipe.comparison_heading` and `recipe.comparison_summary`, so every UI shows the
-  same text and colours the same pieces. A text UI prints `recipe.format_comparison`:
-  the heading, the renaming table, the Variables table with its legend, the two move
-  columns and the summary. On a colour terminal it prints the same lines in colour, from
+  so they are not mistaken for the peg labellings (§4.3). **The rebinding:** under the
+  Variables table, headed `Rebinding (in the first recipe's letters)`, one line per role
+  reads the renaming in the first recipe's variables: the role of one of its pegs and
+  the role, in the first recipe, of the peg it becomes (`I -> I`, `T -> G`, `G -> T` for
+  a peg 1 to 3 recipe against a peg 1 to 2 one: the second is the first with T and G
+  swapped). Each letter is drawn in its role's colour (`recipe.rebinding_rows`, with
+  `recipe.REBINDING_HEADING`; William Emerison Six <billsix@gmail.com>, 2026-12-17,
+  record `tasks/archive/2026/12/17/compare-recipes-show-the-variable-rebinding.md`). On
+  a phone-width screen the tables may sit beside the renaming table instead, so the move
+  columns keep the width. **Colour follows the role:** I is colour 1, T colour 2, G
+  colour 3 (the label palette of §3: green, orange, purple) in every comparison. Each
+  peg number in the renaming table, the two move lists and the selected-step line is
+  drawn in the colour of its role in its own recipe, which the renaming preserves, so a
+  peg and its image share a colour; the Variables rows are drawn in their role's colour.
+  A wx UI draws the move lists as HTML list boxes, or as one rich text view where the
+  binding has none (wxDragon). The pieces come from `recipe.renaming_rows`,
+  `recipe.comparison_list_segments`, `recipe.renamed_step_segments`,
+  `recipe.binding_rows` (with `recipe.ROLE_LEGEND`), `recipe.comparison_heading` and
+  `recipe.comparison_summary`, so every UI shows the same text and colours the same
+  pieces. A text UI prints `recipe.format_comparison`: the heading, the renaming table,
+  the Variables table with its legend, the rebinding, the two move columns and the
+  summary. On a colour terminal it prints the same lines in colour, from
   `recipe.format_comparison_segments` (carried as `DispatchResult.segments`): a CLI with
   ANSI codes, unless its output is not a terminal, `TERM` is `dumb` or `NO_COLOR` is
   set; a TUI with its colour pairs. Without colour the letters are their own marker
@@ -407,10 +423,10 @@ features and the "what it must show" list are mandatory, the presentation is not
   stdin/stdout** mode usable by screen readers (no curses required).
 - **Colour as the GUIs do, where the terminal has colour:** the board's peg labels by
   label (`presenter.render_segments`) and a comparison's peg numbers by role
-  (`DispatchResult.segments`), in the label palette (blue, yellow, red; bold ANSI 34,
-  33, 31 in a CLI). A CLI writes no escape codes when its output is not a terminal,
-  `TERM` is `dumb` or `NO_COLOR` is set (https://no-color.org), so piped output and
-  tests stay plain.
+  (`DispatchResult.segments`), in the label palette (green, yellow and magenta in a
+  terminal; bold ANSI 32, 33, 35 in a CLI). A CLI writes no escape codes when its output
+  is not a terminal, `TERM` is `dumb` or `NO_COLOR` is set (https://no-color.org), so
+  piped output and tests stay plain.
 - **Apply the learning-flow tiers (§3.5):** keep the board + goal line + the move
   history as the always-present Tier-1 view (a curses TUI shows the history in a visible
   region or a toggled panel; a plain CLI prints it on demand and after each move); treat

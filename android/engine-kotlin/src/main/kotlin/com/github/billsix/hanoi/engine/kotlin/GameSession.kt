@@ -330,6 +330,7 @@ internal class GameSession(
             comparisonHeading(comparison),
             renamingRows(comparison),
             bindingRows(comparison),
+            rebindingRows(comparison),
             comparisonListSegments(comparison, second = false).map { cell: List<ComparisonSegment> ->
                 cell.filter { segment: ComparisonSegment -> segment.text != "  *" }
             },

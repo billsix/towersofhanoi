@@ -67,6 +67,7 @@ from .presenter import (
     format_win_celebration,
 )
 from .recipe import (
+    REBINDING_HEADING,
     ROLE_LEGEND,
     Comparison,
     Recipe,
@@ -78,6 +79,7 @@ from .recipe import (
     comparison_list_segments,
     comparison_summary,
     rebinding,
+    rebinding_rows,
     rebound_moves,
     renamed_step_segments,
     renaming_rows,
@@ -806,11 +808,11 @@ class OrbitCamera:
 # --- The application -------------------------------------------------------
 
 # Peg colours by LABEL (0-indexed), so a colour follows a label across
-# relabels (feature-spec §4.3): blue, gold, red, as in the other GUIs.
+# relabels (feature-spec §3): green, orange, purple, as in the other GUIs.
 LABEL_COLOURS: list[tuple[float, float, float]] = [
-    (0.29, 0.47, 0.84),
-    (0.86, 0.72, 0.24),
-    (0.84, 0.33, 0.33),
+    (0.0, 0.525, 0.384),
+    (0.678, 0.467, 0.0),
+    (0.639, 0.38, 0.525),
 ]
 PANEL_WIDTH: float = 380.0  # the right-hand Game panel, in imgui units
 RELABEL_PERMUTATIONS: tuple[tuple[int, int, int], ...] = (
@@ -2037,6 +2039,10 @@ class HanoiGL:
                     legend_line: str
                     for legend_line in ROLE_LEGEND.split(", "):
                         imgui.text_disabled(legend_line)
+                    imgui.text(f"{REBINDING_HEADING}:".replace(" (", "\n("))
+                    pair: tuple[Segment, Segment]
+                    for pair in rebinding_rows(comparison):
+                        coloured([pair[0], (" -> ", 0), pair[1]])
                     imgui.end_table()
         if imgui.button("Close##compare"):
             self.compare_names = None

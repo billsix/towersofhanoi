@@ -22,8 +22,9 @@ use hanoigame::presenter::{
 };
 use hanoigame::recipe::{
     binding_rows, compare, comparison_heading, comparison_list_segments, comparison_summary,
-    rebinding, rebound_moves, renamed_step_segments, renaming_rows, replay_default_moves,
-    Comparison, RecipeRegistry, Recorder, Segment, ROLE_LEGEND,
+    rebinding, rebinding_rows, rebound_moves, renamed_step_segments, renaming_rows,
+    replay_default_moves, Comparison, RecipeRegistry, Recorder, Segment, REBINDING_HEADING,
+    ROLE_LEGEND,
 };
 
 const MAX_DISKS: u32 = 10;
@@ -56,9 +57,9 @@ fn disc_rgb(size: u32) -> (u8, u8, u8) {
     DISCS[((size as usize).saturating_sub(1)) % DISCS.len()]
 }
 
-/// Label-badge colour by 0-indexed label (blue / yellow / red).
+/// Label-badge colour by 0-indexed label: green / orange / purple (feature-spec §3).
 fn label_rgb(label: usize) -> (u8, u8, u8) {
-    const LABELS: [(u8, u8, u8); 3] = [(70, 130, 200), (230, 195, 70), (220, 90, 80)];
+    const LABELS: [(u8, u8, u8); 3] = [(0, 134, 98), (173, 119, 0), (163, 97, 134)];
     LABELS[label % 3]
 }
 
@@ -135,6 +136,11 @@ fn show_comparison(ui: &mut egui::Ui, comparison: &Comparison, step: &mut usize)
             });
             for legend_line in ROLE_LEGEND.split(", ") {
                 ui.weak(legend_line);
+            }
+            ui.add_space(6.0);
+            ui.label(format!("{REBINDING_HEADING}:").replace(" (", "\n("));
+            for (from, to) in rebinding_rows(comparison) {
+                coloured_line(ui, &[from, (" -> ".to_string(), 0), to]);
             }
         });
     });
