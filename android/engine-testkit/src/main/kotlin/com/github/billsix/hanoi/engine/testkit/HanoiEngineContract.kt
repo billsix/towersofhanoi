@@ -369,6 +369,10 @@ abstract class HanoiEngineContract {
                 "    I = 1   I = 2",
                 "    T = 2   T = 3",
                 "    G = 3   G = 1",
+                "  Rebinding (in the first recipe's letters):",
+                "    I -> T",
+                "    T -> G",
+                "    G -> I",
                 "  a           b",
                 "  ---------   ---------",
                 "  1: 1 -> 3   1: 2 -> 1",
@@ -405,6 +409,8 @@ abstract class HanoiEngineContract {
         assertEquals(listOf(ComparisonSegment("peg 3", 3), ComparisonSegment("peg 1", 3)), compared.renamingRows[2])
         // The roles as variables, each in its role's colour: T is peg 2 of a and peg 3 of b.
         assertEquals(listOf(ComparisonSegment("T = 2", 2), ComparisonSegment("T = 3", 2)), compared.bindingRows[1])
+        // The renaming in a's letters: a's I peg (1) becomes peg 2, which is a's T.
+        assertEquals(listOf(ComparisonSegment("I", 1), ComparisonSegment("T", 2)), compared.rebindingRows[0])
         assertEquals("Every move matches under the renaming.", compared.summary)
         val step: List<ComparisonSegment> = compared.steps[0]
         assertEquals(

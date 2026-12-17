@@ -466,6 +466,10 @@ inline const std::array<const char*, 3> ROLES{"I", "T", "G"};
 // What the role letters stand for.
 inline const char* const ROLE_LEGEND = "I = initial, T = temporary, G = goal";
 
+// The heading over `rebinding_rows`: the renaming read in the variables.
+inline const char* const REBINDING_HEADING =
+    "Rebinding (in the first recipe's letters)";
+
 // The pegs bound to the roles I, T and G by `recipe`: its start peg, its third
 // peg and its goal peg.
 inline std::array<int, 3> role_pegs(const Recipe& recipe) {
@@ -630,6 +634,39 @@ TEST_CASE("binding_rows gives each recipe's peg for I, T and G") {
   CHECK(rows[1][1].colour_label == 2);
 }
 
+// The renaming read in the first recipe's variables, one row per role: the
+// role (I, T or G) of one of the first recipe's pegs, and the role in the first
+// recipe of the peg it becomes. `I -> I, T -> G, G -> T` says the second recipe
+// is the first with its T and G pegs swapped. Each letter is drawn in its own
+// role's colour.
+inline std::vector<std::array<Segment, 2>> rebinding_rows(
+    const Comparison& comparison) {
+  const std::array<int, 3> firsts = role_pegs(comparison.first);
+  std::vector<std::array<Segment, 2>> rows;
+  for (std::size_t k = 0; k < ROLES.size(); ++k) {
+    const int image =
+        comparison.renaming[static_cast<std::size_t>(firsts[k] - 1)];
+    const std::size_t j = static_cast<std::size_t>(
+        std::find(firsts.begin(), firsts.end(), image) - firsts.begin());
+    rows.push_back({Segment{ROLES[k], static_cast<int>(k) + 1},
+                    Segment{ROLES[j], static_cast<int>(j) + 1}});
+  }
+  return rows;
+}
+
+TEST_CASE("rebinding_rows reads the renaming in the first recipe's letters") {
+  const Recipe first{"a", 2, {{1, 3}, {1, 2}, {3, 2}}, 1, 3};
+  const Recipe second{"b", 2, {{1, 2}, {1, 3}, {2, 3}}, 1, 2};
+  const std::optional<Comparison> comparison = compare(first, second);
+  REQUIRE(comparison.has_value());
+  const std::vector<std::array<Segment, 2>> rows = rebinding_rows(*comparison);
+  REQUIRE(rows.size() == 3);
+  CHECK(rows[0][1].text == "I");
+  CHECK(rows[1][1].text == "G");
+  CHECK(rows[1][1].colour_label == 3);
+  CHECK(rows[2][1].text == "T");
+}
+
 // One recipe's moves as coloured list rows, one per step of the comparison:
 // `<step>: <from> -> <to>` with each peg number its own segment, coloured by
 // Comparison::colour_of (the second recipe's pegs in the colour of the
@@ -786,6 +823,10 @@ inline std::vector<std::string> format_comparison(
     bindings_right.push_back(pair[1].text);
   }
   columns(bindings_left, bindings_right, "    ");
+  lines.push_back(std::string("  ") + REBINDING_HEADING + ":");
+  for (const std::array<Segment, 2>& pair : rebinding_rows(comparison)) {
+    lines.push_back("    " + pair[0].text + " -> " + pair[1].text);
+  }
   std::vector<std::string> first_moves;
   for (const std::string& cell : comparison_list(comparison, false)) {
     first_moves.push_back(without_mark(cell));
@@ -817,6 +858,10 @@ TEST_CASE(
       "    I = 1   I = 2",
       "    T = 2   T = 3",
       "    G = 3   G = 1",
+      "  Rebinding (in the first recipe's letters):",
+      "    I -> T",
+      "    T -> G",
+      "    G -> I",
       "  a           b",
       "  ---------   ---------",
       "  1: 1 -> 2   1: 2 -> 3",

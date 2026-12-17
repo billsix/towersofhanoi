@@ -263,6 +263,12 @@ select {
 .apply-table tr.selected td {
   background: color-mix(in srgb, var(--accent) 25%, transparent);
 }
+/* A comparison's peg numbers are in the label colours, which the accent tint
+   hides: its selected row is pale, with dark plain text. */
+dialog.compare .apply-table tr.selected td {
+  background: #e4e4e4;
+  color: #000;
+}
 
 /* --- Tier-3 menu bar (Game / Relabel / Recipe / Help): menubar.css. ------- */
 

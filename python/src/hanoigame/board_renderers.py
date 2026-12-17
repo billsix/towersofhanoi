@@ -133,13 +133,20 @@ class TextBoardRenderer(BoardRenderer):
 
 
 # Label badge colours (the small numbered circles below each peg) follow
-# the *label* — blue/yellow/red, matching the curses palette. Discs do
-# NOT follow the label; see `_DISC_COLOURS` below.
+# the *label* (feature-spec §3): green, orange, purple, darker shades of the
+# Okabe-Ito colour-blind-safe set, with no blue, so they stay readable on a
+# light or dark list, on a selected row and on the board. Comparisons colour
+# the roles I, T, G with the same three. Discs do NOT follow the label; see
+# `_DISC_COLOURS` below.
 LABEL_COLOURS: list[wx.Colour] = [
-    wx.Colour(70, 130, 200),
-    wx.Colour(230, 195, 70),
-    wx.Colour(220, 90, 80),
+    wx.Colour(0, 134, 98),
+    wx.Colour(173, 119, 0),
+    wx.Colour(163, 97, 134),
 ]
+# The background and text of a selected row in a coloured list: pale and
+# dark, in place of the theme's highlight, on which no label colour reads.
+SELECTED_ROW_BACKGROUND: wx.Colour = wx.Colour(228, 228, 228)
+SELECTED_ROW_TEXT: wx.Colour = wx.Colour(0, 0, 0)
 
 # Disc colour follows disc *size* (identity), not the peg it sits on, so
 # moving a disc never changes its appearance. Ten colours so a 10-disc

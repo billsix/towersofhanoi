@@ -142,17 +142,19 @@ def label_to_tower(labelling: Labelling, label: int) -> int | None:
 
 # --- Colours (referenced by curses; harmless to ignore from CLI) -----------
 
-# Curses init_pair numbers used in hanoigame.py
-COLOR_BLUE: int = 5
+# Curses init_pair numbers used in hanoigame.py: labels 1, 2, 3 are green,
+# yellow and magenta, the terminal's nearest to the GUIs' green, orange and
+# purple (feature-spec §3).
+COLOR_GREEN: int = 5
 COLOR_YELLOW: int = 3
-COLOR_RED: int = 4
+COLOR_MAGENTA: int = 6
 
 # Colour follows the *label*, not the physical peg, so the student can keep
-# tracking "label 1 is the blue peg" after relabelling.
+# tracking "label 1 is the green peg" after relabelling.
 _PEG_COLOR_BY_LABEL: tuple[int, int, int] = (
-    COLOR_BLUE,
+    COLOR_GREEN,
     COLOR_YELLOW,
-    COLOR_RED,
+    COLOR_MAGENTA,
 )
 
 
@@ -411,8 +413,8 @@ def render(game: HanoiGame, labelling: Labelling) -> list[str]:
 
 
 # One piece of a coloured line: its text and the colour label (1, 2 or 3) it is
-# drawn in, or 0 for the default colour. The labels' palette is blue, yellow,
-# red (feature-spec §3).
+# drawn in, or 0 for the default colour. The labels' palette is green, orange,
+# purple (feature-spec §3).
 Segment = tuple[str, int]
 
 

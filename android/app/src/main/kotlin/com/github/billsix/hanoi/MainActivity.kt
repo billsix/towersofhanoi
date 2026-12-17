@@ -6,6 +6,7 @@ import android.content.res.Configuration
 import android.graphics.Typeface
 import android.os.Bundle
 import android.text.SpannableStringBuilder
+import android.text.TextUtils
 import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
 import android.view.KeyEvent
@@ -595,16 +596,27 @@ class MainActivity : AppCompatActivity() {
                 TableRow(this).apply { row.forEach { segment: ComparisonSegment -> addView(cell(coloured(listOf(segment)))) } },
             )
         }
+        // The renaming in the first recipe's letters, one "I -> T" line per role.
+        content.compareRebindings.text =
+            compared.rebindingRows
+                .map { row: List<ComparisonSegment> -> coloured(listOf(row[0], ComparisonSegment(" -> ", 0), row[1])) }
+                .reduceOrNull { text: CharSequence, line: CharSequence -> TextUtils.concat(text, "\n", line) }
         content.compareMoves.removeAllViews()
         headerRow(content.compareMoves)
         val rows: List<TableRow> =
             compared.firstMoves.zip(compared.secondMoves).map {
                 (left: List<ComparisonSegment>, right: List<ComparisonSegment>) ->
                 TableRow(this).apply {
-                    setBackgroundResource(R.drawable.bg_row)
+                    // Pale when selected, with dark plain text, so the label colours read.
+                    setBackgroundResource(R.drawable.bg_compare_row)
                     minimumHeight = resources.getDimensionPixelSize(R.dimen.touch_target)
-                    addView(cell(coloured(left)))
-                    addView(cell(coloured(right)))
+                    for (segments: List<ComparisonSegment> in listOf(left, right)) {
+                        addView(
+                            cell(coloured(segments)).apply {
+                                setTextColor(ContextCompat.getColorStateList(this@MainActivity, R.color.compare_row_text))
+                            },
+                        )
+                    }
                 }
             }
 

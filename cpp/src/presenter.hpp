@@ -3,7 +3,7 @@
 // Peg relabelling -- the C++ port of the labelling half of the canonical Python
 // `presenter.py`. The three physical pegs (0,1,2) can wear the labels 1,2,3 in
 // any of six orders; colour and the shown label follow the LABEL, not the
-// physical peg, so the student keeps tracking "label 1 is the blue peg" after
+// physical peg, so the student keeps tracking "label 1 is the green peg" after
 // relabelling. Kept in sync with the Python (the behaviour oracle); do not
 // diverge. The ASCII layout maths in the Python presenter are a text-frontend
 // concern and are not ported -- the ImGui GUI draws the board with primitives.

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The plain text of a comparison's move row: dark on the pale selected row. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/compare_row_selected_text" android:state_activated="true" />
+    <item android:color="@color/text_primary" />
+</selector>

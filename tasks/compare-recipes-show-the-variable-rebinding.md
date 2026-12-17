@@ -1,42 +1,56 @@
 # Compare Recipes: show the rebinding of the variables I, T, G
 
-**Status:** in progress
+**Done:** 2026-12-17 (asked for by William Emerison Six <billsix@gmail.com>)
 
-**Priority:** 5
+## What was asked
 
-**Difficulty:** 4
+> for the comparisons of recipes, I like how it shows ITG next to the right of the
+> comparisons. But I'd also like to see the variable rebindings there too, like i -> i,
+> t->g, g->t
 
-**Created:** 2026-12-17 (William Emerison Six <billsix@gmail.com>)
+## What the rebinding is
 
-## BLUF
+The renaming maps the first recipe's start peg to the second's start, goal to goal and
+third to third (`recipe.peg_renaming`), so read in roles it always takes each role to
+itself. The request's `I -> I, T -> G, G -> T` is the renaming written in the first
+recipe's letters: for 'a' (peg 1 to 3: I = 1, T = 2, G = 3) against 'b' (peg 1 to 2),
+the renaming takes peg 2 (a's T) to peg 3 (a's G) and peg 3 (a's G) to peg 2 (a's T).
 
-Compare Recipes shows, to the right of the comparison, a Variables table giving each
-recipe's peg for I, T and G. The maintainer also wants to see how the variables are
-rebound, written like `I -> I, T -> G, G -> T`. Done means the meaning is settled
-(question 1), the spec's §4.12 says what is shown, and every front-end shows it.
+## What changed
 
-## Context
-
-- The request (William Emerison Six <billsix@gmail.com>, 2026-12-17): "for the
-  comparisons of recipes, I like how it shows ITG next to the right of the comparisons.
-  But I'd also like to see the variable rebindings there too, like i -> i, t->g, g->t".
-- What is shown today: `tasks/reference/feature-spec.md` §4.12. The renaming maps the
-  first recipe's start peg to the second's start, goal to goal and third to third
-  (`recipe.peg_renaming`), so it always takes each role to the same role. Read in roles,
-  a same-disc-count comparison is always `I -> I, T -> T, G -> G`.
-- A worked pair: 'a' solves peg 1 to peg 3 (I = 1, T = 2, G = 3) and 'b' solves peg 1 to
-  peg 2 (I = 1, T = 3, G = 2). The renaming is peg 1 -> 1, 2 -> 3, 3 -> 2. Written in
-  'a''s letters, peg 2 (a's T) goes to peg 3 (a's G) and peg 3 (a's G) to peg 2 (a's T):
-  `I -> I, T -> G, G -> T`, the request's example.
-- The book teaches this relabelling: `docs/source/byhand*.rst`. The open task
-  `tasks/variables-i-t-g-in-recipe-and-rebinding-views.md` decides the variables for the
-  recipe view and the rebinding view; the parked
-  `tasks/compare-recipes-of-n-and-n-plus-1.md` is the comparison in which the roles
-  really do change between halves (an N+1 solve moves N discs from I to T first).
+- The engine gives the rows: `recipe.rebinding_rows(comparison)` in Python, with the
+  same function in the Rust crate and the C++ `recipe.hpp`, and `rebindingRows()` in the
+  Kotlin engine. Each row is a pair of role letters, each in its role's colour; the
+  heading is `REBINDING_HEADING`, "Rebinding (in the first recipe's letters)".
+- Compare's text form (`format_comparison`, so the CLIs and TUIs) ends with the heading
+  and three lines such as `T -> G`.
+- Every GUI shows the rows under the Variables table and its legend: the three wx GUIs
+  (Python, C++, Rust), both ImGui GUIs (Python, C++), egui, Tauri and Android.
+- Android: the `Compared` record and the UniFFI wrapper carry `rebindingRows`; the
+  golden transcript `compare-recipes.transcript` was regenerated from the Python oracle.
+- `tasks/reference/feature-spec.md` §4.12 describes the rebinding.
 
 ## Decisions
 
 1. Option (a): the comparison shows the renaming written in the first recipe's letters,
-   `I -> I, T -> G, G -> T` for 'a' (1 to 3) against 'b' (1 to 2), since it reads the
-   renaming the comparison already computes in the variables beside it (the maintainer
-   took the recommendation, William Emerison Six <billsix@gmail.com>, 2026-12-17).
+   since it reads the renaming the comparison already computes in the variables beside
+   it (the maintainer took the recommendation, William Emerison Six <billsix@gmail.com>,
+   2026-12-17).
+
+## Checks
+
+This task's work shares its commit with
+`tasks/archive/2026/12/17/role-and-label-colours-without-blue.md`: both change the same
+Compare dialogs, often the same lines.
+
+- Python: format, `ty` and pytest (169 passed); the new doctest gives I -> I, T -> G, G
+  -> T for 'a' against 'b'.
+- Rust: format, `cargo check --workspace --all-targets`, `cargo test --workspace` (54
+  doctests), and `cargo check` of the egui and Tauri crates; Deno check, lint and fmt of
+  the Tauri frontend.
+- C++: format, the build of `hanoi-cpp`, `hanoi-wx` and the tests (30 passed).
+- Android: `make test` (both engines' JVM tests and the shared golden transcripts),
+  `make build` (both flavours' APKs), `make lint` and `make check-rust` (the UniFFI
+  wrapper: rustfmt, clippy, tests) pass.
+- The wx dialog was screenshotted under Xvfb with the task
+  `tasks/archive/2026/12/17/role-and-label-colours-without-blue.md`'s script.

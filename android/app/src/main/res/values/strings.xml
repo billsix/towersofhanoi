@@ -62,6 +62,7 @@
     <string name="compare_renaming">Renaming:</string>
     <string name="compare_variables">Variables:</string>
     <string name="compare_role_legend">I = initial\nT = temporary\nG = goal</string>
+    <string name="compare_rebinding">Rebinding\n(in the first recipe\'s letters):</string>
     <string name="dialog_close">Close</string>
     <string name="recipes_hint_locked">Available after your first win. A recipe is a solved game, saved to replay later.</string>
     <string name="recipes_hint_empty">No saved recipes yet. Solve a game, then save it here.</string>

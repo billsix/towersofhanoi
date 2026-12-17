@@ -38,12 +38,12 @@
 
 namespace {
 
-// Blue / gold / red, indexed by 0-indexed LABEL (not physical peg) -- the peg
-// colour tracks its label so the student keeps "label 1 is the blue peg" after
-// relabelling.
-const std::array<ImU32, 3> kLabelColors{IM_COL32(70, 130, 220, 255),
-                                        IM_COL32(220, 190, 60, 255),
-                                        IM_COL32(220, 80, 80, 255)};
+// Green / orange / purple, indexed by 0-indexed LABEL (not physical peg) --
+// the peg colour tracks its label so the student keeps "label 1 is the green
+// peg" after relabelling (feature-spec section 3; the same as hanoiwx.cpp).
+const std::array<ImU32, 3> kLabelColors{IM_COL32(0, 134, 98, 255),
+                                        IM_COL32(173, 119, 0, 255),
+                                        IM_COL32(163, 97, 134, 255)};
 
 // 2^n - 1, the optimal move count (presenter/engine min_moves).
 int optimal_moves(int n) { return (1 << n) - 1; }
@@ -970,6 +970,12 @@ void draw_compare_modal(App& app) {
       ImGui::TextDisabled("I = initial");
       ImGui::TextDisabled("T = temporary");
       ImGui::TextDisabled("G = goal");
+      ImGui::TextUnformatted("Rebinding");
+      ImGui::TextUnformatted("(in the first recipe's letters):");
+      for (const std::array<hanoi::Segment, 2>& row :
+           hanoi::rebinding_rows(*comparison)) {
+        draw_segments({row[0], hanoi::Segment{" -> ", 0}, row[1]});
+      }
       ImGui::EndChild();
     }
   }

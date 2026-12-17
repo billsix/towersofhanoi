@@ -674,6 +674,8 @@ class Comparison:
 # start peg), T (temporary, the third peg), G (goal).
 ROLES: tuple[str, str, str] = ("I", "T", "G")
 ROLE_LEGEND: str = "I = initial, T = temporary, G = goal"
+# The heading over `rebinding_rows`: the renaming read in the variables.
+REBINDING_HEADING: str = "Rebinding (in the first recipe's letters)"
 
 
 def role_pegs(recipe: Recipe) -> tuple[int, int, int]:
@@ -879,6 +881,43 @@ def binding_rows(comparison: Comparison) -> list[tuple[Segment, Segment]]:
     ]
 
 
+def rebinding_rows(comparison: Comparison) -> list[tuple[Segment, Segment]]:
+    """The renaming read in the first recipe's variables, one row per role.
+
+    Each of the first recipe's pegs has a role, I, T or G, and the renaming
+    sends it to another peg, which also has a role in the first recipe. A row
+    holds the two letters, so ``I -> I, T -> G, G -> T`` says that the second
+    recipe is the first with its T and G pegs swapped. Each letter is drawn in
+    its own role's colour.
+
+    Args:
+        comparison: The comparison to draw.
+
+    Returns:
+        Three rows, for the first recipe's I, T and G: the role and the role
+        of the peg it becomes.
+
+    Examples:
+        >>> a: Recipe = Recipe("a", 2, ((1, 3), (1, 2), (3, 2)), 1, 3)
+        >>> b: Recipe = Recipe("b", 2, ((1, 2), (1, 3), (2, 3)), 1, 2)
+        >>> rebinding_rows(compare(a, b))
+        [(('I', 1), ('I', 1)), (('T', 2), ('G', 3)), (('G', 3), ('T', 2))]
+        >>> [pair[1][0] for pair in rebinding_rows(compare(a, a))]
+        ['I', 'T', 'G']
+    """
+    firsts: tuple[int, int, int] = role_pegs(comparison.first)
+    return [
+        (
+            (role, k + 1),
+            (
+                ROLES[firsts.index(comparison.renaming[firsts[k] - 1])],
+                firsts.index(comparison.renaming[firsts[k] - 1]) + 1,
+            ),
+        )
+        for k, role in enumerate(ROLES)
+    ]
+
+
 def comparison_list_segments(
     comparison: Comparison,
     second: bool,
@@ -1025,8 +1064,9 @@ def format_comparison(comparison: Comparison) -> list[str]:
     """The comparison as plain text lines, for a front-end without lists.
 
     The heading, the renaming table, the roles as variables (each recipe's
-    peg for I, T and G), the two recipes' moves in two columns, and the
-    summary. Trailing spaces are trimmed.
+    peg for I, T and G), the renaming in the first recipe's letters, the two
+    recipes' moves in two columns, and the summary. Trailing spaces are
+    trimmed.
 
     Args:
         comparison: The comparison to draw.
@@ -1051,6 +1091,10 @@ def format_comparison(comparison: Comparison) -> list[str]:
             I = 1   I = 2
             T = 2   T = 3
             G = 3   G = 1
+          Rebinding (in the first recipe's letters):
+            I -> T
+            T -> G
+            G -> I
           a           b
           ---------   ---------
           1: 1 -> 2   1: 2 -> 3
@@ -1069,8 +1113,9 @@ def format_comparison_segments(comparison: Comparison) -> list[list[Segment]]:
 
     The same lines, with every peg number in the renaming table, the
     Variables table and the two move columns coloured by
-    `Comparison.colour_of`, as the GUIs draw them (feature-spec §4.12); a
-    text front-end on a colour terminal prints these.
+    `Comparison.colour_of`, and each letter of the rebinding by its role, as
+    the GUIs draw them (feature-spec §4.12); a text front-end on a colour
+    terminal prints these.
 
     Args:
         comparison: The comparison to draw.
@@ -1175,6 +1220,11 @@ def format_comparison_segments(comparison: Comparison) -> list[list[Segment]]:
             [[right] for _, right in bindings],
             indent="    ",
         ),
+        [(f"  {REBINDING_HEADING}:", 0)],
+        *[
+            [("    ", 0), left, (" -> ", 0), right]
+            for left, right in rebinding_rows(comparison)
+        ],
         *columns(
             [
                 [segment for segment in row if segment != ("  *", 0)]

@@ -54,6 +54,8 @@ import wx.xrc
 
 from .board_renderers import (
     LABEL_COLOURS,
+    SELECTED_ROW_BACKGROUND,
+    SELECTED_ROW_TEXT,
     BoardRenderer,
     GraphicsBoardRenderer,
     TextBoardRenderer,
@@ -71,6 +73,7 @@ from .presenter import (
     start_goal_error,
 )
 from .recipe import (
+    REBINDING_HEADING,
     ROLE_LEGEND,
     Comparison,
     Recipe,
@@ -82,6 +85,7 @@ from .recipe import (
     comparison_list_segments,
     comparison_summary,
     rebinding,
+    rebinding_rows,
     rebound_moves,
     renamed_step_segments,
     renaming_rows,
@@ -110,6 +114,40 @@ _DISC_FILL: wx.Colour = wx.Colour(210, 210, 215)
 _DISC_EDGE: wx.Colour = wx.Colour(30, 30, 40)
 _OK_ACCENT: wx.Colour = wx.Colour(40, 150, 60)
 _NO_ACCENT: wx.Colour = wx.Colour(200, 55, 55)
+
+
+class ColouredHtmlListBox(wx.html.SimpleHtmlListBox):
+    """An HTML list box whose selected row stays readable in label colours.
+
+    The theme's highlight (blue on most desktops) hides the label colours, so
+    the selected row is drawn on a pale background with dark plain text
+    instead; the coloured peg numbers keep their colours.
+    """
+
+    def __init__(self, parent: wx.Window) -> None:
+        """Make the list box under `parent`, with the pale selection.
+
+        Args:
+            parent: The parent window.
+        """
+        super().__init__(parent)
+        self.SetSelectionBackground(SELECTED_ROW_BACKGROUND)
+
+    def GetSelectedTextColour(self, colFg: wx.Colour) -> wx.Colour:  # noqa: N802, N803
+        """The colour of a piece of text on the selected row.
+
+        wx asks for each piece of the row with that piece's own colour: a
+        label colour stays, and plain text turns dark. wx calls this override
+        by its own name (`wxHtmlListBox`), so the name and parameter keep
+        wx's spelling.
+
+        Args:
+            colFg: The colour the text would have unselected.
+
+        Returns:
+            `colFg` when it is a label colour, else the dark text colour.
+        """
+        return colFg if colFg in LABEL_COLOURS else SELECTED_ROW_TEXT
 
 
 def segments_html(segments: Sequence[Segment], colours: Sequence[str]) -> str:
@@ -1311,12 +1349,20 @@ class HanoiFrame(wx.Frame):
         for cell in binding_cells:
             cell.SetFont(mono)
             bindings.Add(cell)
+        # The renaming in the first recipe's letters: role, arrow, role.
+        rebindings: wx.FlexGridSizer = wx.FlexGridSizer(cols=3, vgap=2, hgap=6)
+        rebinding_cells: list[wx.StaticText] = [
+            wx.StaticText(dlg, label="") for _ in range(9)
+        ]
+        for cell in rebinding_cells:
+            cell.SetFont(bold)
+            rebindings.Add(cell)
         list_headers: list[wx.StaticText] = [
             wx.StaticText(dlg, label="") for _ in range(2)
         ]
         # HTML list boxes, so each peg number in a row can have its colour.
         lists: list[wx.html.SimpleHtmlListBox] = [
-            wx.html.SimpleHtmlListBox(dlg) for _ in range(2)
+            ColouredHtmlListBox(dlg) for _ in range(2)
         ]
         listbox: wx.html.SimpleHtmlListBox
         for listbox in lists:
@@ -1390,7 +1436,7 @@ class HanoiFrame(wx.Frame):
             except ValueError as error:
                 shown[0] = None
                 heading.SetLabel(str(error))
-                for cell in [*table_cells, *binding_cells]:
+                for cell in [*table_cells, *binding_cells, *rebinding_cells]:
                     cell.SetLabel("")
                 for listbox in lists:
                     listbox.Clear()
@@ -1402,6 +1448,19 @@ class HanoiFrame(wx.Frame):
             heading.SetLabel(comparison_heading(comparison))
             fill(table_cells, (a.name, b.name), renaming_rows(comparison))
             fill(binding_cells, (a.name, b.name), binding_rows(comparison))
+            row_index: int
+            pair: tuple[Segment, Segment]
+            for row_index, pair in enumerate(rebinding_rows(comparison)):
+                role: wx.StaticText
+                segment: Segment
+                for role, segment in zip(
+                    rebinding_cells[3 * row_index : 3 * row_index + 3 : 2],
+                    pair,
+                    strict=True,
+                ):
+                    role.SetLabel(segment[0])
+                    role.SetForegroundColour(LABEL_COLOURS[segment[1] - 1])
+                rebinding_cells[3 * row_index + 1].SetLabel("->")
             list_headers[0].SetLabel(a.name)
             list_headers[1].SetLabel(b.name)
             side: int
@@ -1464,7 +1523,17 @@ class HanoiFrame(wx.Frame):
             dlg,
             label=ROLE_LEGEND.replace(", ", "\n"),
         )
-        variables.Add(legend, 0, wx.LEFT, 8)
+        variables.Add(legend, 0, wx.LEFT | wx.BOTTOM, 8)
+        variables.Add(
+            wx.StaticText(
+                dlg,
+                label=f"{REBINDING_HEADING}:".replace(" (", "\n("),
+            ),
+            0,
+            wx.TOP | wx.BOTTOM,
+            4,
+        )
+        variables.Add(rebindings, 0, wx.LEFT, 8)
         body: wx.BoxSizer = wx.BoxSizer(wx.HORIZONTAL)
         body.Add(main, 1, wx.EXPAND)
         body.Add(variables, 0, wx.TOP | wx.LEFT | wx.RIGHT, 16)

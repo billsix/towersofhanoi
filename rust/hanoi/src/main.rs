@@ -53,13 +53,14 @@ const HOWTO_LINES: [&str; 3] = [
 // --- Colour ----------------------------------------------------------------
 
 /// The foreground colour for the peg at `tower_index` under `labelling` — the
-/// colour follows the peg's *label* (so "label 1 is the blue peg" survives a
-/// relabelling), matching the curses `peg_color` pair numbers.
+/// colour follows the peg's *label* (so "label 1 is the green peg" survives a
+/// relabelling), matching the curses `peg_color` pair numbers: green, yellow
+/// and magenta, the terminal's nearest to the GUIs' green, orange and purple.
 fn peg_fg(labelling: Labelling, tower_index: usize) -> Color {
     match peg_color(labelling, tower_index) {
-        5 => Color::Blue,
+        5 => Color::Green,
         3 => Color::Yellow,
-        4 => Color::Red,
+        6 => Color::Magenta,
         _ => Color::White,
     }
 }

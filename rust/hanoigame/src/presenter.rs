@@ -106,16 +106,17 @@ pub fn label_to_tower(labelling: Labelling, label: u32) -> Option<usize> {
 
 // --- Colours (referenced by the TUI; harmless to ignore from the CLI) -------
 
-/// TUI colour-pair number for label 1.
-pub const COLOR_BLUE: i32 = 5;
-/// TUI colour-pair number for label 2.
+/// TUI colour-pair number for label 1 (green: the terminal's nearest to the
+/// GUIs' green, feature-spec §3).
+pub const COLOR_GREEN: i32 = 5;
+/// TUI colour-pair number for label 2 (yellow, for the GUIs' orange).
 pub const COLOR_YELLOW: i32 = 3;
-/// TUI colour-pair number for label 3.
-pub const COLOR_RED: i32 = 4;
+/// TUI colour-pair number for label 3 (magenta, for the GUIs' purple).
+pub const COLOR_MAGENTA: i32 = 6;
 
 // Colour follows the *label*, not the physical peg, so the student can keep
-// tracking "label 1 is the blue peg" after relabelling.
-const PEG_COLOR_BY_LABEL: [i32; 3] = [COLOR_BLUE, COLOR_YELLOW, COLOR_RED];
+// tracking "label 1 is the green peg" after relabelling.
+const PEG_COLOR_BY_LABEL: [i32; 3] = [COLOR_GREEN, COLOR_YELLOW, COLOR_MAGENTA];
 
 /// The TUI colour-pair number for the peg at `tower_index` under `labelling`;
 /// the colour tracks that peg's label, not its position.
@@ -227,8 +228,8 @@ fn digit_char(d: usize) -> char {
 }
 
 /// One piece of a coloured line: its text and the colour label (1, 2 or 3) it is
-/// drawn in, or 0 for the default colour. The labels' palette is blue, yellow,
-/// red (feature-spec §3).
+/// drawn in, or 0 for the default colour. The labels' palette is green, orange,
+/// purple (feature-spec §3).
 pub type Segment = (String, u32);
 
 /// Split a line into segments, each digit 1-3 coloured as its label.

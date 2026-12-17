@@ -128,12 +128,13 @@ def _install_completion(registry: RecipeRegistry, in_: TextIO) -> None:
         readline.parse_and_bind("tab: complete")
 
 
-# The ANSI codes for the label palette (feature-spec §3): colour 1 blue, 2
-# yellow, 3 red, bold so they read on light and dark backgrounds.
+# The ANSI codes for the label palette (feature-spec §3): colour 1 green, 2
+# yellow, 3 magenta, the terminal's nearest to the GUIs' green, orange and
+# purple, bold so they read on light and dark backgrounds.
 ANSI_BY_COLOUR: tuple[str, str, str] = (
-    "\x1b[1;34m",
+    "\x1b[1;32m",
     "\x1b[1;33m",
-    "\x1b[1;31m",
+    "\x1b[1;35m",
 )
 ANSI_RESET: str = "\x1b[0m"
 
@@ -177,7 +178,7 @@ def ansi_line(segments: list[Segment], colour: bool) -> str:
         >>> ansi_line([("I = ", 0), ("1", 1)], colour=False)
         'I = 1'
         >>> ansi_line([("I = ", 0), ("1", 1)], colour=True)
-        'I = \\x1b[1;34m1\\x1b[0m'
+        'I = \\x1b[1;32m1\\x1b[0m'
     """
     return "".join(
         text

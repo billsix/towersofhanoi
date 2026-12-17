@@ -163,9 +163,10 @@ const DISC_RGB = [
   [220, 110, 200],
   [185, 145, 110],
 ];
-// Label-badge colour by 0-indexed label (blue / yellow / red).
+// Label-badge colour by 0-indexed label: green / orange / purple, darker shades
+// of the Okabe-Ito colour-blind-safe set with no blue (feature-spec §3).
 /** @type {[number, number, number][]} */
-const LABEL_RGB = [[70, 130, 200], [230, 195, 70], [220, 90, 80]];
+const LABEL_RGB = [[0, 134, 98], [173, 119, 0], [163, 97, 134]];
 
 /** @type {(c: [number, number, number]) => string} */
 const rgb = ([r, g, b]) => `rgb(${r},${g},${b})`;
@@ -675,10 +676,12 @@ async function moveFromHere(from, to) {
 /**
  * The two recipes' comparison (feature-spec §4.12), as returned by
  * `compare_recipes`: the heading, the two names, the renaming table rows, the
- * two move lists, each step renamed and the summary; or the refusal.
+ * variables, the renaming in the first recipe's letters, the two move lists,
+ * each step renamed and the summary; or the refusal.
  * @typedef {[string, number]} Segment
  * @typedef {{ heading: string, names: [string, string],
  *   renaming: [Segment, Segment][], bindings: [Segment, Segment][],
+ *   rebindings: [Segment, Segment][],
  *   first: Segment[][], second: Segment[][],
  *   steps: Segment[][], summary: string, refusal: string | null }} ComparisonView
  */
@@ -704,6 +707,9 @@ function appendSegments(parent, segments) {
 
 /** What the role letters I, T and G stand for (the engine's `ROLE_LEGEND`). */
 const ROLE_LEGEND = "I = initial, T = temporary, G = goal";
+
+/** The heading over the rebinding (the engine's `REBINDING_HEADING`). */
+const REBINDING_HEADING = "Rebinding (in the first recipe's letters)";
 
 /**
  * Recipe → Compare recipes: a modal <dialog> with two recipe choosers over the
@@ -826,7 +832,22 @@ async function showCompareDialog(names) {
     legend.className = "legend";
     legend.textContent = ROLE_LEGEND.replaceAll(", ", "\n");
     legend.style.whiteSpace = "pre-line";
-    variables.append(variablesLabel, bindings, legend);
+    const rebindingLabel = document.createElement("p");
+    rebindingLabel.textContent = `${REBINDING_HEADING}:`.replace(" (", "\n(");
+    rebindingLabel.style.whiteSpace = "pre-line";
+    const rebindings = document.createElement("div");
+    for (const [from, to] of view.rebindings) {
+      const line = document.createElement("div");
+      appendSegments(line, [from, [" -> ", 0], to]);
+      rebindings.append(line);
+    }
+    variables.append(
+      variablesLabel,
+      bindings,
+      legend,
+      rebindingLabel,
+      rebindings,
+    );
     body.className = "compare-body";
     body.append(main, variables);
     select(0);

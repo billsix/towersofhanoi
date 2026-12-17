@@ -548,6 +548,9 @@ pub const ROLES: [&str; 3] = ["I", "T", "G"];
 /// What the role letters stand for.
 pub const ROLE_LEGEND: &str = "I = initial, T = temporary, G = goal";
 
+/// The heading over [`rebinding_rows`]: the renaming read in the variables.
+pub const REBINDING_HEADING: &str = "Rebinding (in the first recipe's letters)";
+
 /// The pegs bound to the roles I, T and G by `recipe`: its start peg, its
 /// third peg and its goal peg.
 ///
@@ -721,6 +724,43 @@ pub fn binding_rows(comparison: &Comparison) -> Vec<(Segment, Segment)> {
         .collect()
 }
 
+/// The renaming read in the first recipe's variables, one row per role: the
+/// role (I, T or G) of one of the first recipe's pegs, and the role in the
+/// first recipe of the peg it becomes. `I -> I, T -> G, G -> T` says the second
+/// recipe is the first with its T and G pegs swapped. Each letter is drawn in
+/// its own role's colour.
+///
+/// # Examples
+/// ```
+/// use hanoigame::recipe::{compare, rebinding_rows, Segment};
+/// use hanoigame::Recipe;
+/// let a: Recipe = Recipe::new("a", 2, vec![(1, 3), (1, 2), (3, 2)]);
+/// let b: Recipe = Recipe::new("b", 2, vec![(1, 2), (1, 3), (2, 3)]).with_pegs(1, 2);
+/// let rows: Vec<(Segment, Segment)> = rebinding_rows(&compare(&a, &b).unwrap());
+/// let letters: Vec<(&str, &str)> = rows
+///     .iter()
+///     .map(|((from, _), (to, _))| (from.as_str(), to.as_str()))
+///     .collect();
+/// assert_eq!(letters, [("I", "I"), ("T", "G"), ("G", "T")]);
+/// assert_eq!(rows[1].1 .1, 3);
+/// ```
+pub fn rebinding_rows(comparison: &Comparison) -> Vec<(Segment, Segment)> {
+    let firsts: [u32; 3] = role_pegs(&comparison.first);
+    (0..3)
+        .map(|k: usize| -> (Segment, Segment) {
+            let image: u32 = comparison.renaming[firsts[k] as usize - 1];
+            let j: usize = firsts
+                .iter()
+                .position(|peg: &u32| *peg == image)
+                .expect("the renaming maps a peg to a peg");
+            (
+                (ROLES[k].to_string(), k as u32 + 1),
+                (ROLES[j].to_string(), j as u32 + 1),
+            )
+        })
+        .collect()
+}
+
 /// One recipe's moves as coloured list rows, one per step of the comparison:
 /// `<step>: <from> -> <to>` with each peg number its own segment, coloured by
 /// [`Comparison::colour_of`] (the second recipe's pegs in the colour of the
@@ -877,6 +917,10 @@ pub fn comparison_summary(comparison: &Comparison) -> String {
 ///         "    I = 1   I = 2",
 ///         "    T = 2   T = 3",
 ///         "    G = 3   G = 1",
+///         "  Rebinding (in the first recipe's letters):",
+///         "    I -> T",
+///         "    T -> G",
+///         "    G -> I",
 ///         "  a           b",
 ///         "  ---------   ---------",
 ///         "  1: 1 -> 2   1: 2 -> 3",
@@ -989,6 +1033,12 @@ pub fn format_comparison_segments(comparison: &Comparison) -> Vec<Vec<Segment>> 
         cells(&bindings, false),
         cells(&bindings, true),
         "    ",
+    ));
+    lines.push(vec![(format!("  {REBINDING_HEADING}:"), 0)]);
+    lines.extend(rebinding_rows(comparison).into_iter().map(
+        |(from, to): (Segment, Segment)| -> Vec<Segment> {
+            vec![("    ".to_string(), 0), from, (" -> ".to_string(), 0), to]
+        },
     ));
     lines.extend(columns(
         first_column,

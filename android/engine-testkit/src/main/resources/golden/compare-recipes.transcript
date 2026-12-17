@@ -130,6 +130,10 @@
 =|    I = 1    I = 2|
 =|    T = 2    T = 3|
 =|    G = 3    G = 1|
+=|  Rebinding (in the first recipe's letters):|
+=|    I -> T|
+=|    T -> G|
+=|    G -> I|
 =|  from-1      from-2|
 =|  ---------   ---------|
 =|  1: 1 -> 2   1: 2 -> 3|

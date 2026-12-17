@@ -138,9 +138,10 @@ Type 'history' for your moves so far, 'help' for every command.
 Relabelling pegs and saving a recipe are the \"solve small, relabel, replay\"
 tools -- most useful once you have won your first game.";
 
-/// The ANSI codes for the label palette (feature-spec §3): colour 1 blue, 2
-/// yellow, 3 red, bold so they read on light and dark backgrounds.
-const ANSI_BY_COLOUR: [&str; 3] = ["\x1b[1;34m", "\x1b[1;33m", "\x1b[1;31m"];
+/// The ANSI codes for the label palette (feature-spec §3): colour 1 green, 2
+/// yellow, 3 magenta, the terminal's nearest to the GUIs' green, orange and
+/// purple, bold so they read on light and dark backgrounds.
+const ANSI_BY_COLOUR: [&str; 3] = ["\x1b[1;32m", "\x1b[1;33m", "\x1b[1;35m"];
 const ANSI_RESET: &str = "\x1b[0m";
 
 /// Whether to colour output to a terminal: not when `TERM` is `dumb` or
@@ -513,11 +514,11 @@ mod tests {
         let mut coloured_out: Vec<u8> = Vec::new();
         run_with_colour(&mut input.as_bytes(), &mut coloured_out, true);
         let coloured: String = String::from_utf8(coloured_out).expect("utf-8 output");
-        let blue: &str = "\x1b[1;34m";
+        let green: &str = "\x1b[1;32m";
         let reset: &str = "\x1b[0m";
-        assert!(coloured.contains(&format!("{blue}1{reset}")));
+        assert!(coloured.contains(&format!("{green}1{reset}")));
         assert!(coloured.contains(&format!(
-            "    {blue}peg 1{reset}          {blue}peg 2{reset}\n"
+            "    {green}peg 1{reset}          {green}peg 2{reset}\n"
         )));
         assert!(!drive(&input).contains("\x1b["));
     }

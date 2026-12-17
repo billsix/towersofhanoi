@@ -1,59 +1,46 @@
 # A role and label palette without blue, readable on a selected row
 
-**Status:** in progress
+**Done:** 2026-12-17 (asked for by William Emerison Six <billsix@gmail.com>)
 
-**Priority:** 4
+## What was asked
 
-**Difficulty:** 5
+> in the wx guis, when there is a list, the item selected is blue. so, for the ITF blue
+> red yellow, come up with a different color scheme, but specifically get rid of the
+> blue. I want it to be that even if a row is highlighted, that it's easy to see.
 
-**Created:** 2026-12-17 (William Emerison Six <billsix@gmail.com>)
+## The palette
 
-## BLUF
+Labels 1, 2, 3 (and the roles I, T, G) are now green `#008662`, orange `#AD7700` and
+purple `#A36186`, darker shades of the Okabe–Ito colour-blind-safe set. They replaced
+blue, yellow and red. Contrast, measured by WCAG ratio with the task's `contrast.py`:
 
-The three colours that mark the roles I, T, G in Compare Recipes, and the peg labels 1,
-2, 3 on the board, are blue, yellow and red. In the wx GUIs a selected list row is drawn
-on the system's blue highlight, so a blue peg number on a selected row nearly vanishes.
-Choose a palette with no blue in which every colour stays readable whether its row is
-selected or not. Done means the spec names the new palette and every front-end draws it.
+| Colour | On white | On the selected row `#E4E4E4` | On the board, top / bottom |
+| -- | -- | -- | -- |
+| green | 4.58 | 3.60 | 2.72 / 3.80 |
+| orange | 3.88 | 3.05 | 3.21 / 4.49 |
+| purple | 4.55 | 3.58 | 2.73 / 3.83 |
 
-## Context
+No three hues stay readable on GTK's blue highlight (`#3584e4`): the old blue and red
+measured about 1.0 there. So the lists that carry these colours draw their selected row
+pale (`#E4E4E4`) with dark plain text, and the peg numbers keep their colours on it.
+Terminals use their nearest colours: green, yellow and magenta (bold ANSI 32, 33, 35).
 
-- The request (William Emerison Six <billsix@gmail.com>, 2026-12-17): "in the wx guis,
-  when there is a list, the item selected is blue. so, for the ITF blue red yellow, come
-  up with a different color scheme, but specifically get rid of the blue. I want it to
-  be that even if a row is highlighted, that it's easy to see."
-- The palette is one palette used twice, by design: colour 1, 2, 3 mark labels 1, 2, 3
-  on the board (`tasks/reference/feature-spec.md` §3, "Colour follows the label") and
-  the roles I, T, G in a comparison (§4.12, "Colour follows the role"); the text UIs use
-  it too (§6.1).
-- Where it is defined, one place per front-end: Python `presenter`
-  (`_PEG_COLOR_BY_LABEL`, `peg_color`), `board_renderers.py` (the wx board's label
-  colours), `hanoigl.py` (`LABEL_COLOURS`), `hanoicli.py` (`ANSI_BY_COLOUR`) and the
-  curses pairs in `hanoigame.py`; Rust `hanoigame` presenter, `hanoi-cli`, `hanoi`
-  (`peg_fg`), `hanoi-gui`, `tauri/frontend/` and `hanoi-egui`; C++ `main.cpp` and
-  `hanoiwx.cpp`; the Android app's resources. `git grep` for the current RGB values
-  finds them all.
-- The selected rows that matter are the comparison's linked move lists
-  (`wx.html.SimpleHtmlListBox` in Python and C++, one rich text view in Rust/wxDragon).
-  GTK's default selection is blue (about `#3584e4`) with white text; macOS and Windows
-  use their own accent colour.
-- Text alone can't satisfy both backgrounds: a colour dark enough to read on the white
-  list is too dark on the blue highlight, and the reverse. Question 2 is about that.
-- Colour blindness: dropping blue removes the safest hue; a green beside a red is the
-  most common confusion. The Okabe–Ito palette, designed for colour-blind readers,
-  without its two blues leaves orange `#E69F00`, bluish green `#009E73`, vermillion
-  `#D55E00` and reddish purple `#CC79A7`, a starting point to measure. The letters I, T,
-  G stay beside every coloured role, so colour is never the only marker.
+## What changed
 
-## Plan
-
-1. Measure candidate palettes for contrast (WCAG ratio) against the white list
-   background, the board's dark background and each platform's selection colour; choose
-   three, no blue, distinct for colour-blind readers.
-2. Change the palette in the Python oracle and the spec (§3, §4.12, §6.1), then in every
-   other front-end. A terminal has fixed ANSI colours; pick the nearest codes.
-3. Check by screenshot: a comparison with a selected row in each wx GUI (Xvfb), the
-   board, and the text UIs under tmux.
+- Python: `board_renderers.LABEL_COLOURS` (with `SELECTED_ROW_BACKGROUND` and
+  `SELECTED_ROW_TEXT`), `hanoigl.LABEL_COLOURS`, the curses pairs (`COLOR_GREEN`,
+  `COLOR_MAGENTA`, `PAIR_GREEN`, `PAIR_MAGENTA`) and `hanoicli.ANSI_BY_COLOUR`. The wx
+  compare lists are a `ColouredHtmlListBox`, whose `GetSelectedTextColour` keeps a label
+  colour and turns plain text dark.
+- C++: `kLabelColours` and a `ColouredHtmlListBox` in `cpp/hanoiwx.cpp`; `kLabelColors`
+  in `cpp/main.cpp`.
+- Rust: the crate's curses colour constants, the TUI's `peg_fg`, the CLI's ANSI codes,
+  the wx, egui and Tauri label colours. The wx compare view's selected line is pale with
+  dark plain text; so is the Tauri compare table's selected row.
+- Android: `label_1..3` in `values/colors.xml`; the night-theme override was removed, as
+  one palette reads in both themes. The compare rows use `bg_compare_row` and
+  `compare_row_text`, pale with dark text when selected.
+- `tasks/reference/feature-spec.md` §3 names the palette; §4.12 and §6.1 follow it.
 
 ## Decisions
 
@@ -66,3 +53,21 @@ The maintainer took the recommendations (William Emerison Six <billsix@gmail.com
 2. The coloured lists in the wx GUIs draw their selected row on a pale neutral
    background instead of the system's blue highlight; other lists keep the system
    highlight.
+
+## Checks
+
+This task's work shares its commit with
+`tasks/archive/2026/12/17/compare-recipes-show-the-variable-rebinding.md`: both change
+the same Compare dialogs, often the same lines.
+
+- The Python wx Compare dialog under Xvfb, before and after, with the task's
+  `shoot_compare.py` (removed at archive; it is in the work commit): before, the
+  selected row was blue and its blue and red numbers vanished; after, the row is pale
+  and all three colours read.
+- Python: format, `ty`, pytest (169 passed). Rust: format, check, tests, egui and Tauri
+  checks, Deno. C++: format, build of all three targets, tests (30 passed).
+- Android: `make test` (both engines' JVM tests and the shared golden transcripts),
+  `make build` (both flavours' APKs), `make lint` and `make check-rust` (the UniFFI
+  wrapper: rustfmt, clippy, tests) pass.
+- Not seen: the C++ and Rust wx dialogs, the ImGui and egui GUIs and the Android app
+  were built but not screenshotted.
