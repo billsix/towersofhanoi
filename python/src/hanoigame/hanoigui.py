@@ -1497,14 +1497,20 @@ class HanoiFrame(wx.Frame):
         Every move this game (typed or applied) in the default 1-2-3 (physical)
         labels, with a live count vs the optimal 2^N-1; resets with a new game
         (the recorder's lifetime). Called from `_refresh`, so it tracks every
-        command.
+        command. The selected row is the move the board shows: the reviewed
+        move, or the last move in the live game, so Up and Down step on from
+        it.
         """
         if self._history_list is None or self._history_header is None:
             return
         moves: list[tuple[int, int]] = list(self.session.recorder.default_moves)
         self._history_list.Set(format_move_tally(moves))
-        if self._review_count is not None:
-            self._history_list.SetSelection(self._review_count - 1)
+        if moves:
+            self._history_list.SetSelection(
+                len(moves) - 1
+                if self._review_count is None
+                else self._review_count - 1
+            )
         if self._history_back is not None:
             self._history_back.Enable(self._review_count is not None)
         self._history_header.SetLabel(

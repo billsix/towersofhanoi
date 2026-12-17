@@ -416,14 +416,20 @@ impl GuiState {
 
     /// Repopulate the always-visible move-history panel from the recorder: every
     /// move this game in the default 1-2-3 labels, with a live count vs 2^N-1.
+    /// The selected row is the move the board shows (the reviewed move, or the
+    /// last move in the live game), so Up and Down step on from it.
     fn update_history(&self) {
         let tally: Vec<String> = format_move_tally(&self.recorder.default_moves);
         self.history_list.clear();
         for line in &tally {
             self.history_list.append(line);
         }
-        if let Some((count, _)) = &self.review {
-            self.history_list.set_selection(*count as u32 - 1, true);
+        let shown: Option<usize> = match &self.review {
+            Some((count, _)) => Some(*count as usize),
+            None => (!tally.is_empty()).then_some(tally.len()),
+        };
+        if let Some(count) = shown {
+            self.history_list.set_selection(count as u32 - 1, true);
         }
         self.history_back.enable(self.review.is_some());
         self.history_header.set_label(&history_header_text(

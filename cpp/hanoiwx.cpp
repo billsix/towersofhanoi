@@ -1843,6 +1843,8 @@ class HanoiFrame : public wxFrame {
 
   // Repopulate the always-visible move-history panel from the recorder: every
   // move this game in the default 1-2-3 labels, with a live count vs 2^N-1.
+  // The selected row is the move the board shows (the reviewed move, or the
+  // last move in the live game), so Up and Down step on from it.
   void update_history() {
     if (history_list_ == nullptr || history_header_ == nullptr) {
       return;
@@ -1853,8 +1855,10 @@ class HanoiFrame : public wxFrame {
       history_list_->Append(
           wxString::Format("%zu. %d -> %d", i + 1, moves[i][0], moves[i][1]));
     }
-    if (review_count_ > 0) {
-      history_list_->SetSelection(review_count_ - 1);
+    if (!moves.empty()) {
+      history_list_->SetSelection(review_count_ > 0
+                                      ? review_count_ - 1
+                                      : static_cast<int>(moves.size()) - 1);
     }
     if (history_back_ != nullptr) {
       history_back_->Enable(review_count_ > 0);
