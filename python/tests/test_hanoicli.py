@@ -19,6 +19,8 @@
 
 import io
 
+import pytest
+
 from hanoigame.commands import COMMAND_VERBS
 from hanoigame.hanoicli import _completions, run
 from hanoigame.recipe import Recipe, RecipeRegistry
@@ -438,6 +440,54 @@ def test_compare_shows_the_renaming_and_matching_moves() -> None:
     assert "  Every move matches under the renaming." in output
     assert "compare needs two recipe names" in output
     assert "No two saved recipes are named in 'solve-2-1to3 ghost'." in output
+
+
+class _Terminal(io.StringIO):
+    """An output stream that says it is a terminal."""
+
+    def isatty(self) -> bool:
+        """Claim to be a terminal, so the CLI colours its output."""
+        return True
+
+
+def test_terminal_output_colours_labels_and_compare(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """On a colour terminal the board's peg labels and a comparison's peg
+    numbers carry their label's ANSI colour (feature-spec §3, §4.12); with
+    NO_COLOR set the same session prints no escape codes."""
+    script: str = _script(
+        "2",
+        *WIN_2_OPTIMAL,
+        "",
+        "y",
+        "2 2 1",
+        "2 3",
+        "2 1",
+        "3 1",
+        "",
+        "y",
+        "2",
+        "compare solve-2-1to3 solve-2-2to1",
+        "quit",
+    )
+    monkeypatch.setenv("TERM", "xterm-256color")
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    out: _Terminal = _Terminal()
+    run(io.StringIO(script), out)
+    coloured: str = out.getvalue()
+    blue: str = "\x1b[1;34m"
+    reset: str = "\x1b[0m"
+    # The label row of a 2-disc board, each label in its own colour.
+    assert f"{blue}1{reset}" in coloured
+    # The renaming table's first row: peg 1 of the first recipe is its
+    # initial peg (colour 1), and becomes peg 2, also colour 1.
+    assert f"    {blue}peg 1{reset}          {blue}peg 2{reset}\n" in coloured
+    monkeypatch.setenv("NO_COLOR", "1")
+    plain_out: _Terminal = _Terminal()
+    run(io.StringIO(script), plain_out)
+    assert "\x1b[" not in plain_out.getvalue()
+    assert "    peg 1          peg 2\n" in plain_out.getvalue()
 
 
 def test_compare_refuses_different_disc_counts() -> None:

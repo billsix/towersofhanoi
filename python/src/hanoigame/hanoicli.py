@@ -26,14 +26,20 @@ At an interactive terminal, `readline` tab-completion is installed (command
 verbs at the start of a line; saved-recipe names after ``apply ``/``show ``).
 When driven from an injected stream (pipes, tests) the reads fall back to
 `stream.readline()` unchanged, so scripted I/O stays byte-for-byte identical.
+
+On a colour terminal the board's peg labels are coloured by label and a recipe
+comparison's peg numbers by role, as the GUIs draw them (feature-spec §3 and
+§4.12); piped output, ``TERM=dumb`` and ``NO_COLOR`` keep it plain.
 """
 
+import os
 import sys
 from typing import TextIO
 
 from . import presenter
 from .commands import Command, completions, parse
 from .engine import DispatchResult, GameSession
+from .presenter import Segment
 from .recipe import RecipeRegistry
 
 MAX_DISKS: int = 10
@@ -122,6 +128,65 @@ def _install_completion(registry: RecipeRegistry, in_: TextIO) -> None:
         readline.parse_and_bind("tab: complete")
 
 
+# The ANSI codes for the label palette (feature-spec §3): colour 1 blue, 2
+# yellow, 3 red, bold so they read on light and dark backgrounds.
+ANSI_BY_COLOUR: tuple[str, str, str] = (
+    "\x1b[1;34m",
+    "\x1b[1;33m",
+    "\x1b[1;31m",
+)
+ANSI_RESET: str = "\x1b[0m"
+
+
+def wants_colour(out: TextIO) -> bool:
+    """Whether to colour what is written to `out`.
+
+    Only a terminal gets colour, and not when ``TERM`` is ``dumb`` or
+    ``NO_COLOR`` is set to anything (https://no-color.org).
+
+    Args:
+        out: The output stream.
+
+    Returns:
+        True when `out` is a colour terminal.
+
+    Examples:
+        >>> import io
+        >>> wants_colour(io.StringIO())
+        False
+    """
+    return (
+        out.isatty()
+        and os.environ.get("TERM") != "dumb"
+        and not os.environ.get("NO_COLOR")
+    )
+
+
+def ansi_line(segments: list[Segment], colour: bool) -> str:
+    """A line of segments as text, coloured with ANSI codes when asked.
+
+    Args:
+        segments: The line's pieces, each with its colour (0 plain, 1-3 the
+            label palette).
+        colour: Whether to add the ANSI codes.
+
+    Returns:
+        The line, without its newline.
+
+    Examples:
+        >>> ansi_line([("I = ", 0), ("1", 1)], colour=False)
+        'I = 1'
+        >>> ansi_line([("I = ", 0), ("1", 1)], colour=True)
+        'I = \\x1b[1;34m1\\x1b[0m'
+    """
+    return "".join(
+        text
+        if not colour or label == 0
+        else f"{ANSI_BY_COLOUR[label - 1]}{text}{ANSI_RESET}"
+        for text, label in segments
+    )
+
+
 def run(in_: TextIO, out: TextIO) -> int:
     """Programmatic entry point — pass any pair of streams.
 
@@ -135,6 +200,7 @@ def run(in_: TextIO, out: TextIO) -> int:
     Returns:
         The process exit code (always ``0``).
     """
+    colour: bool = wants_colour(out)
 
     def _read_line(prompt: str, in_: TextIO, out: TextIO) -> str | None:
         """Read one line of input, with terminal editing when interactive.
@@ -243,12 +309,13 @@ def run(in_: TextIO, out: TextIO) -> int:
                 )
                 + "\n"
             )
-            line: str
-            for line in presenter.render_with_legend(
+            segments: list[Segment]
+            for segments in presenter.render_segments(
                 session.game,
                 session.labelling,
             ):
-                out.write(line + "\n")
+                out.write(ansi_line(segments, colour) + "\n")
+            out.write(f"Moves: {session.game.current_moves}\n")
 
         session: GameSession = GameSession(
             num_disks=n,
@@ -267,7 +334,11 @@ def run(in_: TextIO, out: TextIO) -> int:
             cmd: Command = parse(line)
             result: DispatchResult = session.dispatch(cmd)
             output_line: str
-            for output_line in result.lines:
+            for output_line in (
+                [ansi_line(segments, colour) for segments in result.segments]
+                if colour and result.segments
+                else result.lines
+            ):
                 out.write(output_line + "\n")
             # After a plain move under a relabelling, print the same
             # three-column rebinding table `apply` shows — so a hand move

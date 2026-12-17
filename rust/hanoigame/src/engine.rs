@@ -19,27 +19,48 @@ use crate::commands::{py_repr, py_tuple, Command, HELP_TEXT};
 use crate::model::{HanoiGame, Move, PegChoiceError};
 use crate::presenter::{
     change_labels_on_pegs, default_recipe_name, format_move_tally, labelling_for, labels_to_towers,
-    Labelling,
+    Labelling, Segment,
 };
 use crate::recipe::{
-    apply, compare, format_comparison, format_rebinding_table, replay_default_moves, Recipe,
-    RecipeRegistry, Recorder, StepResult,
+    apply, compare, format_comparison_segments, format_rebinding_table, replay_default_moves,
+    Recipe, RecipeRegistry, Recorder, StepResult,
 };
 
 /// The fallout from [`GameSession::dispatch`]: the front-end renders `lines` and
-/// breaks its loop if `quit` is true.
+/// breaks its loop if `quit` is true. When `segments` is not empty it holds the
+/// same lines with their peg numbers coloured (today only a comparison), for a
+/// front-end that draws colour.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct DispatchResult {
     /// Lines for the front-end to display.
     pub lines: Vec<String>,
     /// Whether the front-end should quit.
     pub quit: bool,
+    /// The same lines as coloured segments, or empty when they have no colour.
+    pub segments: Vec<Vec<Segment>>,
 }
 
 impl DispatchResult {
     /// A result carrying only display lines (not a quit).
     fn from_lines(lines: Vec<String>) -> Self {
-        Self { lines, quit: false }
+        Self {
+            lines,
+            ..Self::default()
+        }
+    }
+
+    /// A result carrying coloured lines, with their plain text as `lines`.
+    fn from_segments(segments: Vec<Vec<Segment>>) -> Self {
+        Self {
+            lines: segments
+                .iter()
+                .map(|line: &Vec<Segment>| -> String {
+                    line.iter().map(|(text, _)| text.as_str()).collect()
+                })
+                .collect(),
+            quit: false,
+            segments,
+        }
     }
 }
 
@@ -246,7 +267,7 @@ impl<'r> GameSession<'r> {
             Command::Relabel(labels) => DispatchResult::from_lines(self.handle_relabel(*labels)),
             Command::Apply(name) => DispatchResult::from_lines(self.handle_apply(name)),
             Command::Show(name) => DispatchResult::from_lines(self.handle_show(name)),
-            Command::Compare(names) => DispatchResult::from_lines(self.handle_compare(names)),
+            Command::Compare(names) => DispatchResult::from_segments(self.handle_compare(names)),
             Command::List => DispatchResult::from_lines(self.handle_list()),
             Command::History => DispatchResult::from_lines(self.handle_history()),
             Command::Save(_) => DispatchResult::from_lines(vec![
@@ -258,8 +279,8 @@ impl<'r> GameSession<'r> {
                 DispatchResult::from_lines(HELP_TEXT.lines().map(str::to_string).collect())
             }
             Command::Quit => DispatchResult {
-                lines: Vec::new(),
                 quit: true,
+                ..DispatchResult::default()
             },
             Command::Empty => DispatchResult::default(),
             Command::Error(message) => DispatchResult::from_lines(vec![message.clone()]),
@@ -392,17 +413,20 @@ impl<'r> GameSession<'r> {
         })
     }
 
-    fn handle_compare(&self, names: &str) -> Vec<String> {
+    fn handle_compare(&self, names: &str) -> Vec<Vec<Segment>> {
         let Some((first, second)) = self.split_compare_names(names) else {
-            return vec![format!(
-                "No two saved recipes are named in {}. Try 'list' to see saved recipes.",
-                py_repr(names)
-            )];
+            return vec![vec![(
+                format!(
+                    "No two saved recipes are named in {}. Try 'list' to see saved recipes.",
+                    py_repr(names)
+                ),
+                0,
+            )]];
         };
         match (self.registry.get(&first), self.registry.get(&second)) {
             (Some(a), Some(b)) => match compare(a, b) {
-                Ok(comparison) => format_comparison(&comparison),
-                Err(refusal) => vec![refusal.to_string()],
+                Ok(comparison) => format_comparison_segments(&comparison),
+                Err(refusal) => vec![vec![(refusal.to_string(), 0)]],
             },
             // split_compare_names checked that both names are saved.
             _ => Vec::new(),

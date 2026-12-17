@@ -48,6 +48,7 @@ from .commands import (
 from .hanoimodel import HanoiGame, ValidMove
 from .presenter import (
     Labelling,
+    Segment,
     change_labels_on_pegs,
     default_recipe_name,
     format_move_tally,
@@ -61,7 +62,7 @@ from .recipe import (
     StepResult,
     apply_iter,
     compare,
-    format_comparison,
+    format_comparison_segments,
     format_rebinding_table,
     replay_default_moves,
 )
@@ -70,10 +71,13 @@ from .recipe import (
 @dataclass
 class DispatchResult:
     """The fallout from `GameSession.dispatch`. The frontend renders `lines`
-    in its message area and breaks its loop if `quit` is True."""
+    in its message area and breaks its loop if `quit` is True. When `segments`
+    is not empty it holds the same lines with their peg numbers coloured
+    (today only a comparison), for a front-end that draws colour."""
 
     lines: list[str] = field(default_factory=list)
     quit: bool = False
+    segments: list[list[Segment]] = field(default_factory=list)
 
 
 class GameSession:
@@ -287,7 +291,11 @@ class GameSession:
         if isinstance(cmd, ShowCmd):
             return DispatchResult(lines=self._handle_show(cmd))
         if isinstance(cmd, CompareCmd):
-            return DispatchResult(lines=self._handle_compare(cmd))
+            segments: list[list[Segment]] = self._handle_compare(cmd)
+            return DispatchResult(
+                lines=["".join(text for text, _ in line) for line in segments],
+                segments=segments,
+            )
         if isinstance(cmd, ListCmd):
             return DispatchResult(lines=self._handle_list())
         if isinstance(cmd, HistoryCmd):
@@ -474,22 +482,28 @@ class GameSession:
                 return (first, second)
         return None
 
-    def _handle_compare(self, cmd: CompareCmd) -> list[str]:
-        """Return two recipes side by side (or why they cannot be)."""
+    def _handle_compare(self, cmd: CompareCmd) -> list[list[Segment]]:
+        """Return two recipes side by side, coloured (or why they cannot
+        be, plain)."""
         pair: tuple[str, str] | None = self.split_compare_names(cmd.names)
         if pair is None:
             return [
-                f"No two saved recipes are named in {cmd.names!r}. "
-                "Try 'list' to see saved recipes."
+                [
+                    (
+                        f"No two saved recipes are named in {cmd.names!r}. "
+                        "Try 'list' to see saved recipes.",
+                        0,
+                    ),
+                ],
             ]
         first: Recipe | None = self.registry.get(pair[0])
         second: Recipe | None = self.registry.get(pair[1])
         # split_compare_names checked that both names are saved.
         assert first is not None and second is not None
         try:
-            return format_comparison(compare(first, second))
+            return format_comparison_segments(compare(first, second))
         except ValueError as error:
-            return [str(error)]
+            return [[(str(error), 0)]]
 
     def _handle_list(self) -> list[str]:
         """Return one summary line per saved recipe (or a 'none yet' line)."""

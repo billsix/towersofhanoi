@@ -646,9 +646,8 @@ pub fn compare(first: &Recipe, second: &Recipe) -> Result<Comparison, &'static s
     })
 }
 
-/// One piece of a comparison line: its text and the colour label (1, 2 or 3)
-/// it is drawn in, or 0 for the default colour.
-pub type Segment = (String, u32);
+/// One piece of a comparison line (the presenter's [`Segment`], re-exported).
+pub use crate::presenter::Segment;
 
 /// The line naming both recipes, their pegs and the disc count.
 pub fn comparison_heading(comparison: &Comparison) -> String {
@@ -888,60 +887,115 @@ pub fn comparison_summary(comparison: &Comparison) -> String {
 /// );
 /// ```
 pub fn format_comparison(comparison: &Comparison) -> Vec<String> {
+    format_comparison_segments(comparison)
+        .into_iter()
+        .map(|line: Vec<Segment>| -> String { line.into_iter().map(|(text, _)| text).collect() })
+        .collect()
+}
+
+/// [`format_comparison`] as coloured segments, one list per line: every peg
+/// number in the renaming table, the Variables table and the two move columns is
+/// coloured by [`Comparison::colour_of`], as the GUIs draw them (feature-spec
+/// §4.12); a text front-end on a colour terminal prints these.
+///
+/// # Examples
+/// ```
+/// use hanoigame::recipe::{compare, format_comparison_segments, Segment};
+/// use hanoigame::Recipe;
+/// let a: Recipe = Recipe::new("a", 2, vec![(1, 2), (1, 3), (2, 3)]);
+/// let b: Recipe = Recipe::new("b", 2, vec![(2, 3), (2, 1), (3, 2)]).with_pegs(2, 1);
+/// let lines: Vec<Vec<Segment>> = format_comparison_segments(&compare(&a, &b).unwrap());
+/// let s = |text: &str, colour: u32| -> Segment { (text.to_string(), colour) };
+/// assert_eq!(lines[5], vec![s("    ", 0), s("peg 2", 2), s("   ", 0), s("peg 3", 2)]);
+/// ```
+pub fn format_comparison_segments(comparison: &Comparison) -> Vec<Vec<Segment>> {
+    let text = |cell: &[Segment]| -> String { cell.iter().map(|(t, _)| t.as_str()).collect() };
+    let trimmed = |line: Vec<Segment>| -> Vec<Segment> {
+        let mut kept: Vec<Segment> = line.into_iter().filter(|(t, _)| !t.is_empty()).collect();
+        while kept.last().is_some_and(|(t, _)| t.trim_end().is_empty()) {
+            kept.pop();
+        }
+        if let Some((t, _)) = kept.last_mut() {
+            *t = t.trim_end().to_string();
+        }
+        kept
+    };
     let names: [&str; 2] = [&comparison.first.name, &comparison.second.name];
-    let columns = |left: &[String], right: &[String], indent: &str| -> Vec<String> {
-        let width_of = |text: &str| -> usize { text.trim_end_matches("  *").chars().count() };
-        let widths: [usize; 2] = [
-            left.iter()
-                .map(|t| width_of(t))
-                .chain([width_of(names[0])])
-                .max()
-                .unwrap_or(0),
-            right
-                .iter()
-                .map(|t| width_of(t))
-                .chain([width_of(names[1])])
-                .max()
-                .unwrap_or(0),
-        ];
-        let mut lines: Vec<String> = vec![
-            format!("{indent}{:<w$}   {}", names[0], names[1], w = widths[0]),
-            format!(
-                "{indent}{}   {}",
-                "-".repeat(widths[0]),
-                "-".repeat(widths[1])
-            ),
-        ];
-        lines.extend(
-            left.iter()
-                .zip(right)
-                .map(|(a, b)| format!("{indent}{a:<w$}   {b}", w = widths[0])),
-        );
-        lines
-            .into_iter()
-            .map(|line| line.trim_end().to_string())
+    let columns =
+        |left: Vec<Vec<Segment>>, right: Vec<Vec<Segment>>, indent: &str| -> Vec<Vec<Segment>> {
+            let width_of =
+                |cell: &[Segment]| -> usize { text(cell).trim_end_matches("  *").chars().count() };
+            let widths: [usize; 2] = [
+                left.iter()
+                    .map(|c| width_of(c))
+                    .chain([names[0].chars().count()])
+                    .max()
+                    .unwrap_or(0),
+                right
+                    .iter()
+                    .map(|c| width_of(c))
+                    .chain([names[1].chars().count()])
+                    .max()
+                    .unwrap_or(0),
+            ];
+            let mut rows: Vec<(Vec<Segment>, Vec<Segment>)> = vec![
+                (
+                    vec![(names[0].to_string(), 0)],
+                    vec![(names[1].to_string(), 0)],
+                ),
+                (
+                    vec![("-".repeat(widths[0]), 0)],
+                    vec![("-".repeat(widths[1]), 0)],
+                ),
+            ];
+            rows.extend(left.into_iter().zip(right));
+            rows.into_iter()
+                .map(|(a, b): (Vec<Segment>, Vec<Segment>)| -> Vec<Segment> {
+                    let pad: usize = widths[0] - text(&a).chars().count();
+                    let mut line: Vec<Segment> = vec![(indent.to_string(), 0)];
+                    line.extend(a);
+                    line.push((format!("{}   ", " ".repeat(pad)), 0));
+                    line.extend(b);
+                    trimmed(line)
+                })
+                .collect()
+        };
+    let cells = |rows: &[(Segment, Segment)], second: bool| -> Vec<Vec<Segment>> {
+        rows.iter()
+            .map(|(left, right)| vec![if second { right.clone() } else { left.clone() }])
             .collect()
     };
     let renaming: Vec<(Segment, Segment)> = renaming_rows(comparison);
-    let renaming_left: Vec<String> = renaming.iter().map(|(left, _)| left.0.clone()).collect();
-    let renaming_right: Vec<String> = renaming.iter().map(|(_, right)| right.0.clone()).collect();
-    let first_column: Vec<String> = comparison_list(comparison, false)
-        .into_iter()
-        .map(|cell| cell.trim_end_matches("  *").to_string())
-        .collect();
-    let mut lines: Vec<String> = vec![comparison_heading(comparison), "  Renaming:".to_string()];
-    lines.extend(columns(&renaming_left, &renaming_right, "    "));
     let bindings: Vec<(Segment, Segment)> = binding_rows(comparison);
-    let bindings_left: Vec<String> = bindings.iter().map(|(left, _)| left.0.clone()).collect();
-    let bindings_right: Vec<String> = bindings.iter().map(|(_, right)| right.0.clone()).collect();
-    lines.push(format!("  Variables ({ROLE_LEGEND}):"));
-    lines.extend(columns(&bindings_left, &bindings_right, "    "));
+    let first_column: Vec<Vec<Segment>> = comparison_list_segments(comparison, false)
+        .into_iter()
+        .map(|row: Vec<Segment>| -> Vec<Segment> {
+            row.into_iter()
+                .filter(|(t, c)| !(t == "  *" && *c == 0))
+                .collect()
+        })
+        .collect();
+    let mut lines: Vec<Vec<Segment>> = vec![
+        vec![(comparison_heading(comparison), 0)],
+        vec![("  Renaming:".to_string(), 0)],
+    ];
     lines.extend(columns(
-        &first_column,
-        &comparison_list(comparison, true),
+        cells(&renaming, false),
+        cells(&renaming, true),
+        "    ",
+    ));
+    lines.push(vec![(format!("  Variables ({ROLE_LEGEND}):"), 0)]);
+    lines.extend(columns(
+        cells(&bindings, false),
+        cells(&bindings, true),
+        "    ",
+    ));
+    lines.extend(columns(
+        first_column,
+        comparison_list_segments(comparison, true),
         "  ",
     ));
-    lines.push(format!("  {}", comparison_summary(comparison)));
+    lines.push(vec![(format!("  {}", comparison_summary(comparison)), 0)]);
     lines
 }
 

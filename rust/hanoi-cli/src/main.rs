@@ -15,13 +15,18 @@
 //! completion (command verbs at the start of a line; saved-recipe names after
 //! `apply `/`show `). The completion logic itself ([`completions`]) is pure and
 //! unit-tested.
+//!
+//! On a colour terminal the board's peg labels are coloured by label and a
+//! recipe comparison's peg numbers by role, as the GUIs draw them (feature-spec
+//! §3 and §4.12); piped output, `TERM=dumb` and `NO_COLOR` keep it plain.
 
 use std::io::{BufRead, IsTerminal, Write};
 
 use hanoigame::commands::{completions, parse, Command};
 use hanoigame::engine::{DispatchResult, GameSession};
 use hanoigame::presenter::{
-    format_goal, format_win_celebration, parse_new_game, render_with_legend, NEW_GAME_PEG_HINT,
+    format_goal, format_win_celebration, parse_new_game, render_segments, Segment,
+    NEW_GAME_PEG_HINT,
 };
 use hanoigame::recipe::RecipeRegistry;
 
@@ -133,17 +138,45 @@ Type 'history' for your moves so far, 'help' for every command.
 Relabelling pegs and saving a recipe are the \"solve small, relabel, replay\"
 tools -- most useful once you have won your first game.";
 
+/// The ANSI codes for the label palette (feature-spec §3): colour 1 blue, 2
+/// yellow, 3 red, bold so they read on light and dark backgrounds.
+const ANSI_BY_COLOUR: [&str; 3] = ["\x1b[1;34m", "\x1b[1;33m", "\x1b[1;31m"];
+const ANSI_RESET: &str = "\x1b[0m";
+
+/// Whether to colour output to a terminal: not when `TERM` is `dumb` or
+/// `NO_COLOR` is set to anything (<https://no-color.org>).
+fn wants_colour(is_terminal: bool) -> bool {
+    is_terminal
+        && std::env::var("TERM").map_or(true, |term: String| term != "dumb")
+        && std::env::var("NO_COLOR").map_or(true, |value: String| value.is_empty())
+}
+
+/// A line of segments as text, coloured with ANSI codes when `colour` is set.
+fn ansi_line(segments: &[Segment], colour: bool) -> String {
+    segments
+        .iter()
+        .map(|(text, label): &Segment| -> String {
+            if colour && *label > 0 {
+                format!("{}{text}{ANSI_RESET}", ANSI_BY_COLOUR[*label as usize - 1])
+            } else {
+                text.clone()
+            }
+        })
+        .collect()
+}
+
 /// Render the current board plus the running move count to `output`, with the
-/// Tier-1 goal line above it (the move count is the legend's trailing line).
-fn print_board<W: Write>(session: &GameSession, output: &mut W) {
+/// Tier-1 goal line above it, the peg labels coloured when `colour` is set.
+fn print_board<W: Write>(session: &GameSession, output: &mut W, colour: bool) {
     let _ = writeln!(
         output,
         "{}",
         format_goal(session.num_disks(), session.start_peg(), session.goal_peg())
     );
-    for line in render_with_legend(&session.game, session.labelling) {
-        let _ = writeln!(output, "{line}");
+    for segments in render_segments(&session.game, session.labelling) {
+        let _ = writeln!(output, "{}", ansi_line(&segments, colour));
     }
+    let _ = writeln!(output, "Moves: {}", session.game.current_moves);
 }
 
 /// Prompt until a valid disc count, optionally followed by a start and a goal
@@ -180,6 +213,7 @@ fn play_game<W: Write>(
     (n, start_peg, goal_peg): (u32, usize, usize),
     first_win: bool,
     output: &mut W,
+    colour: bool,
 ) -> Option<bool> {
     /// After a win, offer to save the solution as a recipe.
     fn prompt_save<W: Write>(
@@ -213,7 +247,7 @@ fn play_game<W: Write>(
 
     while !session.is_won() {
         let _ = writeln!(output);
-        print_board(&session, output);
+        print_board(&session, output, colour);
         let _ = writeln!(output, "{}", session.valid_moves_str());
         let names: Vec<String> = session.registry.names();
         let Some(line) = reader.read("> ", output, &names) else {
@@ -221,8 +255,14 @@ fn play_game<W: Write>(
         };
         let cmd: Command = parse(&line);
         let result: DispatchResult = session.dispatch(&cmd);
-        for line in &result.lines {
-            let _ = writeln!(output, "{line}");
+        if colour && !result.segments.is_empty() {
+            for segments in &result.segments {
+                let _ = writeln!(output, "{}", ansi_line(segments, true));
+            }
+        } else {
+            for line in &result.lines {
+                let _ = writeln!(output, "{line}");
+            }
         }
         for line in session.move_teaching_lines(&cmd, &result) {
             let _ = writeln!(output, "{line}");
@@ -233,7 +273,7 @@ fn play_game<W: Write>(
     }
 
     let _ = writeln!(output);
-    print_board(&session, output);
+    print_board(&session, output, colour);
     let _ = writeln!(output);
     for line in format_win_celebration(
         session.num_disks() as usize,
@@ -254,8 +294,9 @@ fn play_game<W: Write>(
 }
 
 /// The game loop: greet, then prompt for a disc count and play until the user
-/// quits or EOFs. Returns the process exit code (always `0`).
-fn game_loop<W: Write>(reader: &mut dyn LineReader, output: &mut W) -> i32 {
+/// quits or EOFs, colouring the output when `colour` is set. Returns the
+/// process exit code (always `0`).
+fn game_loop<W: Write>(reader: &mut dyn LineReader, output: &mut W, colour: bool) -> i32 {
     let _ = writeln!(output, "Towers of Hanoi");
     let _ = writeln!(output, "{HOWTO}");
     let mut registry: RecipeRegistry = RecipeRegistry::new();
@@ -266,7 +307,7 @@ fn game_loop<W: Write>(reader: &mut dyn LineReader, output: &mut W) -> i32 {
             let _ = writeln!(output, "Bye.");
             return 0;
         };
-        match play_game(reader, &mut registry, choice, !won_before, output) {
+        match play_game(reader, &mut registry, choice, !won_before, output, colour) {
             None => {
                 let _ = writeln!(output, "Bye.");
                 return 0;
@@ -285,8 +326,13 @@ fn game_loop<W: Write>(reader: &mut dyn LineReader, output: &mut W) -> i32 {
 /// Run over any `BufRead`/`Write` pair (pipes, tests) — the scripted path, no
 /// line editing or completion. Returns the process exit code.
 pub fn run<R: BufRead, W: Write>(input: &mut R, output: &mut W) -> i32 {
+    run_with_colour(input, output, false)
+}
+
+/// [`run`], colouring the output when `colour` is set.
+pub fn run_with_colour<R: BufRead, W: Write>(input: &mut R, output: &mut W, colour: bool) -> i32 {
     let mut reader: StreamReader<'_, R> = StreamReader { input };
-    game_loop(&mut reader, output)
+    game_loop(&mut reader, output, colour)
 }
 
 fn main() {
@@ -299,7 +345,8 @@ fn main() {
                     // readline init failed — fall back to the plain stream path.
                     let stdin: std::io::Stdin = std::io::stdin();
                     let stdout: std::io::Stdout = std::io::stdout();
-                    return run(&mut stdin.lock(), &mut stdout.lock());
+                    let colour: bool = wants_colour(stdout.is_terminal());
+                    return run_with_colour(&mut stdin.lock(), &mut stdout.lock(), colour);
                 }
             };
         editor.set_helper(Some(HanoiHelper {
@@ -307,7 +354,8 @@ fn main() {
         }));
         let mut reader: RustylineReader = RustylineReader { editor };
         let stdout: std::io::Stdout = std::io::stdout();
-        game_loop(&mut reader, &mut stdout.lock())
+        let colour: bool = wants_colour(stdout.is_terminal());
+        game_loop(&mut reader, &mut stdout.lock(), colour)
     }
 
     if std::io::stdin().is_terminal() {
@@ -315,7 +363,12 @@ fn main() {
     }
     let stdin: std::io::Stdin = std::io::stdin();
     let stdout: std::io::Stdout = std::io::stdout();
-    std::process::exit(run(&mut stdin.lock(), &mut stdout.lock()));
+    let colour: bool = wants_colour(stdout.is_terminal());
+    std::process::exit(run_with_colour(
+        &mut stdin.lock(),
+        &mut stdout.lock(),
+        colour,
+    ));
 }
 
 #[cfg(test)]
@@ -434,6 +487,39 @@ mod tests {
         assert!(out.contains("  Every move matches under the renaming."));
         assert!(out.contains("compare needs two recipe names"));
         assert!(out.contains("No two saved recipes are named in 'solve-2-1to3 ghost'."));
+    }
+
+    #[test]
+    fn colour_marks_labels_and_compare_pegs() {
+        // With colour on, the board's label row and the comparison's peg numbers
+        // carry their label's ANSI colour (feature-spec §3, §4.12); off, none.
+        let input: String = script(&[
+            "2",
+            "1 2",
+            "1 3",
+            "2 3",
+            "",
+            "y",
+            "2 2 1",
+            "2 3",
+            "2 1",
+            "3 1",
+            "",
+            "y",
+            "2",
+            "compare solve-2-1to3 solve-2-2to1",
+            "quit",
+        ]);
+        let mut coloured_out: Vec<u8> = Vec::new();
+        run_with_colour(&mut input.as_bytes(), &mut coloured_out, true);
+        let coloured: String = String::from_utf8(coloured_out).expect("utf-8 output");
+        let blue: &str = "\x1b[1;34m";
+        let reset: &str = "\x1b[0m";
+        assert!(coloured.contains(&format!("{blue}1{reset}")));
+        assert!(coloured.contains(&format!(
+            "    {blue}peg 1{reset}          {blue}peg 2{reset}\n"
+        )));
+        assert!(!drive(&input).contains("\x1b["));
     }
 
     #[test]

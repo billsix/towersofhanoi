@@ -27,6 +27,7 @@ import curses
 from collections.abc import Generator, Sequence
 from contextlib import contextmanager
 from curses import (
+    A_BOLD,
     COLOR_BLACK,
     COLOR_BLUE,
     COLOR_CYAN,
@@ -43,7 +44,7 @@ from curses import (
 from . import presenter
 from .commands import Command, completions, parse
 from .engine import DispatchResult, GameSession
-from .presenter import Labelling, change_labels_on_pegs, peg_color
+from .presenter import Labelling, Segment, change_labels_on_pegs, peg_color
 from .recipe import RecipeRegistry
 
 MAX_DISKS: int = 10
@@ -99,10 +100,49 @@ def stdscr_attr(
 # --- Drawing primitives ---------------------------------------------------
 
 
+def add_line(
+    stdscr: curses.window,
+    y: int,
+    line: str | Sequence[Segment],
+    plain_pair: int,
+) -> None:
+    """Draw one line at row `y`, clipped to the screen width.
+
+    A plain string is drawn in `plain_pair`. A coloured line (segments, as a
+    recipe comparison comes) draws each peg number bold in its label's colour
+    (feature-spec §4.12) and the rest in the default pair, so the yellow of
+    colour 2 stands apart from the yellow message text.
+
+    Args:
+        stdscr: The curses window to draw on.
+        y: The row.
+        line: The text, or its coloured segments.
+        plain_pair: The colour pair for a plain string.
+    """
+    segments: Sequence[Segment] = [(line, 0)] if isinstance(line, str) else line
+    plain: int = plain_pair if isinstance(line, str) else PAIR_DEFAULT
+    x: int = 0
+    text: str
+    label: int
+    for text, label in segments:
+        piece: str = text[: max(0, curses.COLS - 1 - x)]
+        if not piece:
+            return
+        with stdscr_attr(
+            stdscr,
+            color_pair(plain)
+            if label == 0
+            else color_pair(peg_color(Labelling.ONE_TWO_THREE, label - 1))
+            | A_BOLD,
+        ):
+            stdscr.addstr(y, x, piece)
+        x += len(piece)
+
+
 def _redraw(
     stdscr: curses.window,
     session: GameSession,
-    msg_lines: Sequence[str],
+    msg_lines: Sequence[str | Sequence[Segment]],
     hint: Sequence[str] | None = None,
 ) -> None:
     """Clear and repaint the whole screen: status, board, messages, hint.
@@ -110,7 +150,8 @@ def _redraw(
     Args:
         stdscr: The curses window to draw on.
         session: The live game session supplying board and status state.
-        msg_lines: The message lines to show above the hint area.
+        msg_lines: The message lines to show above the hint area (a line
+            may be coloured segments).
         hint: The hint text; defaults to ``DEFAULT_HINT`` when ``None``.
     """
 
@@ -144,7 +185,10 @@ def _redraw(
             with stdscr_attr(stdscr, color_pair(PAIR_DEFAULT)):
                 stdscr.addstr(y, 0, padded[i][: curses.COLS - 1])
 
-    def _draw_messages(stdscr: curses.window, lines: Sequence[str]) -> None:
+    def _draw_messages(
+        stdscr: curses.window,
+        lines: Sequence[str | Sequence[Segment]],
+    ) -> None:
         """Display up to ``MSG_AREA_LINES`` of message text above the hint area.
 
         Long outputs are truncated to their last lines.
@@ -153,7 +197,7 @@ def _redraw(
             stdscr: The curses window to draw on.
             lines: The message lines; only the last ``MSG_AREA_LINES`` show.
         """
-        visible: Sequence[str] = lines[-MSG_AREA_LINES:]
+        visible: Sequence[str | Sequence[Segment]] = lines[-MSG_AREA_LINES:]
         # Sit above the hint area + prompt: one row for the prompt, plus
         # HINT_AREA_LINES for the hint, then MSG_AREA_LINES going up.
         msg_top: int = curses.LINES - 1 - HINT_AREA_LINES - MSG_AREA_LINES
@@ -161,10 +205,9 @@ def _redraw(
         for i in range(MSG_AREA_LINES):
             stdscr.move(msg_top + i, 0)
             stdscr.clrtoeol()
-        line: str
+        line: str | Sequence[Segment]
         for i, line in enumerate(visible):
-            with stdscr_attr(stdscr, color_pair(PAIR_MESSAGE)):
-                stdscr.addstr(msg_top + i, 0, line[: curses.COLS - 1])
+            add_line(stdscr, msg_top + i, line, PAIR_MESSAGE)
 
     def _draw_top_status(stdscr: curses.window, session: GameSession) -> None:
         """Draw a one-line status at row 0.
@@ -455,7 +498,10 @@ def _play_game(
         and the bool is whether to play again.
     """
 
-    def _show_pager(stdscr: curses.window, lines: Sequence[str]) -> None:
+    def _show_pager(
+        stdscr: curses.window,
+        lines: Sequence[str | Sequence[Segment]],
+    ) -> None:
         """Full-screen scrollable view for output taller than the message area.
 
         Used for output that would otherwise be truncated (e.g. the ~11-line
@@ -465,9 +511,10 @@ def _play_game(
 
         Args:
             stdscr: The curses window to draw on.
-            lines: The full set of lines to page through.
+            lines: The full set of lines to page through (a line may be
+                coloured segments).
         """
-        body: list[str] = list(lines)
+        body: list[str | Sequence[Segment]] = list(lines)
         footer: str = (
             "[Up/Down PgUp/PgDn Home/End scroll - q or Enter to close]"
         )
@@ -480,7 +527,7 @@ def _play_game(
             top = max(0, min(top, maxtop))
             i: int
             for i in range(min(view_h, len(body) - top)):
-                stdscr.addstr(i, 0, body[top + i][: curses.COLS - 1])
+                add_line(stdscr, i, body[top + i], PAIR_DEFAULT)
             stdscr.addstr(curses.LINES - 1, 0, footer[: curses.COLS - 1])
             stdscr.refresh()
             key: int = stdscr.getch()
@@ -562,7 +609,7 @@ def _play_game(
     )
     # Open with the Tier-1 onboarding in the message area; the first move's
     # feedback replaces it.
-    msg_lines: list[str] = list(HOWTO_LINES)
+    msg_lines: list[str | Sequence[Segment]] = list(HOWTO_LINES)
 
     while not session.is_won():
         _redraw(stdscr, session, msg_lines)
@@ -575,9 +622,11 @@ def _play_game(
             return None
         # A plain move under a relabelling gets the same three-column rebinding
         # table `apply` shows (empty otherwise — see move_teaching_lines).
-        show_lines: list[str] = list(
-            result.lines
-        ) + session.move_teaching_lines(cmd, result)
+        # A comparison comes coloured (result.segments); draw that form.
+        show_lines: list[str | Sequence[Segment]] = [
+            *(result.segments or result.lines),
+            *session.move_teaching_lines(cmd, result),
+        ]
         if len(show_lines) > MSG_AREA_LINES:
             # Taller than the message area (e.g. the apply table) — page it in a
             # scrollable overlay instead of truncating, then clear the area.
