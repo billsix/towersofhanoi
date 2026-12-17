@@ -26,6 +26,7 @@
 #include <wx/wx.h>
 #include <wx/xrc/xmlres.h>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -67,6 +68,10 @@ const wxColour kPegLight(200, 162, 110);
 const wxColour kPegDark(120, 86, 50);
 const wxColour kBaseFill(150, 110, 70);
 const wxColour kBaseEdge(90, 64, 38);
+// The frame's client area at start (the window less its title bar, menu bar
+// and borders), widened to the layout's minimum if that is larger.
+constexpr int kInitialClientWidth = 1100;
+constexpr int kInitialClientHeight = 600;
 const wxColour kShadow(0, 0, 0, 90);
 const wxColour kReferenceGrey(170, 178, 195);
 
@@ -535,12 +540,7 @@ class LegalMoveDiagram : public wxPanel {
 
 class HanoiFrame : public wxFrame {
  public:
-  HanoiFrame()
-      : wxFrame(nullptr,
-                wxID_ANY,
-                "Towers of Hanoi",
-                wxDefaultPosition,
-                wxSize(1100, 650)) {
+  HanoiFrame() : wxFrame(nullptr, wxID_ANY, "Towers of Hanoi") {
     config_ = wxConfigBase::Get();
     build_menu_bar();
     CreateStatusBar(2);
@@ -726,6 +726,14 @@ class HanoiFrame : public wxFrame {
     wxBoxSizer* frame_sizer = new wxBoxSizer(wxVERTICAL);
     frame_sizer->Add(row, 1, wxEXPAND);
     SetSizer(frame_sizer);
+    // Size the client area, never the whole frame: on Wayland the title bar is
+    // drawn by GTK and wx learns its size only after the frame is mapped, so a
+    // frame size given up front is corrected after the first moves and the
+    // board visibly shrinks. The client area is at least the layout's minimum.
+    const wxSize minimum = frame_sizer->GetMinSize();
+    SetMinClientSize(minimum);
+    SetClientSize(wxSize(std::max(kInitialClientWidth, minimum.x),
+                         std::max(kInitialClientHeight, minimum.y)));
   }
 
   // --- Programmatic Tier-1/Tier-3 panels (shared XRC left untouched) ---

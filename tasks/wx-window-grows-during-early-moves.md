@@ -1,6 +1,14 @@
 # wx: the board shifts a little on the first moves, then stops
 
-**Status:** done in code — awaiting the maintainer's check on a real display
+**Status:** blocked
+
+**Blocked on:** the maintainer's check on a real display (Linux on Wayland, and macOS),
+after the second fix (2026-12-16).
+
+**Recheck:** `cd python && make wx`, then the first moves of a three-disc game with the
+mouse; cleared when the window and board keep their size. On macOS, run
+`tasks/adhoc/wx-window-grows-during-early-moves/trace_sizes.py` (its docstring says how)
+and read what it prints.
 
 **Priority:** 3
 
@@ -14,9 +22,52 @@ In the wx front-ends, a three-disc game's first two moves made the window look a
 resized slightly, then it stopped. The window never changed size: the move-history
 panel's width followed its header text, so the board beside it shifted. The header now
 has a fixed width in all three wx front-ends (Python, C++, Rust). What remains is the
-maintainer's look on a real display.
+maintainer's look on a real display. A second look (2026-12-16) found a second cause on
+Wayland, the frame sized before its title bar was known, and sized the client area
+instead; macOS is not explained yet.
 
-## What was found
+## Second look (2026-12-16)
+
+The maintainer reported the window still changes size slightly on the first two or so
+moves, made with the mouse, on Linux and on macOS.
+
+- **Reproduced on Wayland, not on X11.** `measure_window.py` (driven by `run_window.sh`
+  for Xvfb with and without openbox, `run_wayland.sh` for a headless weston and
+  `run_mutter.sh` for a headless mutter, GNOME's compositor) prints the frame, client
+  and sizer sizes per move. On X11 the frame stays 1100×650. Under mutter, `measure.py`
+  shows the frame first mapped at 1152×739, then shrunk to 1100×650 before the first
+  move was measured, every panel shrinking with it (the board by 52×89 px); the client
+  area then was 1048×510, narrower than the layout's minimum width (1098 px).
+- **Cause:** the frame was given its total size (`size=(1100, 650)`) up front. On
+  Wayland GTK draws the title bar itself (client-side decorations), and wx learns its
+  size only after the frame is mapped, then corrects the frame; on a real desktop the
+  correction arrives with the next window events, such as the first clicks and drags.
+  GTK3 also grows a toplevel whose content requests more than it has (GNOME bug 662043),
+  and the client area was smaller than the layout's minimum. Sources:
+  [wx-dev #22155](https://groups.google.com/g/wx-dev/c/LEi9O-4qd8Y),
+  [wxWidgets commit 0388ce8](https://git.amebis.si/Amebis/wxWidgets/commit/0388ce8e25535415d9bdd79ce14eb20e73859279)
+  ("Allow SetClientSize() to set correct size even when size of window decorations is
+  not known"), [GNOME bug 771112](https://bugzilla.gnome.org/show_bug.cgi?id=771112)
+  (windows grow on startup with CSD),
+  [GNOME bug 662043](https://bugzilla.gnome.org/show_bug.cgi?id=662043).
+- **Fix:** each wx front-end sizes the client area instead of the frame. Python and C++
+  call `SetMinClientSize` with the frame sizer's minimum and `SetClientSize` with the
+  larger of 1100×600 and that minimum; Rust calls `set_client_size(1040, 610)` (wxDragon
+  0.9.23 exposes no sizer minimum). Under mutter the Python frame is now 1152×740 with a
+  1100×600 client area from the start to the last move; on X11 it is 1100×651 with the
+  same client area.
+- **macOS is not explained.** Every control whose label changes on a move already has a
+  fixed size (the history header, `feedback` and `move_hint` have `ST_NO_AUTORESIZE`),
+  and the drag code changes no size. `trace_sizes.py` runs the game normally and prints
+  each window whose size changes, with the move count, for the maintainer to run on a
+  Mac.
+- **Checks:** Python `format.sh`, `type-check.sh` clean, `pytest` 162 passed (with
+  `--ignore=src/hanoigame/hanoigl.py`, whose `imgui_bundle` import fails in the current
+  image, as before); C++ `hanoi-wx` builds and is clang-formatted; Rust
+  `cargo check -p hanoi-gui` and `cargo fmt` clean. The C++ and Rust front-ends were not
+  run under a compositor.
+
+## What was found (first look, 2026-12-04)
 
 - Measured with `tasks/adhoc/wx-window-grows-during-early-moves/measure.py` (driven by
   `run.sh` in the same folder, under Xvfb in the `hanoi-python` image; the docstring has
