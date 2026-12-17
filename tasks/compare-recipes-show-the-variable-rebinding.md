@@ -1,6 +1,6 @@
 # Compare Recipes: show the rebinding of the variables I, T, G
 
-**Status:** proposed — needs go-ahead
+**Status:** in progress
 
 **Priority:** 5
 
@@ -34,13 +34,9 @@ rebound, written like `I -> I, T -> G, G -> T`. Done means the meaning is settle
   `tasks/compare-recipes-of-n-and-n-plus-1.md` is the comparison in which the roles
   really do change between halves (an N+1 solve moves N discs from I to T first).
 
-## Open questions
+## Decisions
 
-1. Which rebinding should the comparison show? (a) The renaming written in the first
-   recipe's letters: each row says which of its variables a peg is and which variable
-   the peg it becomes is, giving `I -> I, T -> G, G -> T` for 'a' (1 to 3) against 'b'
-   (1 to 2), and `I -> I, T -> T, G -> G` when both share start and goal. (b) Each
-   recipe as a relabelling of the 1-to-3 recipe (I = 1, T = 2, G = 3): 'a' shows
-   `I -> I, T -> T, G -> G` and 'b' shows `I -> I, T -> G, G -> T`. (c) Something else:
-   say what. Recommended: (a), since it reads the renaming the comparison already
-   computes in the variables beside it.
+1. Option (a): the comparison shows the renaming written in the first recipe's letters,
+   `I -> I, T -> G, G -> T` for 'a' (1 to 3) against 'b' (1 to 2), since it reads the
+   renaming the comparison already computes in the variables beside it (the maintainer
+   took the recommendation, William Emerison Six <billsix@gmail.com>, 2026-12-17).

@@ -1,6 +1,6 @@
 # wx: Down onto the last move in the history list jumps back to the first
 
-**Status:** proposed — needs go-ahead
+**Status:** in progress
 
 **Priority:** 3
 
@@ -41,9 +41,8 @@ Down reaches the last move and stays there, in each wx GUI.
 3. Check the other GUIs' history lists (ImGui, egui, Tauri, Android) for the same jump.
 4. Add a test of the selection rule where the code allows one without a display.
 
-## Open questions
+## Decisions
 
-1. When the board shows the live game, should the history list keep its last move
-   selected? Recommended: yes, so the selected row always names the move the board
-   shows. The alternative is to keep the selection only when the student arrowed onto
-   the last row, and show no selection after a new move.
+1. While the board shows the live game, the history list keeps its last move selected,
+   so the selected row always names the move the board shows (the maintainer took the
+   recommendation, William Emerison Six <billsix@gmail.com>, 2026-12-17).

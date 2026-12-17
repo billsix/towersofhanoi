@@ -1,6 +1,6 @@
 # A role and label palette without blue, readable on a selected row
 
-**Status:** proposed — needs go-ahead
+**Status:** in progress
 
 **Priority:** 4
 
@@ -55,13 +55,14 @@ selected or not. Done means the spec names the new palette and every front-end d
 3. Check by screenshot: a comparison with a selected row in each wx GUI (Xvfb), the
    board, and the text UIs under tmux.
 
-## Open questions
+## Decisions
 
-1. Should the new palette replace blue, yellow, red everywhere: the board's peg labels
-   and the comparison's roles, in every front-end of all four languages? Recommended:
-   yes, since one palette serves both by design, and changing only the comparison would
-   make colour 1 mean two things.
-2. Should the coloured lists in the wx GUIs also draw their selected row on a pale
-   neutral background (say light grey, with a border), instead of the system's blue
-   highlight? Recommended: yes, since no three colours read well on both white and a
-   saturated blue; other lists keep the system highlight.
+The maintainer took the recommendations (William Emerison Six <billsix@gmail.com>,
+2026-12-17).
+
+1. The new palette replaces blue, yellow, red everywhere: the board's peg labels and the
+   comparison's roles, in every front-end of all four languages, since one palette
+   serves both by design.
+2. The coloured lists in the wx GUIs draw their selected row on a pale neutral
+   background instead of the system's blue highlight; other lists keep the system
+   highlight.
