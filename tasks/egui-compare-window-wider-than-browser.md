@@ -58,9 +58,22 @@ comparison still reachable, and the egui gates (`make check-egui`, `make format`
 
 ## Open questions
 
+Answered by the agent on 2026-12-19, under the maintainer's instruction for this batch
+to use discretion and log the decisions here (William Emerison Six <billsix@gmail.com>
+was away).
+
 1. Should a narrow page get a horizontal scroll bar, or should the layout change so that
-   no scroll bar is needed?
-2. Should the other egui windows (How to Play, the win window, New Game, the rebinding
-   detail) get the same limit in this task?
-3. Is a screenshot of the native build under Xvfb at a browser-sized window enough
-   evidence, given that no browser is available in the sandbox?
+   no scroll bar is needed? **Decision: change the layout, and keep a scroll bar as the
+   last resort.** The window's width is capped at the screen's width less a margin; when
+   the two columns do not fit side by side, the Variables column goes under the body;
+   and the content sits in a scroll area in both directions, so a line that still does
+   not fit (a long recipe name) can be reached. A scroll bar alone would hide the
+   Variables column, which the comparison is read against.
+2. Should the other egui windows get the same limit in this task? **Decision: no.** They
+   hold a few short lines and are anchored to the centre; the report is about Compare.
+   The narrow screenshots check them, and one that is too wide gets its own task.
+3. Is a screenshot of the native build under Xvfb enough evidence? **Decision: it is
+   what can be done here, and the task says so.** The layout code is the same for the
+   native and web builds, and egui gives both the same `screen_rect`. The web build is
+   compiled (`make egui-web`) to prove it still builds. Whether the page looks right in
+   a browser is for the maintainer to confirm, listed as owed in the done-record.
