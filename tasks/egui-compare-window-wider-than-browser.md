@@ -1,79 +1,64 @@
-# egui: the Compare recipes window is wider than the browser
+# egui: the Compare recipes window was wider than the browser
 
-**Status:** in progress (overnight batch, authorized to commit unsigned on the branch
-`egui-compare-window-wider-than-browser`; William Emerison Six <billsix@gmail.com>,
-2026-12-19)
-
-**Priority:** 3
-
-**Difficulty:** 3
-
-**Created:** 2026-12-19 (William Emerison Six <billsix@gmail.com>)
-
-## BLUF
-
-In the egui front-end, at least in the web build, Recipes → "Compare recipes…" opens a
-window wider than the browser's page, so part of it cannot be seen. Done = the window
-never extends past the area egui draws in, at any page width, with every part of the
-comparison still reachable, and the egui gates (`make check-egui`, `make format`) pass.
+**Done:** 2026-12-19, on the branch `egui-compare-window-wider-than-browser` (overnight
+batch, commits unsigned; William Emerison Six <billsix@gmail.com> authorized it and
+reported the problem the same day).
 
 ## The request (2026-12-19, the maintainer's words)
 
 > For egui at least in the webpage, when comparing recipes, the subwindow that opens up
 > is way too wide; it takes up wider than the web browser is. Make a task to fix that
 
-## Context
+## What was wrong
 
-- Read first: `CLAUDE.md` (the Rust section), `tasks/reference/ui-design-principles.md`,
-  `tasks/reference/feature-spec.md` §4.12 (Compare), and the Rust standard, the
-  rust-coding-standard.md reference doc of github.com/billsix/runClaudeInContainer.
-- The code is all in `rust/hanoi-egui/src/main.rs` (egui and eframe pinned at 0.29.1):
-  - the window: the block commented "Compare (feature-spec §4.12)" in the app's
-    `update`, an `egui::Window::new("Compare recipes")` with no width limit, no anchor
-    and no horizontal scroll;
-  - `show_comparison`: a `horizontal_top` holding the comparison body and, to its right,
-    the "Variables" column (the binding grid, the role legend and the rebinding);
-  - `show_comparison_body`: the heading, the renaming grid, the two move lists as one
-    grid in a vertical `ScrollArea` (`max_height(240.0)`), the renamed step and the
-    summary.
-- Why it is too wide, as read from the code and not yet measured: an egui window grows
-  to fit its content. Labels inside a horizontal layout do not wrap, each grid is as
-  wide as its widest cell (a move-list cell is a whole line of coloured text), and the
-  two columns sit side by side, so the window's width is the sum of both columns'
-  longest lines. Nothing ties that to the screen.
-- The wx front-end's Compare dialog (`rust/hanoi-gui/src/main.rs`) and the other ports
-  are not part of this report.
-- Gates: `cd rust && make check-egui` (the egui crate is its own workspace),
-  `make format`; the web build is `make egui-web` (needs a `USE_WASM` image).
+The Compare window (`rust/hanoi-egui/src/main.rs`) laid the comparison and the Variables
+part side by side with nothing limiting its width, and its long lines (the heading and
+the renamed step) did not wrap. With two recipes of three discs it needed about 850
+points. In a 700-point window the right edge, the Variables part and the close button
+were off screen; this was reproduced in the native build under Xvfb.
 
-## Plan
+## What changed
 
-1. Reproduce: run the native egui app under Xvfb in a small window (the size of a narrow
-   browser page) with two saved recipes, open Compare, and take a screenshot.
-2. Limit the window to the screen: a maximum width from `ctx.screen_rect()`, and content
-   that wraps or scrolls inside it.
-3. When the page is too narrow for the two columns side by side, put the Variables
-   column under the body.
-4. Screenshot again at a narrow and a wide size; run the gates.
+All in `rust/hanoi-egui/src/main.rs`:
 
-## Open questions
+- The window's content is limited to the screen's size less `COMPARE_WINDOW_CHROME`
+  (margins, frame, title bar, chooser row, scroll bars), never below
+  `COMPARE_CONTENT_MIN`, and sits in a scroll area in both directions.
+- `show_comparison` returns the width its two parts need side by side. When that is more
+  than the limit, the next frame draws Variables under the comparison (`stacked`). The
+  width is measured from text laid out without wrapping and from the grids, the same in
+  both layouts, so the choice cannot alternate at a width near the limit.
+- The Variables part is its own function, `show_comparison_variables`.
+- The renamed-step line is one text layout and wraps. The two rules inside the scrolled
+  content became gaps, because a separator takes all the width a scroll area offers.
+- The chooser row wraps.
 
-Answered by the agent on 2026-12-19, under the maintainer's instruction for this batch
-to use discretion and log the decisions here (William Emerison Six <billsix@gmail.com>
-was away).
+`tasks/reference/feature-spec.md` §4.12 states the rule: a GUI's Compare view never
+extends past the screen or the browser page.
 
-1. Should a narrow page get a horizontal scroll bar, or should the layout change so that
-   no scroll bar is needed? **Decision: change the layout, and keep a scroll bar as the
-   last resort.** The window's width is capped at the screen's width less a margin; when
-   the two columns do not fit side by side, the Variables column goes under the body;
-   and the content sits in a scroll area in both directions, so a line that still does
-   not fit (a long recipe name) can be reached. A scroll bar alone would hide the
-   Variables column, which the comparison is read against.
-2. Should the other egui windows get the same limit in this task? **Decision: no.** They
-   hold a few short lines and are anchored to the centre; the report is about Compare.
-   The narrow screenshots check them, and one that is too wide gets its own task.
-3. Is a screenshot of the native build under Xvfb enough evidence? **Decision: it is
-   what can be done here, and the task says so.** The layout code is the same for the
-   native and web builds, and egui gives both the same `screen_rect`. The web build is
-   compiled (`make egui-web`) to prove it still builds. Whether the page looks right in
-   a browser is for the maintainer to confirm, listed as owed in the done-record.
+## Decisions (made by the agent; the maintainer was away)
+
+1. **Change the layout, with scrolling as the last resort.** A scroll bar alone would
+   have hidden the Variables part, which the comparison is read against, at every
+   ordinary page width.
+2. **Only the Compare window.** The other egui windows hold short wrapped text; How to
+   Play fits a 420-point screen in the screenshots.
+3. **Stack by measured width, not a fixed breakpoint.** Recipe names set the width, so
+   no fixed number is right.
+4. **The other front-ends were not changed.** The report was about egui; the wx Compare
+   dialog (`rust/hanoi-gui/src/main.rs`) and the other ports were not examined.
+
+## Gates (2026-12-19)
+
+- Native build under Xvfb, with a temporary hook that saved two recipes and opened
+  Compare (not committed): screenshots at 420, 700, 860 and 1100 points wide. The window
+  was inside the screen in all four, stacked in the first three and side by side at
+  1100\. The build ran in the sandbox, outside the project container, because the
+  `hanoi-rust` image did not exist yet.
+- In the `hanoi-rust` image, built that night: `make check-egui` exit 0, `make format`
+  exit 0 with no file changed, `make egui-web` exit 0.
+- The web build loaded and drew the game in headless Chromium at 700 by 700.
+
+Not verified: the Compare window in a browser. Opening it needs two saved recipes and a
+menu click on the canvas, which the headless run did not drive; the layout code is the
+same in both builds.
