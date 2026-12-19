@@ -358,7 +358,11 @@ Each feature lists *what it does*, what the UI must let the user **see**/**do**,
   `recipe.REBINDING_HEADING`; William Emerison Six <billsix@gmail.com>, 2026-12-17,
   record `tasks/archive/2026/12/17/compare-recipes-show-the-variable-rebinding.md`). On
   a phone-width screen the tables may sit beside the renaming table instead, so the move
-  columns keep the width. **Colour follows the role:** I is colour 1, T colour 2, G
+  columns keep the width. A GUI's Compare view never extends past the screen or the
+  browser page: where the comparison and the Variables table do not fit side by side,
+  Variables goes under the rest, and what still does not fit scrolls inside the view
+  (the egui UI; William Emerison Six <billsix@gmail.com> reported the window wider than
+  the page, 2026-12-19). **Colour follows the role:** I is colour 1, T colour 2, G
   colour 3 (the label palette of §3: green, orange, purple) in every comparison. Each
   peg number in the renaming table, the two move lists and the selected-step line is
   drawn in the colour of its role in its own recipe, which the renaming preserves, so a
