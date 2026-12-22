@@ -116,58 +116,106 @@ fn segments_job(ui: &egui::Ui, segments: &[Segment]) -> egui::text::LayoutJob {
 /// two recipes' moves as the two columns of one scrolled grid (so a click
 /// selects the step in both and they scroll together), the selected step
 /// renamed, and the summary; to the right of everything, the roles I, T and G
-/// as variables, each recipe's peg for each. `step` is the selected 0-indexed
-/// step.
-fn show_comparison(ui: &mut egui::Ui, comparison: &Comparison, step: &mut usize) {
-    ui.horizontal_top(|ui| {
-        ui.vertical(|ui| show_comparison_body(ui, comparison, step));
-        ui.separator();
-        ui.vertical(|ui| {
-            ui.label("Variables:");
-            egui::Grid::new("variables").num_columns(2).show(ui, |ui| {
-                ui.label(egui::RichText::new(comparison.first.name.as_str()).strong());
-                ui.label(egui::RichText::new(comparison.second.name.as_str()).strong());
-                ui.end_row();
-                for (left, right) in binding_rows(comparison) {
-                    coloured_line(ui, &[left]);
-                    coloured_line(ui, &[right]);
-                    ui.end_row();
-                }
-            });
-            for legend_line in ROLE_LEGEND.split(", ") {
-                ui.weak(legend_line);
-            }
-            ui.add_space(6.0);
-            ui.label(format!("{REBINDING_HEADING}:").replace(" (", "\n("));
-            for (from, to) in rebinding_rows(comparison) {
-                coloured_line(ui, &[from, (" -> ".to_string(), 0), to]);
-            }
-        });
-    });
+/// as variables, each recipe's peg for each; under everything instead when
+/// `stacked`, for a screen too narrow for both. `step` is the selected 0-indexed
+/// step. Returns the width the two parts need side by side, which the caller
+/// compares with the screen to choose `stacked` for the next frame.
+fn show_comparison(
+    ui: &mut egui::Ui,
+    comparison: &Comparison,
+    step: &mut usize,
+    stacked: bool,
+) -> f32 {
+    // Both layouts add up the same two widths, so the choice between them
+    // cannot flip back and forth at a width near the limit.
+    let between: f32 = COMPARE_COLUMN_GAP + 2.0 * ui.spacing().item_spacing.x;
+    let mut parts = |ui: &mut egui::Ui| -> f32 {
+        let body_width: f32 = ui
+            .vertical(|ui| show_comparison_body(ui, comparison, step))
+            .inner;
+        ui.add_space(COMPARE_COLUMN_GAP);
+        let variables_width: f32 = ui
+            .vertical(|ui| show_comparison_variables(ui, comparison))
+            .response
+            .rect
+            .width();
+        body_width + between + variables_width
+    };
+    if stacked {
+        parts(ui)
+    } else {
+        ui.horizontal_top(parts).inner
+    }
 }
 
-/// The comparison without the variables: the heading, the renaming table, the
-/// two move lists, the selected step renamed, and the summary.
-fn show_comparison_body(ui: &mut egui::Ui, comparison: &Comparison, step: &mut usize) {
-    ui.label(comparison_heading(comparison));
-    ui.label("Renaming:");
-    egui::Grid::new("renaming").num_columns(2).show(ui, |ui| {
+/// The roles I, T and G as variables: each recipe's peg for each, the legend,
+/// and the rebinding that turns the first recipe's pegs into the second's.
+fn show_comparison_variables(ui: &mut egui::Ui, comparison: &Comparison) {
+    ui.label("Variables:");
+    egui::Grid::new("variables").num_columns(2).show(ui, |ui| {
         ui.label(egui::RichText::new(comparison.first.name.as_str()).strong());
         ui.label(egui::RichText::new(comparison.second.name.as_str()).strong());
         ui.end_row();
-        for (left, right) in renaming_rows(comparison) {
+        for (left, right) in binding_rows(comparison) {
             coloured_line(ui, &[left]);
             coloured_line(ui, &[right]);
             ui.end_row();
         }
     });
-    ui.separator();
+    for legend_line in ROLE_LEGEND.split(", ") {
+        ui.weak(legend_line);
+    }
+    ui.add_space(6.0);
+    ui.label(format!("{REBINDING_HEADING}:").replace(" (", "\n("));
+    for (from, to) in rebinding_rows(comparison) {
+        coloured_line(ui, &[from, (" -> ".to_string(), 0), to]);
+    }
+}
+
+/// The comparison without the variables: the heading, the renaming table, the
+/// two move lists, the selected step renamed, and the summary. Returns the
+/// width it needs with no line wrapped.
+fn show_comparison_body(ui: &mut egui::Ui, comparison: &Comparison, step: &mut usize) -> f32 {
+    let heading: String = comparison_heading(comparison);
+    let summary: String = comparison_summary(comparison);
+    let body_font: egui::FontId = egui::TextStyle::Body.resolve(ui.style());
+    let unwrapped_width = |ui: &egui::Ui, line: &str| -> f32 {
+        ui.painter()
+            .layout_no_wrap(
+                line.to_string(),
+                body_font.clone(),
+                egui::Color32::PLACEHOLDER,
+            )
+            .size()
+            .x
+    };
+    let mut needed_width: f32 = unwrapped_width(ui, &heading).max(unwrapped_width(ui, &summary));
+    ui.label(heading);
+    ui.label("Renaming:");
+    let renaming_width: f32 = egui::Grid::new("renaming")
+        .num_columns(2)
+        .show(ui, |ui| {
+            ui.label(egui::RichText::new(comparison.first.name.as_str()).strong());
+            ui.label(egui::RichText::new(comparison.second.name.as_str()).strong());
+            ui.end_row();
+            for (left, right) in renaming_rows(comparison) {
+                coloured_line(ui, &[left]);
+                coloured_line(ui, &[right]);
+                ui.end_row();
+            }
+        })
+        .response
+        .rect
+        .width();
+    needed_width = needed_width.max(renaming_width);
+    // A gap, not a rule: a separator takes all the width a scroll area offers.
+    ui.add_space(COMPARE_COLUMN_GAP);
     let lefts: Vec<Vec<Segment>> = comparison_list_segments(comparison, false)
         .into_iter()
         .map(|cell| cell.into_iter().filter(|(text, _)| text != "  *").collect())
         .collect();
     let rights: Vec<Vec<Segment>> = comparison_list_segments(comparison, true);
-    egui::ScrollArea::vertical()
+    let lists_width: f32 = egui::ScrollArea::vertical()
         .max_height(240.0)
         .show(ui, |ui| {
             egui::Grid::new("compare")
@@ -186,12 +234,36 @@ fn show_comparison_body(ui: &mut egui::Ui, comparison: &Comparison, step: &mut u
                         }
                         ui.end_row();
                     }
-                });
-        });
+                })
+                .response
+                .rect
+                .width()
+        })
+        .inner;
+    needed_width = needed_width.max(lists_width);
     let selected: usize = (*step).min(comparison.rows.len().saturating_sub(1)) + 1;
-    coloured_line(ui, &renamed_step_segments(comparison, selected));
-    ui.label(comparison_summary(comparison));
+    // One text layout, so the line wraps where the window is narrow.
+    let renamed_step: egui::text::LayoutJob =
+        segments_job(ui, &renamed_step_segments(comparison, selected));
+    let step_width: f32 = ui
+        .fonts(|fonts| fonts.layout_job(renamed_step.clone()))
+        .size()
+        .x;
+    ui.label(renamed_step);
+    ui.label(summary);
+    needed_width.max(step_width)
 }
+
+/// The space between the Compare window's parts.
+const COMPARE_COLUMN_GAP: f32 = 12.0;
+
+/// What the Compare window takes of the screen besides its scrolled content:
+/// a margin on each side, the frame, the title bar, the chooser row and the
+/// scroll bars.
+const COMPARE_WINDOW_CHROME: egui::Vec2 = egui::vec2(64.0, 140.0);
+
+/// The smallest the Compare window's scrolled content is allowed to be.
+const COMPARE_CONTENT_MIN: egui::Vec2 = egui::vec2(160.0, 120.0);
 
 /// Width of a disc of `size` in an `n`-disc game, up to `max_w`.
 fn disc_width(size: u32, n: u32, max_w: f32) -> f32 {
@@ -239,6 +311,9 @@ struct HanoiApp {
     compare_names: Option<[String; 2]>,
     /// The 0-indexed step selected in the Compare window.
     compare_step: usize,
+    /// The width the Compare window's two parts needed side by side on the
+    /// last frame (0 before the first), which decides whether they are stacked.
+    compare_columns_width: f32,
     /// Whether the How-to-Play window is open, and whether it has auto-opened once.
     open_help: bool,
     help_shown: bool,
@@ -300,6 +375,7 @@ impl HanoiApp {
             goal_peg: 2,
             compare_names: None,
             compare_step: 0,
+            compare_columns_width: 0.0,
             open_help: false,
             help_shown: false,
             detail_title: String::new(),
@@ -1066,11 +1142,21 @@ impl eframe::App for HanoiApp {
             let mut keep_open: bool = true;
             let mut step: usize = self.compare_step;
             let saved: Vec<String> = self.registry.names();
+            // The window never extends past the screen (a narrow browser page):
+            // its content is capped at the screen's size less a margin and
+            // scrolls inside that, and the Variables part goes under the rest
+            // when the two do not fit side by side.
+            let content_limit: egui::Vec2 =
+                (ctx.screen_rect().size() - COMPARE_WINDOW_CHROME).max(COMPARE_CONTENT_MIN);
+            let stacked: bool = self.compare_columns_width > content_limit.x;
+            let mut columns_width: f32 = self.compare_columns_width;
             egui::Window::new("Compare recipes")
                 .open(&mut keep_open)
                 .collapsible(false)
+                .auto_sized()
                 .show(ctx, |ui| {
-                    ui.horizontal(|ui| {
+                    ui.set_max_width(content_limit.x);
+                    ui.horizontal_wrapped(|ui| {
                         for (side, chosen) in names.iter_mut().enumerate() {
                             if side == 1 {
                                 ui.label("with");
@@ -1087,10 +1173,19 @@ impl eframe::App for HanoiApp {
                                 });
                         }
                     });
-                    ui.separator();
+                    ui.add_space(COMPARE_COLUMN_GAP);
                     match (self.registry.get(&names[0]), self.registry.get(&names[1])) {
                         (Some(first), Some(second)) => match compare(first, second) {
-                            Ok(comparison) => show_comparison(ui, &comparison, &mut step),
+                            Ok(comparison) => {
+                                egui::ScrollArea::both()
+                                    .id_salt("compare-content")
+                                    .max_width(content_limit.x)
+                                    .max_height(content_limit.y)
+                                    .show(ui, |ui| {
+                                        columns_width =
+                                            show_comparison(ui, &comparison, &mut step, stacked);
+                                    });
+                            }
                             Err(refusal) => {
                                 ui.label(refusal);
                             }
@@ -1098,6 +1193,12 @@ impl eframe::App for HanoiApp {
                         _ => {}
                     }
                 });
+            if (columns_width > content_limit.x) != stacked {
+                // The layout changes on the next frame; draw it without waiting
+                // for input.
+                ctx.request_repaint();
+            }
+            self.compare_columns_width = columns_width;
             self.compare_names = if keep_open { Some(names) } else { None };
             self.compare_step = step;
         }
