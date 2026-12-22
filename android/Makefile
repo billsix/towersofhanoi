@@ -82,6 +82,9 @@ SHELL_RUN_FLAGS = \
 SHELL_EXEC_ARGS = -c 'cd $(REPO_MOUNT) && $(if $(CMD),$(CMD),exec bash $(SCRIPT))'
 RUN = $(CONTAINER_CMD) run $(PODMAN_RUN_FLAGS) --rm $(SHELL_RUN_FLAGS) $(CONTAINER_NAME)
 
+# Lists each target whose line carries a "## description" comment, such as
+# "image: ## Build the image"; awk splits each match at ":...## " into the name and
+# the description.
 .PHONY: help
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-18s %s\n", $$1, $$2}'

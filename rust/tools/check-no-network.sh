@@ -32,6 +32,9 @@ egui_files=(
 	"$rust_dir/hanoi-egui/Trunk.toml"
 )
 
+# Anything that would fetch from the network: an "http://", "https://", "ws://" or
+# "wss://" URL; a src= or href= value starting with "//" (quoted or not, e.g.
+# src="//cdn.example"); or a CSS url(//...).
 pattern='(https?|wss?)://|(src|href)=["'\''"]?//|url\(//'
 
 hits="$(
