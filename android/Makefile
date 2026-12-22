@@ -11,7 +11,9 @@ CONTAINER_CMD ?= $(shell command -v podman >/dev/null 2>&1 && echo podman || ech
 CONTAINER_NAME = hanoi-android
 REPO_MOUNT = /$(CONTAINER_NAME)
 
-PODMAN_RUN_FLAGS ?= $(if $(filter 1,$(NESTED_PODMAN)),--cgroups=disabled)
+# Only where the cgroup tree is read-only (an older host stack); elsewhere a nested run keeps
+# its cgroup, so --memory, --cpus, --pids-limit and podman stats work.
+PODMAN_RUN_FLAGS ?= $(if $(filter 1,$(NESTED_PODMAN)),$(if $(shell test -w /sys/fs/cgroup/cgroup.subtree_control || echo ro),--cgroups=disabled))
 
 # USE_RUST_ENGINE puts the Rust engine's toolchain in the image (the NDK, rustup with the
 # Android targets, cargo-ndk, the crates) and adds the rustEngine flavour to build, test,
