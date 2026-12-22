@@ -20,7 +20,9 @@ CONTAINER_NAME = hanoi-python
 # Extra flags for every container `run`. Auto-set when running nested inside a
 # runClaudeInContainer/runCrushInContainer sandbox (NESTED_PODMAN=1 -> --cgroups=disabled
 # so podman-in-podman works); empty on a normal host. On `run` lines only, never `build`.
-PODMAN_RUN_FLAGS ?= $(if $(filter 1,$(NESTED_PODMAN)),--cgroups=disabled)
+# Only where the cgroup tree is read-only (an older host stack); elsewhere a nested run keeps
+# its cgroup, so --memory, --cpus, --pids-limit and podman stats work.
+PODMAN_RUN_FLAGS ?= $(if $(filter 1,$(NESTED_PODMAN)),$(if $(shell test -w /sys/fs/cgroup/cgroup.subtree_control || echo ro),--cgroups=disabled))
 
 TMUX_FILE := $(HOME)/.tmux.conf
 TMUX_REAL_PATH := $(shell readlink -f $(TMUX_FILE))
