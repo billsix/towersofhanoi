@@ -1,25 +1,18 @@
 # Upgrade gacalc to 0.2.0, and look through the Python for what should change with it
 
-**Status:** in progress
-
-**Priority:** 2
-
-**Difficulty:** 3
+**Completed:** 2026-12-23, on branch `upgrade-gacalc-0.2.0`
 
 **Created:** 2026-12-23 (William Emerison Six <billsix@gmail.com>)
 
-## BLUF
+gacalc went from 0.1.1 to 0.2.0 in `python/requirements.txt`, the only place that pins
+it; no other package moved. The changes are in github.com/billsix/geometricalgebra
+`CHANGELOG.md`, "[0.2.0]".
 
-`python/requirements.txt` pin gacalc 0.1.1; the newest on PyPI is 0.2.0 (2026-12-22).
-Done means the pin is 0.2.0, the Python that uses gacalc has been read against the
-changes, and the checks pass.
+**No Python had to change.** The only use is `gacalc.gl.matrix_stack` in
+`python/src/hanoigame/hanoigl.py`: identity, `perspective`, `translate`, `rotate_x`,
+`rotate_y`, `push_matrix` and `get_current_matrix`. None of those changed. The new
+`rotate_around_axis` is not needed, since the camera turns about the x and y axes only,
+and there is no vector or symbol for `G.from_real` to matter to.
 
-## Context (read first)
-
-- The changes: `CHANGELOG.md` in github.com/billsix/geometricalgebra, "[0.2.0]".
-- The ones most likely to matter: `G.from_real(x)` returns a `Scalar`, and
-  `G.from_real(s) * e_1` is now the way to write a symbolic coefficient; `to_matrix`
-  raises for a function that is not a map of vectors; `Odd_3` is `Odd`; comparisons of
-  floats use a tolerance; the package ships its types (`py.typed`).
-- Change gacalc's pin only. Moving the other packages too would hide the cause of a
-  break.
+**Checks, in a new image:** `make test` (184 passed, 2 skipped) and `make type-check`.
+Not checked: `make gl` on a real display.
