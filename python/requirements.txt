@@ -1,4 +1,4 @@
-gacalc==0.1.1
+gacalc==0.2.0
 glfw==2.11.0
 imgui-bundle==1.93.0
 iniconfig==2.3.0
