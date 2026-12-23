@@ -1,7 +1,7 @@
 # The Rust egui program does not open on WSL
 
-**Status:** proposed — needs go-ahead (William Emerison Six <billsix@gmail.com>,
-2026-12-23: research and suggest, do not do it yet)
+**Status:** open; fix A approved 2026-12-23, change not made yet; the check on WSL is
+owed by the maintainer
 
 **Priority:** 4
 
@@ -12,9 +12,9 @@
 On WSL, `make egui` in `rust/` complains about Wayland and shows no window, while the
 other graphical programs work. The likely cause is a missing mount: WSL's Wayland socket
 is a link into `/mnt/wslg`, which the Makefile does not pass to the container. The other
-programs fall back to X11; egui does not. Suggested fix: mount `/mnt/wslg` when it
-exists, and pass `WAYLAND_DISPLAY` only when its socket is there. Done means `make egui`
-opens a window on WSL and still does on a Linux desktop.
+programs fall back to X11; egui does not. The fix: mount the Wayland socket itself,
+following that link, and pass `WAYLAND_DISPLAY` only when the socket is there. Done
+means `make egui` opens a window on WSL and still does on a Linux desktop.
 
 ## Context
 
@@ -69,35 +69,46 @@ is fixed.
 
 | Fix | For | Against |
 | -- | -- | -- |
-| **A. Mount `/mnt/wslg` when it exists, and pass `WAYLAND_DISPLAY` only when its socket exists (suggested)** | Follows Microsoft's guide; egui uses Wayland; a machine with no working Wayland gets X11. | Two lines in each Makefile. |
+| **A. Mount `/mnt/wslg` when it exists, and pass `WAYLAND_DISPLAY` only when its socket exists (approved)** | Follows Microsoft's guide; egui uses Wayland; a machine with no working Wayland gets X11. | Two lines in each Makefile. |
 | B. Pass an empty `WAYLAND_DISPLAY` on WSL | One line; X11 works there today. | Gives up Wayland on WSL for every program. |
 | C. Make the egui program retry with X11 | Works however it is started. | winit counts the failed attempt as its one event loop, so the choice must be made before starting; and it fixes one program only. |
 | D. Build eframe without Wayland | Simple. | Loses Wayland on Linux desktops. |
 
-Suggested change, for A:
+The change, as in github.com/billsix/spimulator `Makefile` (`GUI_DISPLAY_FLAGS`):
 
 ```make
-# On WSL the Wayland socket is a link into /mnt/wslg.
-WSLG_MOUNT := $(if $(wildcard /mnt/wslg),-v /mnt/wslg:/mnt/wslg)
-# Set only when the socket is there: egui's winit does not fall back to X11.
-WAYLAND_SOCKET_NAME := $(shell test -S "$(XDG_RUNTIME_DIR)/$(WAYLAND_DISPLAY)" && echo "$(WAYLAND_DISPLAY)")
+# realpath follows WSL's link into /mnt/wslg, and is empty when there is no socket:
+# egui's winit does not fall back to X11 by itself.
+WAYLAND_SOCKET := $(if $(WAYLAND_DISPLAY),$(realpath $(XDG_RUNTIME_DIR)/$(WAYLAND_DISPLAY)))
+WAYLAND_FLAGS_FOR_CONTAINER = -e XDG_RUNTIME_DIR=/tmp/runtime \
+	$(if $(WAYLAND_SOCKET),-e WAYLAND_DISPLAY=wayland-0 -v $(WAYLAND_SOCKET):/tmp/runtime/wayland-0)
 ```
 
-`WAYLAND_FLAGS_FOR_CONTAINER` then passes `-e "WAYLAND_DISPLAY=$(WAYLAND_SOCKET_NAME)"`
-and adds `$(WSLG_MOUNT)`. If the window then opens but fails to draw, the next thing to
-look at is OpenGL: the same guide lists `/dev/dxg` and `/usr/lib/wsl` for the GPU.
+Not tested on WSL. If the window then opens but fails to draw, the next thing to look at
+is OpenGL: the same guide lists `/dev/dxg` and `/usr/lib/wsl` for the GPU.
 
 ## Plan
 
-1. The check above, by the maintainer.
-2. The change in `rust/Makefile`, and in `python/Makefile` and `cpp/Makefile`, which
+1. The change in `rust/Makefile`, and in `python/Makefile` and `cpp/Makefile`, which
    have the same flags.
-3. Verify: `make egui` on WSL and on a Linux desktop (both by the maintainer); in the
-   sandbox, that a missing socket gives X11.
-4. About twenty Makefiles in the maintainer's other projects have the same flags. Add a
-   task to change the project template and those, once this one is shown to work.
+2. Verify in the sandbox that a missing socket gives X11.
+3. [HOST], by the maintainer: the check above on WSL, then `make egui` on WSL and on a
+   Linux desktop.
+4. The other projects with these flags are listed in the runClaudeInContainer task named
+   under "Decisions".
 
-## Open questions
+## Decisions
 
-1. What does the check on WSL print?
-2. Fix A, as suggested, or B?
+By William Emerison Six <billsix@gmail.com>, 2026-12-23:
+
+1. Fix A is approved.
+2. The check on WSL is still to be done, on another computer. It does not hold up the
+   change; it decides whether the change cured the problem, so this task stays open
+   until then.
+
+**How A is done changed the same day.** The Makefiles mount all of `$XDG_RUNTIME_DIR`,
+which also holds the host's ssh and gpg agent sockets, and those must never enter a
+container (github.com/billsix/runClaudeInContainer
+`tasks/mount-only-the-display-and-sound-sockets.md`). So mount the Wayland socket by
+itself, following WSL's link, instead of that directory plus `/mnt/wslg`. The container
+sees the same socket either way, and `WAYLAND_DISPLAY` is still set only when it exists.
