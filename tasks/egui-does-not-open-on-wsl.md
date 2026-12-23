@@ -61,9 +61,8 @@ make egui
 make egui WAYLAND_DISPLAY=
 ```
 
-The first should show a link into `/mnt/wslg`. The second should fail with
-`NoCompositor`. The third should open the window: it is also the workaround until this
-is fixed.
+The first should show a link into `/mnt/wslg`. The second should now open the window. If
+it does not, note the message; the third runs egui on X11 whatever the socket does.
 
 ## Possible fixes
 
