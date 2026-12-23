@@ -18,9 +18,10 @@ there. Done means `make egui` opens a window on WSL and still does on a Linux de
 
 ## Context
 
-- `rust/Makefile`, `WAYLAND_FLAGS_FOR_CONTAINER`: it passes `WAYLAND_DISPLAY` and
-  `XDG_RUNTIME_DIR` and mounts the runtime directory. So Wayland **is** passed through;
-  that is enough on a Linux desktop, where the socket is a real file in that directory.
+- `rust/Makefile`, `WAYLAND_FLAGS_FOR_CONTAINER`: when the problem was found, it passed
+  `WAYLAND_DISPLAY` and mounted the whole runtime directory. That is enough on a Linux
+  desktop, where the socket is a real file in that directory, but not on WSL. Since
+  2026-12-23 it mounts the socket itself, and only when there is one.
 - `rust/hanoi-egui/` uses eframe 0.29.1, which opens its window with winit 0.30.13.
 
 ## What was found (2026-12-23)
@@ -95,10 +96,10 @@ By William Emerison Six <billsix@gmail.com>, 2026-12-23:
    change; it decides whether the change cured the problem, so this task stays open
    until then.
 
-**How A is done changed the same day.** The Makefiles mount all of `$XDG_RUNTIME_DIR`,
+**How A is done changed the same day.** The Makefiles mounted all of `$XDG_RUNTIME_DIR`,
 which also holds the host's ssh and gpg agent sockets, and those must never enter a
 container (github.com/billsix/runClaudeInContainer
-`tasks/archive/2026/12/23/mount-only-the-display-and-sound-sockets.md`). So mount the
-Wayland socket by itself, following WSL's link, instead of that directory plus
+`tasks/archive/2026/12/23/mount-only-the-display-and-sound-sockets.md`). So they mount
+the Wayland socket by itself, following WSL's link, instead of that directory plus
 `/mnt/wslg`. The container sees the same socket either way, and `WAYLAND_DISPLAY` is
 still set only when it exists.
