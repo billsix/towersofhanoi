@@ -18,8 +18,8 @@ clashes it finds are fixed.
 
 - How IDs work and when to push one: github.com/billsix/runClaudeInContainer
   `tasks/reference/imgui-native-and-webassembly.md`, "Widget IDs: when to push one". In
-  short, a widget's ID is made from its label and the scope it is in, and of two with the
-  same ID only the first takes clicks.
+  short, a widget's ID is made from its label and the scope it is in, and of two with
+  the same ID only the first takes clicks.
 - A check that finds every clash, not only one under the pointer, is in
   github.com/billsix/spimulator: `port/gui/check_ids.py` (Python, imgui_bundle) and the
   class `IdCheck` in `gui/imgui-wrapper.cpp` (C++). `port/gui/check.sh` runs both.
