@@ -37,6 +37,17 @@ both, and keeps the browser's flags under `if(EMSCRIPTEN)`:
 - **`make serve` publishes port 8000 on every network interface** (`-p 8000:8000` in
   `cpp/Makefile`); `-p 127.0.0.1:8000:8000` would keep it on this machine.
 
+## The window follows the desktop's scale
+
+- **Wayland:** `main` sets `SDL_VIDEO_WAYLAND_SCALE_TO_DISPLAY` to `0` before
+  `SDL_Init`. Fedora's SDL2 is `sdl2-compat` over SDL3, which otherwise makes a window's
+  unit one pixel, whatever scale the desktop has.
+- **X11:** a unit is a pixel, so the program scales itself: `window_scale` is the
+  desktop's DPI over 96. **Write every fixed length as `scaled(20.0f)`.** Under Wayland
+  and in a browser the scale is 1.
+- **The font's picture is drawn for the display's pixels** (`match_font_to_display`),
+  and again when the window moves to a display with another scale, so the text is sharp.
+
 ## Deploying the web build
 
 1. `make webassembly` (a Release build: no runtime assertions).
