@@ -1,32 +1,30 @@
-# The Dear ImGui window's text is too small on a high-resolution display
+# The Dear ImGui window's text was too small on a high-resolution display
 
-**Status:** in progress (go-ahead: William Emerison Six <billsix@gmail.com>, 2026-12-24)
-
-**Priority:** 2
-
-**Difficulty:** 3
+**Status:** done 2026-12-24 (go-ahead: William Emerison Six <billsix@gmail.com>,
+2026-12-24)
 
 **Created:** 2026-12-24 (William Emerison Six <billsix@gmail.com>)
 
-## BLUF
+`make gui` (in `cpp/`) had the fault the maintainer reported for
+github.com/billsix/spimulator's C window (its
+`tasks/archive/2026/12/24/gui-text-size-on-high-dpi.md`). On virtual desktops at 160
+DPI, the setting of a 2560x1600 laptop at 167%, the window was 820x640 pixels, 60% of
+the right size, under both Wayland and X11.
 
-`make gui` (in `cpp/`) opens its window the way github.com/billsix/spimulator's C window
-did, whose text the maintainer found "really small" on a 2560x1600 laptop at 167%. Find
-out whether hanoi has the same fault, and correct it. Done means the window has the size
-the desktop asks for under Wayland and X11, with sharp text.
+## What was done
 
-## Context
+- The Wayland hint, `window_scale` and `scaled()` for X11, and a font drawn for the
+  display's pixels: `tasks/reference/imgui-cpp-native-and-wasm.md`, "The window follows
+  the desktop's scale".
+- `glViewport` counts pixels now, not the window's units.
 
-- spimulator's record: its `tasks/archive/2026/12/24/gui-text-size-on-high-dpi.md`.
-  Fedora's SDL2 is `sdl2-compat` over SDL3, which makes one unit of a Wayland window one
-  pixel unless `SDL_VIDEO_WAYLAND_SCALE_TO_DISPLAY` is `0`; under X11 the program has to
-  scale by itself.
-- `cpp/main.cpp` opens the window; `cpp/imgui/` is Dear ImGui 1.91.5, older than
-  spimulator's, without `FontScaleDpi`, and its built-in font is a picture made at one
-  size.
+## Checked
 
-## Plan
+- At 160 DPI the window fills 1367x1067 pixels under both, and the text is sharp
+  (pictures compared before and after). At 96 DPI it is 820x640, as before.
+- The WebAssembly program builds. It was not opened in a browser: its scale is always 1,
+  and only its font code is new.
+- There is no automatic check of the size, unlike spimulator's: hanoi's image has no
+  virtual desktop.
 
-1. Measure the window on virtual desktops at 160 DPI, before and after.
-2. Set the hint; under X11, scale the window, the style, the font and the fixed lengths.
-3. Make the font's picture at the display's own resolution.
+Not checked: the maintainer's own display.
