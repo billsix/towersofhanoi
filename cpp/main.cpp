@@ -45,6 +45,14 @@ const std::array<ImU32, 3> kLabelColors{IM_COL32(0, 134, 98, 255),
                                         IM_COL32(173, 119, 0, 255),
                                         IM_COL32(163, 97, 134, 255)};
 
+// How many of the window's units one of the program's lengths is. Under Wayland
+// and in a browser it is 1: a unit there is already as large as the desktop's
+// settings ask for. Under X11 a unit is a pixel, and the desktop only reports
+// its resolution. Set once, when the window is made.
+float window_scale = 1.0f;
+
+float scaled(float length) { return length * window_scale; }
+
 // 2^n - 1, the optimal move count (presenter/engine min_moves).
 int optimal_moves(int n) { return (1 << n) - 1; }
 
@@ -272,22 +280,22 @@ void draw_board(App& app) {
   ImDrawList* dl = ImGui::GetWindowDrawList();
   const ImVec2 origin = ImGui::GetCursorScreenPos();
   const float board_w = ImGui::GetContentRegionAvail().x;
-  const float board_h = 260.0f;
+  const float board_h = scaled(260.0f);
   // Match the egui + wxPython boards: a fixed edge margin, then three equal
   // peg zones across the remaining width, so the outer pegs (and the widest
   // discs) don't hug the board edges and all three graphical boards share one
   // layout. The centres were already evenly spaced; the ImGui board uniquely
   // lacked this margin, so its outer pegs sat flush to the edges.
-  const float margin = 20.0f;
+  const float margin = scaled(20.0f);
   const float inner_w = board_w - 2.0f * margin;
-  // A third of the inner width (at least 80 px).
-  const float peg_gap = (inner_w > 80.0f ? inner_w : 80.0f) / 3.0f;
+  // A third of the inner width (at least 80 units).
+  const float peg_gap = std::max(inner_w, scaled(80.0f)) / 3.0f;
   const float base_y = origin.y + board_h;
-  const float disk_h = 20.0f;
+  const float disk_h = scaled(20.0f);
   const float max_disk_w = peg_gap * 0.9f;
   const int n = game.num_disks() > 0 ? game.num_disks() : 1;
   const bool relabelled = app.labelling != hanoi::Labelling::OneTwoThree;
-  const float extra = relabelled ? 46.0f : 32.0f;
+  const float extra = scaled(relabelled ? 46.0f : 32.0f);
 
   std::array<float, 3> cx{};
   for (int peg = 0; peg < 3; ++peg) {
@@ -344,9 +352,9 @@ void draw_board(App& app) {
     const int label = hanoi::change_labels_on_pegs(app.labelling, peg);
     const ImU32 peg_col = kLabelColors[static_cast<std::size_t>(label)];
     dl->AddLine(ImVec2(pcx, base_y),
-                ImVec2(pcx, origin.y + 12.0f),
+                ImVec2(pcx, origin.y + scaled(12.0f)),
                 peg_col,
-                5.0f);
+                scaled(5.0f));
     const std::vector<int>& stack =
         game.towers()[static_cast<std::size_t>(peg)];
     for (std::size_t level = 0; level < stack.size(); ++level) {
@@ -359,19 +367,19 @@ void draw_board(App& app) {
           max_disk_w * (static_cast<float>(size) / static_cast<float>(n));
       const float y = base_y - disk_h * (static_cast<float>(level) + 1.0f);
       const ImVec2 a(pcx - w / 2.0f, y);
-      const ImVec2 b(pcx + w / 2.0f, y + disk_h - 3.0f);
-      dl->AddRectFilled(a, b, IM_COL32(210, 210, 215, 255), 4.0f);
-      dl->AddRect(a, b, IM_COL32(30, 30, 40, 255), 4.0f);
+      const ImVec2 b(pcx + w / 2.0f, y + disk_h - scaled(3.0f));
+      dl->AddRectFilled(a, b, IM_COL32(210, 210, 215, 255), scaled(4.0f));
+      dl->AddRect(a, b, IM_COL32(30, 30, 40, 255), scaled(4.0f));
     }
     // Active label under the peg, in the label's colour.
-    const float lx = pcx - 4.0f;
+    const float lx = pcx - scaled(4.0f);
     char lbl[2] = {static_cast<char>('1' + label), '\0'};
-    dl->AddText(ImVec2(lx, base_y + 6.0f), peg_col, lbl);
+    dl->AddText(ImVec2(lx, base_y + scaled(6.0f)), peg_col, lbl);
     // Physical 1,2,3 reference row, only when relabelled (muted), so the
     // student sees both the current labels and the fixed physical pegs beneath.
     if (relabelled) {
       char phys[2] = {static_cast<char>('1' + peg), '\0'};
-      dl->AddText(ImVec2(lx, base_y + 24.0f),
+      dl->AddText(ImVec2(lx, base_y + scaled(24.0f)),
                   IM_COL32(150, 150, 155, 255),
                   phys);
     }
@@ -383,9 +391,10 @@ void draw_board(App& app) {
     const float w = max_disk_w *
                     (static_cast<float>(app.drag_size) / static_cast<float>(n));
     const ImVec2 a(app.drag_x - w / 2.0f, app.drag_y - disk_h / 2.0f);
-    const ImVec2 b(app.drag_x + w / 2.0f, app.drag_y + disk_h / 2.0f - 3.0f);
-    dl->AddRectFilled(a, b, IM_COL32(235, 225, 150, 255), 4.0f);
-    dl->AddRect(a, b, IM_COL32(60, 55, 30, 255), 4.0f);
+    const ImVec2 b(app.drag_x + w / 2.0f,
+                   app.drag_y + disk_h / 2.0f - scaled(3.0f));
+    dl->AddRectFilled(a, b, IM_COL32(235, 225, 150, 255), scaled(4.0f));
+    dl->AddRect(a, b, IM_COL32(60, 55, 30, 255), scaled(4.0f));
   }
 }
 
@@ -849,7 +858,8 @@ void draw_compare_modal(App& app) {
   ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(),
                           ImGuiCond_Appearing,
                           ImVec2(0.5f, 0.5f));
-  ImGui::SetNextWindowSize(ImVec2(640.0f, 420.0f), ImGuiCond_Appearing);
+  ImGui::SetNextWindowSize(ImVec2(scaled(640.0f), scaled(420.0f)),
+                           ImGuiCond_Appearing);
   if (!ImGui::BeginPopupModal("Compare recipes",
                               nullptr,
                               ImGuiWindowFlags_None)) {
@@ -858,7 +868,7 @@ void draw_compare_modal(App& app) {
   const std::vector<std::string> names = app.registry.names();
   const auto chooser = [&](const char* id, int& chosen) {
     chosen = std::clamp(chosen, 0, static_cast<int>(names.size()) - 1);
-    ImGui::SetNextItemWidth(220.0f);
+    ImGui::SetNextItemWidth(scaled(220.0f));
     if (ImGui::BeginCombo(id,
                           names[static_cast<std::size_t>(chosen)].c_str())) {
       for (std::size_t i = 0; i < names.size(); ++i) {
@@ -996,7 +1006,7 @@ void draw_help_modal(App& app) {
   ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(),
                           ImGuiCond_Appearing,
                           ImVec2(0.5f, 0.5f));
-  ImGui::SetNextWindowSize(ImVec2(520.0f, 0.0f), ImGuiCond_Appearing);
+  ImGui::SetNextWindowSize(ImVec2(scaled(520.0f), 0.0f), ImGuiCond_Appearing);
   if (ImGui::BeginPopupModal("How to Play", nullptr, ImGuiWindowFlags_None)) {
     ImGui::TextUnformatted("How to Play -- Towers of Hanoi");
     ImGui::Separator();
@@ -1033,8 +1043,8 @@ void draw_illegal_modal(App& app) {
   }
   // A min width so a one-line reason ("Can't put disc 3 on disc 2 -- larger on
   // smaller.") isn't wrapped into a cramped, too-narrow column.
-  ImGui::SetNextWindowSizeConstraints(ImVec2(360.0f, 0.0f),
-                                      ImVec2(620.0f, FLT_MAX));
+  ImGui::SetNextWindowSizeConstraints(ImVec2(scaled(360.0f), 0.0f),
+                                      ImVec2(scaled(620.0f), FLT_MAX));
   if (ImGui::BeginPopupModal("Illegal move",
                              nullptr,
                              ImGuiWindowFlags_AlwaysAutoResize)) {
@@ -1103,7 +1113,9 @@ void draw_history(App& app) {
   ImGui::Text("History -- %zu moves (optimal %d, default 1-2-3 labels):",
               moves.size(),
               optimal_moves(app.game.num_disks()));
-  ImGui::BeginChild("##history", ImVec2(0.0f, 96.0f), ImGuiChildFlags_Borders);
+  ImGui::BeginChild("##history",
+                    ImVec2(0.0f, scaled(96.0f)),
+                    ImGuiChildFlags_Borders);
   if (moves.empty()) {
     ImGui::TextDisabled("  (no moves yet)");
   } else {
@@ -1235,6 +1247,48 @@ void draw_frame(App& app) {
   ImGui::End();
 }
 
+float read_window_scale(SDL_Window* window) {
+#ifdef __EMSCRIPTEN__
+  (void)window;
+  return 1.0f;
+#else
+  const std::string driver = SDL_GetCurrentVideoDriver();
+  float dpi = 0.0f;
+  if (driver == "wayland" ||
+      SDL_GetDisplayDPI(SDL_GetWindowDisplayIndex(window),
+                        &dpi,
+                        nullptr,
+                        nullptr) != 0) {
+    return 1.0f;
+  }
+  return std::clamp(dpi / 96.0f, 1.0f, 4.0f);
+#endif
+}
+
+// The built-in font is a picture of its letters. Draw it for the pixels of the
+// display the window is on, so that the text is sharp; the backend uploads the
+// new picture at the next frame.
+void match_font_to_display(SDL_Window* window) {
+  int width = 0;
+  int pixels = 0;
+  SDL_GetWindowSize(window, &width, nullptr);
+  SDL_GL_GetDrawableSize(window, &pixels, nullptr);
+  const float density = width > 0 && pixels > 0 ? static_cast<float>(pixels) /
+                                                      static_cast<float>(width)
+                                                : 1.0f;
+  ImGuiIO& io = ImGui::GetIO();
+  const float size = std::round(13.0f * window_scale * density);
+  if (!io.Fonts->Fonts.empty() && io.Fonts->Fonts[0]->FontSize == size) {
+    return;
+  }
+  ImGui_ImplOpenGL3_DestroyFontsTexture();
+  io.Fonts->Clear();
+  ImFontConfig config;
+  config.SizePixels = size;
+  io.Fonts->AddFontDefault(&config);
+  io.FontGlobalScale = 1.0f / density;
+}
+
 struct Frame {
   SDL_Window* window = nullptr;
   SDL_GLContext gl_context = nullptr;
@@ -1265,6 +1319,7 @@ void main_loop(void* arg) {
       f.done = true;
     }
   }
+  match_font_to_display(f.window);
   ImGui_ImplOpenGL3_NewFrame();
   ImGui_ImplSDL2_NewFrame();
   ImGui::NewFrame();
@@ -1273,10 +1328,11 @@ void main_loop(void* arg) {
     f.done = true;
   }
   ImGui::Render();
-  glViewport(0,
-             0,
-             static_cast<int>(f.io->DisplaySize.x),
-             static_cast<int>(f.io->DisplaySize.y));
+  glViewport(
+      0,
+      0,
+      static_cast<int>(f.io->DisplaySize.x * f.io->DisplayFramebufferScale.x),
+      static_cast<int>(f.io->DisplaySize.y * f.io->DisplayFramebufferScale.y));
   glClearColor(0.11f, 0.11f, 0.13f, 1.0f);
   glClear(GL_COLOR_BUFFER_BIT);
   ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
@@ -1286,6 +1342,12 @@ void main_loop(void* arg) {
 }  // namespace
 
 int main(int, char**) {
+#ifndef __EMSCRIPTEN__
+  // Fedora's SDL2 is a layer over SDL3 (sdl2-compat), which by default makes a
+  // Wayland window's unit one pixel, whatever the desktop's scale is; "0" gives
+  // SDL2's own behaviour. SDL2 itself does not know the hint and ignores it.
+  SDL_SetHint("SDL_VIDEO_WAYLAND_SCALE_TO_DISPLAY", "0");
+#endif
   if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_TIMER) != 0) {
     SDL_Log("SDL_Init error: %s", SDL_GetError());
     return 1;
@@ -1321,11 +1383,21 @@ int main(int, char**) {
   frame.gl_context = SDL_GL_CreateContext(frame.window);
   SDL_GL_MakeCurrent(frame.window, frame.gl_context);
   SDL_GL_SetSwapInterval(1);
+  window_scale = read_window_scale(frame.window);
+  if (window_scale > 1.0f) {
+    SDL_SetWindowSize(frame.window,
+                      static_cast<int>(std::lround(scaled(820.0f))),
+                      static_cast<int>(std::lround(scaled(640.0f))));
+    SDL_SetWindowPosition(frame.window,
+                          SDL_WINDOWPOS_CENTERED,
+                          SDL_WINDOWPOS_CENTERED);
+  }
 
   IMGUI_CHECKVERSION();
   ImGui::CreateContext();
   frame.io = &ImGui::GetIO();
   ImGui::StyleColorsDark();
+  ImGui::GetStyle().ScaleAllSizes(window_scale);
   ImGui_ImplSDL2_InitForOpenGL(frame.window, frame.gl_context);
   ImGui_ImplOpenGL3_Init(glsl_version);
 
