@@ -7,7 +7,7 @@
 //! TUI, and wxDragon GUI — not a reimplementation. The Rust backend owns the
 //! game state and exposes it through `#[tauri::command]`s; a small static web
 //! UI (../frontend) renders the board and drives play over Tauri's IPC. (New in
-//! the Rust port; the teaching invariants — the six peg labellings and the
+//! the Rust port; the teaching invariants — the six peg labelings and the
 //! label-space recipe rebinding — live in the shared crate and are preserved.)
 //!
 //! Port note: GUI state is shared across command invocations via Tauri's managed
@@ -277,7 +277,7 @@ struct Snapshot {
     /// While reviewing the history: how many moves the board shows (`board`,
     /// `towers` and `legal` describe that state); `null` for the live game.
     review: Option<usize>,
-    /// `[label, physical_peg]` pairs when relabelled (empty under the default) —
+    /// `[label, physical_peg]` pairs when relabeled (empty under the default) —
     /// the recipe-rebinding teaching key.
     rebinding: Vec<[u32; 2]>,
     recipes: Vec<RecipeInfo>,
@@ -285,7 +285,7 @@ struct Snapshot {
     /// history; `[from_peg, to_peg]` pairs as the recorder recorded them).
     history: Vec<[u32; 2]>,
     message: String,
-    /// Whether `message` is a refusal, shown in the error colour on the feedback line
+    /// Whether `message` is a refusal, shown in the error color on the feedback line
     /// (ui-design-principles ruling 8).
     refused: bool,
     /// Populated only by `apply_recipe`: the three-panel rebinding view
@@ -306,7 +306,7 @@ struct RecipeInfo {
 /// The on-invoke three-panel rebinding view (feature-spec.md §4.8), returned by
 /// `apply_recipe`. `recipe_moves | rebinding | rebound_moves` are the three
 /// columns; `relabelled` gates the panel (the three columns are the teaching
-/// payoff only under a non-default labelling).
+/// payoff only under a non-default labeling).
 #[derive(Serialize)]
 struct ApplyView {
     name: String,
@@ -447,7 +447,7 @@ fn apply_recipe(state: State<'_, Mutex<AppState>>, name: String) -> Snapshot {
 /// Two recipes side by side (feature-spec §4.12), returned by
 /// `compare_recipes`: the heading, the two recipe names, the renaming table
 /// (rows of `(text, colour label)` segments), the two move lists (one row per
-/// step, as coloured segments), each step renamed (segments, one line per step), and the summary; or
+/// step, as colored segments), each step renamed (segments, one line per step), and the summary; or
 /// the refusal, with everything else empty.
 #[derive(Serialize, Default)]
 struct ComparisonView {

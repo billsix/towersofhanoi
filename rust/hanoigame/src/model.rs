@@ -126,7 +126,7 @@ impl HanoiGame {
 
     /// Start a game with `num_disks` discs on `start_peg`, won when they are
     /// all on `goal_peg` (both 0-indexed, and different). The pegs keep their
-    /// places: a tower starting on peg 1 stands in the centre.
+    /// places: a tower starting on peg 1 stands in the center.
     ///
     /// # Examples
     /// ```

@@ -2,7 +2,7 @@
 
 A Towers of Hanoi **teaching project**. The goal is *not* recursion for its own sake —
 it teaches solving the puzzle by hand via **peg relabelling**: solve 1 disc, then reuse
-that as a black box for 2 discs by relabelling the pegs, and so on. Every artifact (bash
+that as a black box for 2 discs by relabeling the pegs, and so on. Every artifact (bash
 pipelines, the language implementations, the Sphinx book, printable worksheets)
 reinforces that "solve small, relabel, replay" idea.
 
@@ -11,7 +11,7 @@ reinforces that "solve small, relabel, replay" idea.
 Each language is a **self-contained subproject** with its own `Dockerfile`, `Makefile`,
 `entrypoint/`, and emacs set — build and run it from its own directory:
 
-- **`python/`** — the **canonical** implementation (the behaviour oracle). `cd python`,
+- **`python/`** — the **canonical** implementation (the behavior oracle). `cd python`,
   then `make cli | tui | wx | format | type-check | test | shell`. See
   `python/CLAUDE.md`.
 - **`rust/`** — a Cargo workspace mirroring Python feature-for-feature, **including the
@@ -57,12 +57,11 @@ shape — see `cpp/CLAUDE.md`; the port record is
   TUI), `hanoi-cli` (plain stdin/stdout + readline completion), `hanoi-gui` (wxPython;
   XRC UI; text or 2D-graphics board), and `hanoi-gl` (OpenGL 3.3 core 3D board with a
   Dear ImGui interface, full feature parity: washer discs, a turntable camera on the
-  right/middle button, colour-ID picking —
-  `tasks/reference/opengl-color-id-picking.md`). pytest suite (the by-hand drift guard
-  runs here when the full tree is present — it needs the root's `tools/` + `docs/`, so
-  it is skipped in the isolated Python image).
+  right/middle button, color-ID picking — `tasks/reference/opengl-color-id-picking.md`).
+  pytest suite (the by-hand drift guard runs here when the full tree is present — it
+  needs the root's `tools/` + `docs/`, so it is skipped in the isolated Python image).
 - **Rust** (`rust/`, a Cargo workspace) — a parallel reimplementation kept **in sync
-  with the Python, feature-for-feature** (the Python stays the behaviour oracle; never
+  with the Python, feature-for-feature** (the Python stays the behavior oracle; never
   removed). A `hanoigame` library crate + five front-ends: `hanoi-cli`, `hanoi`
   (ratatui/crossterm TUI), `hanoi-gui` (wxDragon GUI, loads the shared `ui/hanoi.xrc`),
   **`rust/tauri/`** (Tauri v2 desktop app, static webview UI over the same crate — NOT a
@@ -90,7 +89,7 @@ shape — see `cpp/CLAUDE.md`; the port record is
   `engine-kotlin` (the engine in Kotlin), `engine-rust` (the Rust `hanoigame` crate
   through the UniFFI wrapper `rust/hanoigame-uniffi/`), `engine-testkit` (the tests and
   golden transcripts both engines run) and `app` (one activity; tablet and phone layouts
-  chosen by screen width; flavours `kotlinEngine` and `rustEngine`). The two engines are
+  chosen by screen width; flavors `kotlinEngine` and `rustEngine`). The two engines are
   compared in `tasks/reference/android-kotlin-engine-vs-rust-uniffi.md`. Nothing has run
   on a device from the sandbox: the maintainer installs it with `make local-deploy` over
   wireless debugging. Record:
@@ -99,12 +98,12 @@ shape — see `cpp/CLAUDE.md`; the port record is
   `tasks/archive/2026/12/04/rust-hanoigame-parse-panic-and-message-parity.md`,
   `tasks/archive/2026/11/30/android-release-signed-apk.md`.
 - **Bash demos** (`bash/`), **Sphinx book** (`docs/`, `intro` + `byhand1..5`), and
-  printable **worksheets** (`workbook/`) all reinforce the relabelling method.
+  printable **worksheets** (`workbook/`) all reinforce the relabeling method.
 
 ## Layout (root)
 
 - `python/` — the Python subproject (self-contained; see `python/CLAUDE.md`). Its
-  package is `src/hanoigame/`: `hanoimodel`, `presenter` (render + 6 peg labellings),
+  package is `src/hanoigame/`: `hanoimodel`, `presenter` (render + 6 peg labelings),
   `commands`, `engine`, `recipe`, the three front-ends, `board_renderers`, `hanoi.xrc`
   (a symlink to `ui/hanoi.xrc`); `tests/`.
 - `rust/` — the Rust subproject (self-contained; see `rust/CLAUDE.md`), incl.
@@ -190,7 +189,7 @@ per job (~50 min). Run it before asking to merge.
   `--doctest-modules`, Rust `cargo test --doc`); typed bindings in the example, per
   house style. Parametrized / stateful / integration / loop tests stay plain
   `#[test]`/pytest. See `~/.claude/reference/doctests-by-default.md`.
-- Recipes are stored in the user's *labels* and replayed through the *current* labelling
+- Recipes are stored in the user's *labels* and replayed through the *current* labeling
   — that label-space transparency is the teaching point. Preserve it.
 - The Python package is the **behaviour oracle** for the Rust/C++ ports — never remove
   it to satisfy a port.

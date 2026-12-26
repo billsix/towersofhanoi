@@ -3,7 +3,7 @@
 Example implementations of the Towers of Hanoi, in **bash**, **Python**, **Rust**, and
 **C++**. It's a teaching project: the focus is learning to solve the puzzle *by hand*
 via **peg relabelling** — solve a small stack, then reuse that solution as a black box
-for a bigger one by relabelling the pegs.
+for a bigger one by relabeling the pegs.
 
 Runs on Linux, macOS, and Windows (WSL2, or mingw/cygwin).
 
@@ -38,7 +38,7 @@ Four front-ends share the same game model and commands:
 - `hanoi-gui` — wxPython window with a text or 2D-graphics board (needs a display)
 - `hanoi-gl` — the full game on a 3D OpenGL board with a Dear ImGui interface: drag the
   discs, orbit the camera; it also shows how a program works out which object you
-  clicked (colour-ID picking)
+  clicked (color-ID picking)
 
 ```sh
 cd python
@@ -89,7 +89,7 @@ make serve        # build the wasm if needed, then serve it at http://localhost:
 ## Bash demos
 
 The bash scripts build solutions by piping smaller solutions through `tr`-based
-relabelling filters (`1to2.sh`, `1to3.sh`, `2to3.sh`, …):
+relabeling filters (`1to2.sh`, `1to3.sh`, `2to3.sh`, …):
 
 ```sh
 cd bash
@@ -101,7 +101,7 @@ cd bash
 
 ## The book & worksheets
 
-`docs/` is a Sphinx book (`intro`, `byhand1..5`) that teaches the by-hand relabelling
+`docs/` is a Sphinx book (`intro`, `byhand1..5`) that teaches the by-hand relabeling
 method; `workbook/induction-workbook.tex` is a printable, blank fill-in booklet for kids
 (cover, worked example, one sheet per n=1..5, a grown-ups page, an answer key, cut-out
 discs). From the repo root, `make docs` builds the book (HTML/PDF/EPUB) into

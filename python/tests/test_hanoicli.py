@@ -33,10 +33,10 @@ def _drive(input_text: str) -> str:
     return out.getvalue()
 
 
-# Optimal 3-disc moves from peg 1 to peg 3 under the default labelling.
+# Optimal 3-disc moves from peg 1 to peg 3 under the default labeling.
 WIN_3_OPTIMAL: list[str] = ["1 3", "1 2", "3 2", "1 3", "2 1", "2 3", "1 3"]
 
-# Optimal 2-disc moves from peg 1 to peg 3 under the default labelling.
+# Optimal 2-disc moves from peg 1 to peg 3 under the default labeling.
 WIN_2_OPTIMAL: list[str] = ["1 2", "1 3", "2 3"]
 
 
@@ -244,7 +244,7 @@ def test_bill_worked_example_via_cli() -> None:
     labelled 3 under the swap, so the board shows the small two stacked on
     the peg labelled 3)."""
     script: str = _script(
-        # Game 1: solve 2 discs and save under the default labelling.
+        # Game 1: solve 2 discs and save under the default labeling.
         "2",
         *WIN_2_OPTIMAL,
         "solve-2-from-1-to-3",
@@ -258,11 +258,11 @@ def test_bill_worked_example_via_cli() -> None:
     output: str = _drive(script)
     assert "Applying recipe 'solve-2-from-1-to-3'" in output
     assert "Done." in output
-    # Under a relabelling the three-panel table already lists every move, so
+    # Under a relabeling the three-panel table already lists every move, so
     # the per-step "step N:" log is omitted (it duplicated the Rebound column).
     assert "step 1:" not in output
     # After the apply: physical peg 0 holds disc 3 (alone), physical peg 1
-    # holds discs 2 and 1 (stacked correctly). Under labelling ONE_THREE_TWO
+    # holds discs 2 and 1 (stacked correctly). Under labeling ONE_THREE_TWO
     # the label row reads "1 3 2".
     expected_board: list[str] = [
         "  |         |         |  ",
@@ -353,8 +353,8 @@ def test_recipe_captured_under_relabel_replays_under_default() -> None:
         "2 1",
         "captured-under-relabel",
         "y",
-        # Game 2: default labelling. Apply the recipe. The save step
-        # normalised it to physical-space, so the same physical moves run
+        # Game 2: default labeling. Apply the recipe. The save step
+        # normalized it to physical-space, so the same physical moves run
         # and the game wins.
         "2",
         "apply captured-under-relabel",
@@ -478,10 +478,10 @@ def test_terminal_output_colours_labels_and_compare(
     coloured: str = out.getvalue()
     green: str = "\x1b[1;32m"
     reset: str = "\x1b[0m"
-    # The label row of a 2-disc board, each label in its own colour.
+    # The label row of a 2-disc board, each label in its own color.
     assert f"{green}1{reset}" in coloured
     # The renaming table's first row: peg 1 of the first recipe is its
-    # initial peg (colour 1), and becomes peg 2, also colour 1.
+    # initial peg (color 1), and becomes peg 2, also color 1.
     assert f"    {green}peg 1{reset}          {green}peg 2{reset}\n" in coloured
     monkeypatch.setenv("NO_COLOR", "1")
     plain_out: _Terminal = _Terminal()

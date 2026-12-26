@@ -35,7 +35,7 @@ class RecipeTest {
         }
     }
 
-    /** The 2-disc solve recorded under the default labelling. */
+    /** The 2-disc solve recorded under the default labeling. */
     private fun solveTwoRecipe(name: String): Recipe {
         val game: HanoiGame = HanoiGame(2)
         val recorder: Recorder = Recorder()
@@ -315,7 +315,7 @@ class RecipeTest {
     }
 
     private companion object {
-        /** The optimal 2-disc solve under the default labelling. */
+        /** The optimal 2-disc solve under the default labeling. */
         val SOLVE_2: List<Move> = listOf(Move(1, 2), Move(1, 3), Move(2, 3))
     }
 }

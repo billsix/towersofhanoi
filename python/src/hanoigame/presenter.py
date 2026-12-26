@@ -28,7 +28,7 @@ from enum import Enum, auto
 
 from .hanoimodel import HanoiGame
 
-# --- Labelling --------------------------------------------------------------
+# --- Labeling --------------------------------------------------------------
 
 
 class Labelling(Enum):
@@ -140,7 +140,7 @@ def label_to_tower(labelling: Labelling, label: int) -> int | None:
     return None
 
 
-# --- Colours (referenced by curses; harmless to ignore from CLI) -----------
+# --- Colors (referenced by curses; harmless to ignore from CLI) -----------
 
 # Curses init_pair numbers used in hanoigame.py: labels 1, 2, 3 are green,
 # yellow and magenta, the terminal's nearest to the GUIs' green, orange and
@@ -149,8 +149,8 @@ COLOR_GREEN: int = 5
 COLOR_YELLOW: int = 3
 COLOR_MAGENTA: int = 6
 
-# Colour follows the *label*, not the physical peg, so the student can keep
-# tracking "label 1 is the green peg" after relabelling.
+# Color follows the *label*, not the physical peg, so the student can keep
+# tracking "label 1 is the green peg" after relabeling.
 _PEG_COLOR_BY_LABEL: tuple[int, int, int] = (
     COLOR_GREEN,
     COLOR_YELLOW,
@@ -180,7 +180,7 @@ def peg_color(labelling: Labelling, tower_index: int) -> int:
     return _PEG_COLOR_BY_LABEL[change_labels_on_pegs(labelling, tower_index)]
 
 
-# --- Layout maths ----------------------------------------------------------
+# --- Layout math ----------------------------------------------------------
 
 PEG_GAP: int = 5
 
@@ -400,20 +400,20 @@ def render(game: HanoiGame, labelling: Labelling) -> list[str]:
     # Base line
     grid[n + 1] = ["="] * width
 
-    # Peg labels under the active labelling
+    # Peg labels under the active labeling
     for p_idx in range(3):
         cx = peg_center_x(n, p_idx)
         grid[n + 2][cx] = str(change_labels_on_pegs(labelling, p_idx) + 1)
 
     lines: list[str] = ["".join(row) for row in grid]
-    # Append the default reference row when the user has relabelled.
+    # Append the default reference row when the user has relabeled.
     if labelling != Labelling.ONE_TWO_THREE:
         lines.append(default_label_row(n))
     return lines
 
 
-# One piece of a coloured line: its text and the colour label (1, 2 or 3) it is
-# drawn in, or 0 for the default colour. The labels' palette is green, orange,
+# One piece of a colored line: its text and the color label (1, 2 or 3) it is
+# drawn in, or 0 for the default color. The labels' palette is green, orange,
 # purple (feature-spec §3).
 Segment = tuple[str, int]
 
@@ -730,7 +730,7 @@ def format_win_celebration(
     return lines
 
 
-# --- Move translation through the current labelling ------------------------
+# --- Move translation through the current labeling ------------------------
 
 
 def labels_to_towers(

@@ -128,7 +128,7 @@ def _install_completion(registry: RecipeRegistry, in_: TextIO) -> None:
         readline.parse_and_bind("tab: complete")
 
 
-# The ANSI codes for the label palette (feature-spec §3): colour 1 green, 2
+# The ANSI codes for the label palette (feature-spec §3): color 1 green, 2
 # yellow, 3 magenta, the terminal's nearest to the GUIs' green, orange and
 # purple, bold so they read on light and dark backgrounds.
 ANSI_BY_COLOUR: tuple[str, str, str] = (
@@ -341,7 +341,7 @@ def run(in_: TextIO, out: TextIO) -> int:
                 else result.lines
             ):
                 out.write(output_line + "\n")
-            # After a plain move under a relabelling, print the same
+            # After a plain move under a relabeling, print the same
             # three-column rebinding table `apply` shows — so a hand move
             # teaches the local->global mapping too. Empty otherwise (see
             # move_teaching_lines).

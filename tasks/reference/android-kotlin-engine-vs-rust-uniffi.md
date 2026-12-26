@@ -10,7 +10,7 @@ sizes of effect, not as benchmarks. The pins they were measured with are the tab
 ## The two designs
 
 The Android app (`android/`) reaches its game engine only through the Kotlin interface
-`HanoiEngine` (`android/engine-api/`). Two build flavours put a different engine behind
+`HanoiEngine` (`android/engine-api/`). Two build flavors put a different engine behind
 it; the screens, layouts and screen logic are the same source.
 
 |  | `kotlinEngine` | `rustEngine` |
@@ -21,7 +21,7 @@ it; the screens, layouts and screen logic are the same source.
 | The one app file that differs | `android/app/src/kotlinEngine/kotlin/com/github/billsix/hanoi/game/EngineFactory.kt` | `android/app/src/rustEngine/kotlin/com/github/billsix/hanoi/game/EngineFactory.kt` |
 | Application id | `com.github.billsix.hanoi` | `com.github.billsix.hanoi.rust` |
 
-How the Rust flavour is put together:
+How the Rust flavor is put together:
 
 - `rust/hanoigame-uniffi/` is its own Cargo workspace (like `rust/tauri/` and
   `rust/hanoi-egui/`), so its `Cargo.lock` lists exactly what the Android image must
@@ -39,13 +39,13 @@ How the Rust flavour is put together:
 
 ## What has and has not been shown
 
-- **Shown:** both flavours build, lint, and build minified signed releases, offline
+- **Shown:** both flavors build, lint, and build minified signed releases, offline
   (`make build-no-network` runs with `--network=none`, cargo included). The Rust APK
   holds `libhanoigame_uniffi.so` and JNA's `libjnidispatch.so` for both ABIs, stored
   uncompressed and aligned to 16 KB. The same Rust code, built for the build machine and
   loaded through JNA's desktop jar, passes the engine test kit and the app's 49 unit
   tests on the JVM.
-- **Not shown:** anything on Android. No device and no emulator has run either flavour
+- **Not shown:** anything on Android. No device and no emulator has run either flavor
   from the build image. That JNA finds and loads the library inside an installed APK,
   that the R8 rules are enough at run time, and every timing on a device are unverified.
 
@@ -61,7 +61,7 @@ apart.
 | The engine | `android/engine-kotlin/src/main/`: 803 (1,226) | `rust/hanoigame/src/` without its test modules: 1,006 (1,831); 944 without the teaching solvers the app does not use. It existed before the app and five other front-ends use it |
 | Glue written by hand | 0 | 808 in all: wrapper crate 563 (815), `RustHanoiEngine.kt` 152 (209), `engine-rust/build.gradle.kts` 93 (131) |
 | Glue generated, never edited | 0 | 3,438 lines of Kotlin bindings |
-| Image and packaging | `engine-kotlin/build.gradle.kts`: 12 | install scripts 29 (56), R8 rules 5 (18), plus the flavour block in `app/build.gradle.kts` and the Dockerfile and Makefile sections |
+| Image and packaging | `engine-kotlin/build.gradle.kts`: 12 | install scripts 29 (56), R8 rules 5 (18), plus the flavor block in `app/build.gradle.kts` and the Dockerfile and Makefile sections |
 | Engine tests | shared test kit 597, plus 664 of tests of Kotlin internals | shared test kit 597, plus 84 in `engine-rust`, 106 in the wrapper crate, and the crate's own tests in `rust/hanoigame` |
 
 The hand-written glue of the Rust design (808 lines) is as large as the whole Kotlin
@@ -112,14 +112,14 @@ bindings. The APK holds two ABIs; a device uses one.
 
 ### Not measured
 
-- Cold-start time on a device (there is no device or emulator). The Rust flavour loads
+- Cold-start time on a device (there is no device or emulator). The Rust flavor loads
   two native libraries and JNA at the first engine call; what that costs is unknown.
 - The cost of one engine call. In the Rust design every property read is a native call
-  whose answer is serialised into a buffer and rebuilt as Kotlin objects; the screen
+  whose answer is serialized into a buffer and rebuilt as Kotlin objects; the screen
   reads the board, the history and the recipes after every change.
 - Memory use, and anything else at run time on Android.
 
-## Where the two engines differ in behaviour
+## Where the two engines differ in behavior
 
 The same golden transcripts (`android/engine-testkit/src/main/resources/golden/`,
 generated from the Python oracle) and the same 22 interface cases run against both
@@ -141,8 +141,8 @@ assembles a session per call).
 
 | Change | Kotlin design | Rust design |
 | -- | -- | -- |
-| Behaviour or wording, interface unchanged | edit `android/engine-kotlin/`; Gradle recompiles the module and the app (14 s) | edit `rust/hanoigame/`; cargo rebuilds the build-machine library and both ABIs, the bindings come out the same (14 s). The crate's other front-ends change with it |
-| A new member of `HanoiEngine` | `engine-api`, `engine-kotlin`, the test kit | `engine-api`, the wrapper crate (`lib.rs`), `RustHanoiEngine.kt`, the test kit; the bindings regenerate. And `engine-kotlin`, while both flavours exist |
+| Behavior or wording, interface unchanged | edit `android/engine-kotlin/`; Gradle recompiles the module and the app (14 s) | edit `rust/hanoigame/`; cargo rebuilds the build-machine library and both ABIs, the bindings come out the same (14 s). The crate's other front-ends change with it |
+| A new member of `HanoiEngine` | `engine-api`, `engine-kotlin`, the test kit | `engine-api`, the wrapper crate (`lib.rs`), `RustHanoiEngine.kt`, the test kit; the bindings regenerate. And `engine-kotlin`, while both flavors exist |
 | A new library dependency | `gradle/libs.versions.toml`, then `make image` | `rust/hanoigame-uniffi/Cargo.lock` changes, then `make image` |
 | A toolchain bump | Kotlin and the Android Gradle Plugin | those, and Rust, the NDK, cargo-ndk, UniFFI (the library and the bindings must be the same version) and JNA |
 
@@ -174,7 +174,7 @@ Neither needs `make image` for a source change.
 - **JNA comes twice.** The bindings compile against JNA (`compileOnly` in
   `engine-rust`); the app takes the Android AAR, which carries `libjnidispatch.so`; JVM
   tests take the desktop jar. One version serves both.
-- **The JNA AAR carries seven ABIs.** Without `abiFilters` on the flavour, the APK would
+- **The JNA AAR carries seven ABIs.** Without `abiFilters` on the flavor, the APK would
   install on a 32-bit device and fail at the first engine call for want of the Rust
   library.
 - **JNA loads the library itself.** The bindings call `Native.register` with the

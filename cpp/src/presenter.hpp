@@ -1,11 +1,11 @@
 // Copyright (c) 2026 William Emerison Six -- GNU GPL v2 or later.
 //
-// Peg relabelling -- the C++ port of the labelling half of the canonical Python
+// Peg relabeling -- the C++ port of the labeling half of the canonical Python
 // `presenter.py`. The three physical pegs (0,1,2) can wear the labels 1,2,3 in
-// any of six orders; colour and the shown label follow the LABEL, not the
+// any of six orders; color and the shown label follow the LABEL, not the
 // physical peg, so the student keeps tracking "label 1 is the green peg" after
-// relabelling. Kept in sync with the Python (the behaviour oracle); do not
-// diverge. The ASCII layout maths in the Python presenter are a text-frontend
+// relabeling. Kept in sync with the Python (the behavior oracle); do not
+// diverge. The ASCII layout math in the Python presenter are a text-frontend
 // concern and are not ported -- the ImGui GUI draws the board with primitives.
 #pragma once
 
@@ -16,13 +16,13 @@
 
 // Tests live beside the code (doctest), each right after the function it tests;
 // -DDOCTEST_CONFIG_DISABLE compiles them out of the GUI/wasm binaries. Mirrors
-// the labelling half of python/tests/test_presenter.py (the ASCII render maths
+// the labeling half of python/tests/test_presenter.py (the ASCII render math
 // are not ported to C++, so neither are their tests).
 #include <doctest/doctest.h>
 
 namespace hanoi {
 
-// The six ways the three pegs can be labelled 1,2,3. Each names the 0-indexed
+// The six ways the three pegs can be labeled 1,2,3. Each names the 0-indexed
 // labels worn by physical pegs 0,1,2 in order (see kLabelOrder).
 enum class Labelling {
   OneTwoThree,
@@ -41,7 +41,7 @@ inline constexpr std::array<Labelling, 6> kAllLabellings{
     Labelling::ThreeOneTwo,
     Labelling::ThreeTwoOne};
 
-// The 0-indexed label on each physical peg 0,1,2 under a labelling (mirrors
+// The 0-indexed label on each physical peg 0,1,2 under a labeling (mirrors
 // _LABEL_ORDER).
 inline constexpr std::array<int, 3> label_order(Labelling l) {
   switch (l) {

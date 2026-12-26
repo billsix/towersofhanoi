@@ -5,9 +5,9 @@ package com.github.billsix.hanoi.engine
  *
  * @property name the name it was saved under.
  * @property discCount the disc count of the game it was saved from.
- * @property moves the moves in physical peg numbers, whatever labelling was active when they
+ * @property moves the moves in physical peg numbers, whatever labeling was active when they
  *   were made. When the recipe is applied, the same numbers are read as labels under the
- *   labelling current at that time.
+ *   labeling current at that time.
  * @property startPeg the physical peg (1 to 3) the solved game started on.
  * @property goalPeg the physical peg (1 to 3) the solved game ended on. Both are shown with
  *   the recipe; applying it never uses them.
@@ -75,7 +75,7 @@ sealed interface ApplyResult {
      *
      * @property recipe the recipe that was applied.
      * @property rebinding the three-panel view of the whole recipe under the current
-     *   labelling; `null` under the default labelling.
+     *   labeling; `null` under the default labeling.
      * @property appliedMoves the moves that were made, in physical peg numbers.
      * @property stoppedMessage why the replay stopped early, or `null` when every move of the
      *   recipe was made.
@@ -95,8 +95,8 @@ sealed interface ApplyResult {
  * One piece of a comparison line (feature-spec §4.12).
  *
  * @property text the text of the piece.
- * @property colourLabel the colour label (1, 2 or 3) it is drawn in, or 0 for the default
- *   colour. A peg of the first recipe and its image in the second share a colour label.
+ * @property colourLabel the color label (1, 2 or 3) it is drawn in, or 0 for the default
+ *   color. A peg of the first recipe and its image in the second share a color label.
  */
 data class ComparisonSegment(val text: String, val colourLabel: Int)
 
@@ -122,16 +122,16 @@ sealed interface CompareResult {
      * @property renaming `renaming[p - 1]` is the peg that peg `p` of the first recipe becomes.
      * @property heading the line naming both recipes, their pegs and the disc count.
      * @property renamingRows the renaming as a table: one row per peg `p` of the first recipe,
-     *   two segments each (`peg p`, and the peg it becomes), both in the colour of `p`'s role.
+     *   two segments each (`peg p`, and the peg it becomes), both in the color of `p`'s role.
      * @property bindingRows the roles I, T and G as variables: one row per role, two segments
-     *   each (`I = <peg>` for each recipe), both in the role's colour.
+     *   each (`I = <peg>` for each recipe), both in the role's color.
      * @property rebindingRows the renaming in the first recipe's letters: one row per role, two
-     *   segments each (the role, and the role of the peg it becomes), each in its role's colour.
+     *   segments each (the role, and the role of the peg it becomes), each in its role's color.
      * @property firstMoves the first recipe's moves, one row per step (`<step>: <from> -> <to>`,
-     *   empty past its end), as segments with each peg number in its colour.
-     * @property secondMoves the second recipe's moves, one row per step, as coloured segments; a
+     *   empty past its end), as segments with each peg number in its color.
+     * @property secondMoves the second recipe's moves, one row per step, as colored segments; a
      *   step whose moves differ under the renaming ends in `  *`.
-     * @property steps each step renamed beside the second recipe's move, as coloured segments:
+     * @property steps each step renamed beside the second recipe's move, as colored segments:
      *   the line shown under the lists for the selected step.
      * @property summary the line counting the steps that differ.
      * @property differing how many steps differ (each is marked `*`).

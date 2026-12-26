@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Install the Android SDK into ANDROID_SDK_ROOT: the command-line tools at a pinned
 # build, then platform-tools (adb, for `make local-deploy`), one platform and one
-# build-tools through sdkmanager, with the licences accepted. The pins arrive in the
+# build-tools through sdkmanager, with the licenses accepted. The pins arrive in the
 # environment from the Dockerfile's ARGs.
 set -euo pipefail
 : "${ANDROID_SDK_ROOT:?}" "${CMDLINE_TOOLS_VERSION:?}" "${ANDROID_PLATFORM:?}" "${ANDROID_BUILD_TOOLS:?}"

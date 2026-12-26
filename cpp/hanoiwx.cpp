@@ -7,10 +7,10 @@
 // engine (src/*.hpp). Loaded at runtime (wxXmlResource::Load), so there is no
 // compile-time XRC constraint. Feature parity with hanoigui.py and the
 // UI-independent feature spec (tasks/reference/feature-spec.md): menubar, board
-// coloured by LABEL (physical 1,2,3 reference shown when relabelled), move
+// colored by LABEL (physical 1,2,3 reference shown when relabeled), move
 // buttons in the current labels (only the legal ones enabled), the recipe list
 // with Save (post-win) / Apply / Show, and the three-panel rebinding dialog on
-// a relabelled apply/move. Keep the view thin -- logic lives in src/.
+// a relabeled apply/move. Keep the view thin -- logic lives in src/.
 
 #include "model.hpp"
 #include "presenter.hpp"
@@ -39,7 +39,7 @@
 
 namespace {
 
-// Green / orange / purple, indexed by 0-indexed LABEL -- colour tracks the
+// Green / orange / purple, indexed by 0-indexed LABEL -- color tracks the
 // label, not the physical peg (matches the ImGui front-end and
 // presenter.peg_color). Darker shades of the Okabe-Ito colour-blind-safe set,
 // with no blue, so they read on a light or dark list, a selected row and the
@@ -49,15 +49,15 @@ const std::array<wxColour, 3> kLabelColours{wxColour(0, 134, 98),
                                             wxColour(173, 119, 0),
                                             wxColour(163, 97, 134)};
 
-// A selected row in a coloured list: pale, with dark plain text, in place of
-// the theme's highlight, on which no label colour reads.
+// A selected row in a colored list: pale, with dark plain text, in place of
+// the theme's highlight, on which no label color reads.
 const wxColour kSelectedRowBackground(228, 228, 228);
 const wxColour kSelectedRowText(0, 0, 0);
 
 // An HTML list box whose selected row stays readable in label colours: the
-// row is drawn on kSelectedRowBackground, a label colour stays, and plain text
+// row is drawn on kSelectedRowBackground, a label color stays, and plain text
 // turns dark. wx asks GetSelectedTextColour once per piece of text, with that
-// piece's own colour.
+// piece's own color.
 class ColouredHtmlListBox : public wxSimpleHtmlListBox {
  public:
   explicit ColouredHtmlListBox(wxWindow* parent)
@@ -74,8 +74,8 @@ class ColouredHtmlListBox : public wxSimpleHtmlListBox {
   }
 };
 
-// Disc colour follows disc SIZE (identity), not the peg -- a disc keeps its
-// colour as it moves. Ten colours (cycles past 10). Ported from
+// Disc color follows disc SIZE (identity), not the peg -- a disc keeps its
+// color as it moves. Ten colors (cycles past 10). Ported from
 // board_renderers.py _DISC_COLOURS so the wx board matches the wxPython one.
 const std::array<wxColour, 10> kDiscColours{wxColour(232, 80, 80),
                                             wxColour(232, 145, 70),
@@ -89,7 +89,7 @@ const std::array<wxColour, 10> kDiscColours{wxColour(232, 80, 80),
                                             wxColour(185, 145, 110)};
 
 // Board palette, ported from board_renderers.py: background gradient, peg
-// cylinder gradient, base bar, the per-disc drop shadow, reference-label grey.
+// cylinder gradient, base bar, the per-disc drop shadow, reference-label gray.
 const wxColour kBgTop(45, 52, 68);
 const wxColour kBgBottom(20, 26, 38);
 const wxColour kPegLight(200, 162, 110);
@@ -180,7 +180,7 @@ void draw_disc(wxGraphicsContext& gc,
   gc.DrawPath(path);
 }
 
-// A coloured circular badge with a centred number (the peg label).
+// A colored circular badge with a centered number (the peg label).
 void draw_badge(wxGraphicsContext& gc,
                 double cx,
                 double cy,
@@ -232,8 +232,8 @@ wxString find_xrc() {
 }
 
 // The board: a custom-drawn wxPanel (graphics by default; a text listing under
-// View -> Board Style -> Text). Colour follows the label; the physical 1,2,3
-// reference is shown under the labels when relabelled.
+// View -> Board Style -> Text). Color follows the label; the physical 1,2,3
+// reference is shown under the labels when relabeled.
 class BoardView {
  public:
   void attach(wxWindow* slot) { slot_ = slot; }
@@ -256,8 +256,8 @@ class BoardView {
 
   // Graphics board, ported faithfully from the Python GraphicsBoardRenderer
   // (board_renderers.py): a background gradient, a base bar, cylinder pegs,
-  // size-coloured gradient rounded discs with a drop shadow, and label badges
-  // (+ the physical 1,2,3 reference row when relabelled). Uses
+  // size-colored gradient rounded discs with a drop shadow, and label badges
+  // (+ the physical 1,2,3 reference row when relabeled). Uses
   // wxGraphicsContext for antialiasing + gradients -- C++ wxWidgets has it
   // (unlike Rust's wxDragon, which was limited to wxDC and drew flat
   // rectangles).
@@ -317,7 +317,7 @@ class BoardView {
       gc.DrawPath(pegp);
     }
 
-    // Discs bottom-up; colour by SIZE so a disc keeps its colour as it moves.
+    // Discs bottom-up; color by SIZE so a disc keeps its color as it moves.
     for (int peg = 0; peg < 3; ++peg) {
       const double cx = peg_cx[static_cast<std::size_t>(peg)];
       const std::vector<int>& stack =
@@ -366,7 +366,7 @@ class BoardView {
       }
     }
 
-    // The dragged disc follows the cursor, drawn on top in its size colour.
+    // The dragged disc follows the cursor, drawn on top in its size color.
     if (drag_src_ >= 0) {
       const double dw = disc_width(drag_size_, n, max_disc_w);
       draw_disc(gc,
@@ -459,7 +459,7 @@ class BoardView {
       slot_->Refresh();
     }
   }
-  // The physical peg (0,1,2) whose centre is nearest x -- forgiving targeting.
+  // The physical peg (0,1,2) whose center is nearest x -- forgiving targeting.
   int peg_at(double x) const {
     int best = 0;
     for (int i = 1; i < 3; ++i) {
@@ -481,7 +481,7 @@ class BoardView {
   const hanoi::Game* game_ = nullptr;
   hanoi::Labelling labelling_ = hanoi::Labelling::OneTwoThree;
   bool graphics_ = true;
-  // Peg centres captured each paint, for mouse hit-testing; the in-progress
+  // Peg centers captured each paint, for mouse hit-testing; the in-progress
   // drag (physical src peg, its disc size, cursor position); the interactive
   // flag; and the drop callback (physical from/to pegs -> the frame).
   std::array<double, 3> geo_cx_{};
@@ -520,7 +520,7 @@ class LegalMoveDiagram : public wxPanel {
     draw_example(*gc, half, half, false);
   }
 
-  // One two-disc stack centred in [x0, x0+width]: wide-under-narrow when legal,
+  // One two-disc stack centered in [x0, x0+width]: wide-under-narrow when legal,
   // else narrow-under-wide struck through, with a caption.
   void draw_example(wxGraphicsContext& gc,
                     double x0,
@@ -1239,7 +1239,7 @@ class HanoiFrame : public wxFrame {
   }
 
   // Recipe menu -> <name> -> Apply: replay the recipe under the current
-  // labelling; under a relabelling, pop the three-panel rebinding teaching
+  // labeling; under a relabeling, pop the three-panel rebinding teaching
   // view (hanoigui.py _apply_recipe_by_name).
   void apply_recipe_by_name(const std::string& name) {
     const hanoi::Recipe* r = registry_.get(name);
@@ -1344,9 +1344,9 @@ class HanoiFrame : public wxFrame {
     });
   }
 
-  // A list row of coloured segments as HTML in a fixed-width font: a
-  // segment with colour label 0 is plain, one with label `n` is bold in label
-  // n's colour. An empty row is a non-breaking space, so it keeps its height.
+  // A list row of colored segments as HTML in a fixed-width font: a
+  // segment with color label 0 is plain, one with label `n` is bold in label
+  // n's color. An empty row is a non-breaking space, so it keeps its height.
   static wxString segments_html(const std::vector<hanoi::Segment>& segments) {
     wxString html = "<tt>";
     for (const hanoi::Segment& segment : segments) {
@@ -1372,8 +1372,8 @@ class HanoiFrame : public wxFrame {
   // HTML lists (selecting a step selects it in both, and they scroll
   // together), and the selected step renamed with the summary; to the right
   // of everything, the roles I, T and G as variables, each recipe's peg for
-  // each. Every peg number is in its role's colour, so a peg of the first
-  // recipe and its image in the second share a colour.
+  // each. Every peg number is in its role's color, so a peg of the first
+  // recipe and its image in the second share a color.
   void show_compare_dialog() {
     const std::vector<std::string> names = registry_.names();
     if (names.size() < 2) {
@@ -1399,7 +1399,7 @@ class HanoiFrame : public wxFrame {
     const wxFont bold(wxFontInfo(12).Family(wxFONTFAMILY_TELETYPE).Bold());
     auto* heading = new wxStaticText(&dlg, wxID_ANY, "");
     // The renaming table and the variables table: two header cells, then
-    // three coloured rows each.
+    // three colored rows each.
     auto* table = new wxFlexGridSizer(2, 4, 24);
     auto* bindings = new wxFlexGridSizer(2, 4, 24);
     std::array<wxStaticText*, 8> cells{};
@@ -1420,7 +1420,7 @@ class HanoiFrame : public wxFrame {
       cell->SetFont(bold);
       rebindings->Add(cell);
     }
-    // Write a table's names, then its coloured rows.
+    // Write a table's names, then its colored rows.
     const auto fill =
         [](std::array<wxStaticText*, 8>& targets,
            const std::array<std::string, 2>& header,
@@ -1439,7 +1439,7 @@ class HanoiFrame : public wxFrame {
           }
         };
     std::array<wxStaticText*, 2> list_headers{};
-    // HTML list boxes, so each peg number in a row can have its colour.
+    // HTML list boxes, so each peg number in a row can have its color.
     std::array<wxSimpleHtmlListBox*, 2> lists{};
     auto* columns = new wxBoxSizer(wxHORIZONTAL);
     for (std::size_t side = 0; side < 2; ++side) {
@@ -1472,8 +1472,8 @@ class HanoiFrame : public wxFrame {
       for (const hanoi::Segment& segment :
            hanoi::renamed_step_segments(*comparison,
                                         static_cast<std::size_t>(index) + 1)) {
-        // SetDefaultStyle merges, so a plain piece names the plain colour,
-        // or it would keep the last peg's colour.
+        // SetDefaultStyle merges, so a plain piece names the plain color,
+        // or it would keep the last peg's color.
         step_line->SetDefaultStyle(
             segment.colour_label == 0
                 ? wxTextAttr(plain, wxNullColour, mono)
@@ -1598,7 +1598,7 @@ class HanoiFrame : public wxFrame {
   }
 
   // Recipe menu -> <name> -> View: show a saved recipe's steps; under a
-  // relabelling, the three-panel rebinding view instead (hanoigui.py
+  // relabeling, the three-panel rebinding view instead (hanoigui.py
   // _view_recipe).
   void view_recipe(const std::string& name) {
     const hanoi::Recipe* r = registry_.get(name);
@@ -1949,7 +1949,7 @@ class HanoiFrame : public wxFrame {
   void on_help_howto(wxCommandEvent&) { show_howto_dialog(); }
 
   // Shows `text` on the feedback line under the board, a refused action in the
-  // error colour (ui-design-principles ruling 8). An empty text keeps the
+  // error color (ui-design-principles ruling 8). An empty text keeps the
   // line's height, so the board does not move.
   void set_status(const wxString& text, bool refused = false) {
     if (feedback_ == nullptr) {

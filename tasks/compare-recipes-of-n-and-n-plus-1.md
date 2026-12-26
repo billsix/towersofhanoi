@@ -22,6 +22,6 @@ exists.
 
 ## Context
 
-- Same-N Compare (the task above) gives the mapping rule, colours and layout to reuse.
+- Same-N Compare (the task above) gives the mapping rule, colors and layout to reuse.
 - Book chapters `docs/source/byhand*` teach exactly this N → N+1 step; the comparison
   should use their wording.

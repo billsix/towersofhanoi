@@ -8,14 +8,14 @@
 //
 // The UI follows the three-tier learning flow (feature-spec.md §3.5, realized in
 // the wxPython oracle): Tier 1 is always visible (board, goal line, move history,
-// feedback, How-to-Play); Tier 2 (relabelling, saving/recipes) unlocks at the
-// first win; Tier 3 keeps relabelling and recipes on the menu bar, out of the
+// feedback, How-to-Play); Tier 2 (relabeling, saving/recipes) unlocks at the
+// first win; Tier 3 keeps relabeling and recipes on the menu bar, out of the
 // always-visible workspace.
 // @ts-check
 
 // --- IPC view-models: the serde shapes the Rust `#[tauri::command]`s return
 // (src-tauri/src/main.rs). Field names are serde's snake_case; Rust `Option<T>`
-// serialises to `T | null`. These are the one-serde-view boundary. -------------
+// serializes to `T | null`. These are the one-serde-view boundary. -------------
 
 /**
  * One saved recipe's summary (Rust `RecipeInfo`).
@@ -33,7 +33,7 @@
  * `relabelled` gates the panel.
  * @typedef {object} ApplyView
  * @property {string} name
- * @property {boolean} relabelled
+ * @property {boolean} relabeled
  * @property {[number, number][]} recipe_moves
  * @property {[number, number][]} rebinding
  * @property {[number, number][]} rebound_moves
@@ -118,7 +118,7 @@ let dragX = 0;
 let dragY = 0;
 
 /**
- * The three peg-centre x-coordinates on a `w`-wide canvas. Shared by the board
+ * The three peg-center x-coordinates on a `w`-wide canvas. Shared by the board
  * drawing and the drag hit-test so they agree on where the pegs are.
  * @param {number} w
  * @returns {number[]}
@@ -131,7 +131,7 @@ function boardPegCentres(w) {
 }
 
 /**
- * The physical peg (0,1,2) whose centre is nearest `x` on a `w`-wide canvas --
+ * The physical peg (0,1,2) whose center is nearest `x` on a `w`-wide canvas --
  * forgiving drop targeting.
  * @param {number} x
  * @param {number} w
@@ -149,7 +149,7 @@ function nearestPeg(x, w) {
 // --- Graphics board (a <canvas> mirror of the wxDragon DC board; same palettes,
 // disc-width curve and layout as rust/hanoi-gui/src/main.rs::draw_board_dc) -----
 
-// Disc colour by size (1-indexed); cycles past 10 discs.
+// Disc color by size (1-indexed); cycles past 10 discs.
 /** @type {[number, number, number][]} */
 const DISC_RGB = [
   [232, 80, 80],
@@ -163,7 +163,7 @@ const DISC_RGB = [
   [220, 110, 200],
   [185, 145, 110],
 ];
-// Label-badge colour by 0-indexed label: green / orange / purple, darker shades
+// Label-badge color by 0-indexed label: green / orange / purple, darker shades
 // of the Okabe-Ito colour-blind-safe set with no blue (feature-spec §3).
 /** @type {[number, number, number][]} */
 const LABEL_RGB = [[0, 134, 98], [173, 119, 0], [163, 97, 134]];
@@ -181,11 +181,11 @@ function el(id) {
   return /** @type {HTMLElement} */ (document.getElementById(id));
 }
 
-// Board colours that follow the OS light/dark theme. `prefers-color-scheme` in
+// Board colors that follow the OS light/dark theme. `prefers-color-scheme` in
 // the webview reflects the desktop's configured theme on all three OSes
 // (WKWebView / WebView2 / WebKitGTK), so reading the resolved CSS custom
 // properties (style.css's token layer) gives the active palette. The wood and
-// disc colours above stay theme-independent. refreshBoardTheme() re-reads these,
+// disc colors above stay theme-independent. refreshBoardTheme() re-reads these,
 // at startup and whenever the OS theme flips while the app is open.
 const boardTheme = {
   surface: "rgb(30,36,50)",
@@ -193,7 +193,7 @@ const boardTheme = {
 };
 
 /**
- * Re-read the themeable board colours from the CSS custom properties, so the
+ * Re-read the themeable board colors from the CSS custom properties, so the
  * canvas board matches the current OS light/dark setting.
  * @returns {void}
  */
@@ -239,8 +239,8 @@ function roundRect(ctx, x, y, w, h, r) {
 }
 
 /**
- * Paint the <canvas> board from a snapshot: base bar, pegs, size-coloured discs,
- * and the active label badges (+ the 1-2-3 reference row when relabelled).
+ * Paint the <canvas> board from a snapshot: base bar, pegs, size-colored discs,
+ * and the active label badges (+ the 1-2-3 reference row when relabeled).
  * @param {Snapshot} s
  * @returns {void}
  */
@@ -286,7 +286,7 @@ function drawBoard(s) {
     roundRect(ctx, cx - pegW / 2, pegTopY, pegW, pegH, pegW / 2);
   }
 
-  // Discs (bottom-up), coloured by size.
+  // Discs (bottom-up), colored by size.
   s.towers.forEach((stack, p) => {
     const cx = pegCentres[p];
     stack.forEach((size, idx) => {
@@ -301,7 +301,7 @@ function drawBoard(s) {
     });
   });
 
-  // Active label badges (coloured circles with the label digit).
+  // Active label badges (colored circles with the label digit).
   const activeLabelY = baseY + baseH + (relabelled ? 18 : labelBandH / 2);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -319,7 +319,7 @@ function drawBoard(s) {
     ctx.fillText(String(label), cx, activeLabelY);
   });
 
-  // Default 1-2-3 reference row when relabelled (the physical peg numbers).
+  // Default 1-2-3 reference row when relabeled (the physical peg numbers).
   if (relabelled) {
     ctx.fillStyle = boardTheme.muted;
     pegCentres.forEach((cx, p) =>
@@ -327,7 +327,7 @@ function drawBoard(s) {
     );
   }
 
-  // The dragged disc follows the pointer, drawn on top in its size colour.
+  // The dragged disc follows the pointer, drawn on top in its size color.
   if (dragSrc !== null) {
     const dw = discWidth(dragSize, n, maxDiscW);
     const colour = DISC_RGB[(dragSize - 1) % DISC_RGB.length];
@@ -395,7 +395,7 @@ function render(s) {
   /**
    * The on-invoke three-panel rebinding view (feature-spec §4.8): the recipe's own
    * moves | the label→peg rebinding | the rebound physical moves, plus the per-step
-   * replay log. Shown only under a non-default labelling (nothing to teach otherwise).
+   * replay log. Shown only under a non-default labeling (nothing to teach otherwise).
    * @param {ApplyView|null} apply
    * @returns {void}
    */
@@ -489,7 +489,7 @@ function render(s) {
    * the shared wording from the backend `win_celebration` command (so the webview
    * reads identically to the other front-ends; the recipe teaching on the first
    * win only), with a single "Got it" dismiss and NO Save button. The inline
-   * rebinding view of a relabelled winning apply stays on the page behind it;
+   * rebinding view of a relabeled winning apply stays on the page behind it;
    * the save is offered at the New Game boundary (`maybeOfferSaveBeforeDiscard`).
    * @param {boolean} firstWin
    * @returns {Promise<void>}
@@ -523,7 +523,7 @@ function render(s) {
   }
 
   /**
-   * Fill the Relabel menu: one item per permutation, the active labelling marked,
+   * Fill the Relabel menu: one item per permutation, the active labeling marked,
    * all disabled while the current game is already solved.
    * @param {Snapshot} s
    * @returns {void}
@@ -567,7 +567,7 @@ function render(s) {
     message = `Solved in ${s.moves} moves — save it as a recipe to replay it.`;
   }
   // The feedback line under the board (ui-design-principles ruling 8): a refusal
-  // in the error colour; the element keeps its height while empty.
+  // in the error color; the element keeps its height while empty.
   el("message").textContent = message;
   el("message").classList.toggle("refused", s.refused);
 
@@ -687,7 +687,7 @@ async function moveFromHere(from, to) {
  */
 
 /**
- * Append segments to an element, each peg number in its label colour.
+ * Append segments to an element, each peg number in its label color.
  * @param {HTMLElement} parent
  * @param {Segment[]} segments
  * @returns {void}
@@ -717,8 +717,8 @@ const REBINDING_HEADING = "Rebinding (in the first recipe's letters)";
  * columns of one table (so a click selects the step in both and they scroll
  * together), and the selected step renamed; to the right of everything, the
  * roles I, T and G as variables, each recipe's peg for each. Every peg number
- * is drawn in its role's colour, so a peg of the first recipe and its image in
- * the second share a colour.
+ * is drawn in its role's color, so a peg of the first recipe and its image in
+ * the second share a color.
  * @param {string[]} names the saved recipe names (at least two)
  * @returns {Promise<void>}
  */

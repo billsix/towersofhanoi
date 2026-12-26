@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 
 # The Android subproject of hanoi: a Kotlin app (XML layouts, stock AndroidX) in two
-# flavours, over an engine written in Kotlin (kotlinEngine) or over the repository's Rust
+# flavors, over an engine written in Kotlin (kotlinEngine) or over the repository's Rust
 # crate called through UniFFI (rustEngine). Self-contained: its own image, which holds
 # the JDK, the Android SDK, the Gradle dependency cache and, for the Rust engine, the
 # NDK, a Rust toolchain and the crates, so every Gradle and cargo run here is offline.
@@ -16,7 +16,7 @@ REPO_MOUNT = /$(CONTAINER_NAME)
 PODMAN_RUN_FLAGS ?= $(if $(filter 1,$(NESTED_PODMAN)),$(if $(shell test -w /sys/fs/cgroup/cgroup.subtree_control || echo ro),--cgroups=disabled))
 
 # USE_RUST_ENGINE puts the Rust engine's toolchain in the image (the NDK, rustup with the
-# Android targets, cargo-ndk, the crates) and adds the rustEngine flavour to build, test,
+# Android targets, cargo-ndk, the crates) and adds the rustEngine flavor to build, test,
 # lint and build-no-network. On by default; a lean MINIMAL_IMAGE=1 build drops it, and
 # every target then works on the Kotlin engine alone. Pass the same value to the run
 # targets as the image was built with.

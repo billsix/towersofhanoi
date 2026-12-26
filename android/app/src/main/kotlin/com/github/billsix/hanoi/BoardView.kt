@@ -18,8 +18,8 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * The board drawn on a canvas: three pegs, each with its current label in the colour of
- * that label, and the discs, sized and coloured by their number. Under a labelling other
+ * The board drawn on a canvas: three pegs, each with its current label in the color of
+ * that label, and the discs, sized and colored by their number. Under a labeling other
  * than the default, the physical peg numbers are written beneath the labels.
  *
  * Each third of the view is the touch target of one peg; a tap reports the physical peg
@@ -138,7 +138,7 @@ class BoardView @JvmOverloads constructor(
 
             drawDiscs(canvas, shown.discCount, peg, centre, columnWidth, baseY, discHeight)
 
-            // The label in its colour, and the physical number beneath when they differ.
+            // The label in its color, and the physical number beneath when they differ.
             val labelY: Float = baseY + (BASE_DP + GAP_DP) * density + labelRadius
             fillPaint.color = labelColor
             canvas.drawCircle(centre, labelY, labelRadius, fillPaint)
@@ -202,7 +202,7 @@ class BoardView @JvmOverloads constructor(
         }
     }
 
-    /** How far below the baseline the vertical centre of the current text size lies. */
+    /** How far below the baseline the vertical center of the current text size lies. */
     private fun textCentreOffset(): Float = (textPaint.descent() + textPaint.ascent()) / 2f
 
     /** The physical number of the peg whose third of the view holds [x]. */

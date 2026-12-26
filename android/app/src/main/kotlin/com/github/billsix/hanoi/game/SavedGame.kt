@@ -13,7 +13,7 @@ import com.github.billsix.hanoi.engine.Recipe
  * @property discCount the disc count of the current game.
  * @property startPeg the peg number the current game's discs started on.
  * @property goalPeg the peg number the current game is won on.
- * @property labelling the current labelling.
+ * @property labeling the current labeling.
  * @property moves the moves of the current game in physical peg numbers.
  * @property recipes the saved recipes.
  * @property hasWon whether a game was won in the session, which unlocks relabel and recipes.
@@ -186,7 +186,7 @@ data class SavedGame(
  *
  * Each recipe is replayed in a game of its own disc count and pegs and saved under its name; a past
  * win is made known to the engine by winning a one-disc game when no recipe replay did; then
- * the current game is replayed and the labelling set. A recipe or a game whose moves the
+ * the current game is replayed and the labeling set. A recipe or a game whose moves the
  * engine refuses is replayed up to the refused move.
  */
 fun restoreSession(saved: SavedGame, engineFactory: (Int) -> HanoiEngine): GameSession {
@@ -213,7 +213,7 @@ fun restoreSession(saved: SavedGame, engineFactory: (Int) -> HanoiEngine): GameS
 
 /**
  * Makes [moves], given in physical peg numbers, on the current game of [engine], which
- * wears the default labelling. Stops at the first refused move.
+ * wears the default labeling. Stops at the first refused move.
  *
  * @return whether every move was made.
  */

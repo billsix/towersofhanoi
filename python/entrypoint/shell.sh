@@ -1,6 +1,6 @@
 # Fail-fast setup: a failed editable install aborts rather than dropping you into a
 # half-set-up tree. The final `exec bash` is a FRESH bash not under -e, so
-# interactive/script behaviour is unchanged. The package + its deps are already baked
+# interactive/script behavior is unchanged. The package + its deps are already baked
 # into the image; this re-installs editable from the live mount so host edits win.
 set -e
 cd /hanoi-python

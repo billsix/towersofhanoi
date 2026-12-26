@@ -17,11 +17,11 @@ rebinding view").
 
 Compare Recipes now shows the roles of the pegs as variables: a Variables table to the
 right of the comparison gives each recipe's peg for **I** (initial), **T** (temporary)
-and **G** (goal), and every peg number is coloured by its role. This task decides
-whether the **recipe view** (§4.7, Recipe → View) and the **three-panel rebinding view**
-(§4.8, on apply) show the same variables, and how. Done means the open questions are
-answered, §4.7 and §4.8 of `tasks/reference/feature-spec.md` say what appears, and every
-front-end shows it.
+and **G** (goal), and every peg number is colored by its role. This task decides whether
+the **recipe view** (§4.7, Recipe → View) and the **three-panel rebinding view** (§4.8,
+on apply) show the same variables, and how. Done means the open questions are answered,
+§4.7 and §4.8 of `tasks/reference/feature-spec.md` say what appears, and every front-end
+shows it.
 
 ## Context
 
@@ -44,10 +44,10 @@ front-end shows it.
 
 1. Recipe view: show the recipe's own binding (`I = 1, T = 2, G = 3`) beside its steps,
    with the legend (yes/no)?
-2. Rebinding view: (a) show nothing new (the labelling key is already there), or (b) add
+2. Rebinding view: (a) show nothing new (the labeling key is already there), or (b) add
    the recipe's binding of I, T, G beside the key?
-3. Colours in the recipe view: §4.7 gives the steps no colour today. Should each peg
-   number there be coloured by its role, as in the comparison (yes/no)?
+3. Colors in the recipe view: §4.7 gives the steps no color today. Should each peg
+   number there be colored by its role, as in the comparison (yes/no)?
 
 ## Plan
 

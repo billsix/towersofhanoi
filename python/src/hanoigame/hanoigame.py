@@ -69,7 +69,7 @@ HOWTO_LINES: list[str] = [
     "Type a move ('1 3'), 'history' for your moves, 'help' for all commands.",
 ]
 
-# Curses colour-pair numbers
+# Curses color-pair numbers
 PAIR_DISC: int = 1
 PAIR_DEFAULT: int = 2
 PAIR_MESSAGE: int = 3
@@ -267,7 +267,7 @@ def _redraw(
         # base_y is the bottom row of disc slots. Below that:
         #   base_y + 1: base line
         #   base_y + 2: active label row
-        #   base_y + 3: default reference row (only when relabelled)
+        #   base_y + 3: default reference row (only when relabeled)
         # Then MSG_AREA_LINES + HINT_AREA_LINES + 1 (prompt) at the bottom.
         bottom_reserved: int = MSG_AREA_LINES + HINT_AREA_LINES + 1
         extra_label_row: int = 1 if relabelled else 0
@@ -302,7 +302,7 @@ def _redraw(
         with stdscr_attr(stdscr, color_pair(PAIR_DEFAULT)):
             stdscr.addstr(base_y + 1, start_x, "=" * presenter.total_width(n))
 
-        # Active labels (coloured by current label per peg)
+        # Active labels (colored by current label per peg)
         for i in range(3):
             with stdscr_attr(stdscr, color_pair(peg_color(labelling, i))):
                 stdscr.addstr(
@@ -311,7 +311,7 @@ def _redraw(
                     str(change_labels_on_pegs(labelling, i) + 1),
                 )
 
-        # Default-reference row when relabelled
+        # Default-reference row when relabeled
         if relabelled:
             for i in range(3):
                 with stdscr_attr(
@@ -622,9 +622,9 @@ def _play_game(
         result: DispatchResult = session.dispatch(cmd)
         if result.quit:
             return None
-        # A plain move under a relabelling gets the same three-column rebinding
+        # A plain move under a relabeling gets the same three-column rebinding
         # table `apply` shows (empty otherwise — see move_teaching_lines).
-        # A comparison comes coloured (result.segments); draw that form.
+        # A comparison comes colored (result.segments); draw that form.
         show_lines: list[str | Sequence[Segment]] = [
             *(result.segments or result.lines),
             *session.move_teaching_lines(cmd, result),

@@ -35,7 +35,7 @@ Three axes the maintainer asked CI to cover — **format check**, **test**, **ty
 — across the four languages (Python, Rust, C++, and the Tauri JavaScript). Mapped onto
 the subprojects:
 
-### Python (`python/`) — the canonical implementation + behaviour oracle
+### Python (`python/`) — the canonical implementation + behavior oracle
 
 - **`python-check-format`** — `make check-format USE_EMACS=0 USE_X_WINDOWS=0` (ruff
   format + ruff check, then fail on diff).

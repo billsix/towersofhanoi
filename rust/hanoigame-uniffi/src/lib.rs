@@ -4,7 +4,7 @@
 //! `hanoigame-uniffi` — the `hanoigame` engine behind a UniFFI interface.
 //!
 //! One exported object, [`Engine`], holds a whole session (the game in progress, the
-//! labelling, the move recorder and the saved recipes) and answers with plain records and
+//! labeling, the move recorder and the saved recipes) and answers with plain records and
 //! enums, so a Kotlin or Swift caller never sees a `hanoigame` type. The shape follows the
 //! Android app's `HanoiEngine` interface
 //! (`android/engine-api/src/main/kotlin/com/github/billsix/hanoi/engine/HanoiEngine.kt`),
@@ -170,18 +170,18 @@ fn moves_of(pairs: &[(u32, u32)]) -> Vec<Move> {
 pub struct PegState {
     /// The peg's physical number, 1 to 3.
     pub number: i32,
-    /// The label the peg wears under the board's labelling.
+    /// The label the peg wears under the board's labeling.
     pub label: i32,
     /// The sizes of the discs on the peg, bottom first.
     pub discs: Vec<i32>,
 }
 
-/// A board: where every disc is, and how the pegs are labelled.
+/// A board: where every disc is, and how the pegs are labeled.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BoardState {
     /// The number of discs in the game.
     pub disc_count: i32,
-    /// The labelling the pegs wear.
+    /// The labeling the pegs wear.
     pub labelling: Labelling,
     /// The three pegs in physical order.
     pub pegs: Vec<PegState>,
@@ -304,7 +304,7 @@ pub enum MoveResult {
     Moved {
         /// The move in physical peg numbers.
         physical_move: Move,
-        /// How the labels mapped onto the pegs; absent under the default labelling.
+        /// How the labels mapped onto the pegs; absent under the default labeling.
         rebinding: Option<RebindingView>,
         /// The win state after the move.
         win_state: WinState,
@@ -319,7 +319,7 @@ pub enum MoveResult {
 }
 
 /// The outcome of [`Engine::apply_recipe`].
-// The variants differ in size, but a value lives only until it is serialised for the
+// The variants differ in size, but a value lives only until it is serialized for the
 // caller, and a UniFFI enum field cannot be boxed.
 #[allow(clippy::large_enum_variant)]
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
@@ -335,7 +335,7 @@ pub enum ApplyResult {
     Applied {
         /// The recipe that was applied.
         recipe: Recipe,
-        /// The view of the whole recipe; absent under the default labelling.
+        /// The view of the whole recipe; absent under the default labeling.
         rebinding: Option<RebindingView>,
         /// The moves that were made, in physical peg numbers.
         applied_moves: Vec<Move>,
@@ -353,7 +353,7 @@ pub enum ApplyResult {
 pub struct ComparisonSegment {
     /// The text of the piece.
     pub text: String,
-    /// The colour label (1, 2 or 3) it is drawn in, or 0 for the default colour.
+    /// The color label (1, 2 or 3) it is drawn in, or 0 for the default color.
     pub colour_label: i32,
 }
 
@@ -387,23 +387,23 @@ pub enum CompareResult {
         /// The line naming both recipes, their pegs and the disc count.
         heading: String,
         /// The renaming as a table: one row per peg of the first recipe, two
-        /// segments each (`peg p`, and the peg it becomes, in the colour of `p`'s
+        /// segments each (`peg p`, and the peg it becomes, in the color of `p`'s
         /// role).
         renaming_rows: Vec<Vec<ComparisonSegment>>,
         /// The roles I, T and G as variables: one row per role, two segments
-        /// each (`I = <peg>` for each recipe, in the role's colour).
+        /// each (`I = <peg>` for each recipe, in the role's color).
         binding_rows: Vec<Vec<ComparisonSegment>>,
         /// The renaming in the first recipe's letters: one row per role, two
         /// segments each (the role, and the role of the peg it becomes, each in
-        /// its role's colour).
+        /// its role's color).
         rebinding_rows: Vec<Vec<ComparisonSegment>>,
         /// The first recipe's moves, one row per step (`<step>: <from> -> <to>`,
-        /// empty past its end), as coloured segments.
+        /// empty past its end), as colored segments.
         first_moves: Vec<Vec<ComparisonSegment>>,
-        /// The second recipe's moves, one row per step, as coloured segments; a
+        /// The second recipe's moves, one row per step, as colored segments; a
         /// step whose moves differ under the renaming ends in `  *`.
         second_moves: Vec<Vec<ComparisonSegment>>,
-        /// Each step renamed beside the second recipe's move, as coloured
+        /// Each step renamed beside the second recipe's move, as colored
         /// segments: the line shown under the lists for the selected step.
         steps: Vec<Vec<ComparisonSegment>>,
         /// The line counting the steps that differ.
@@ -420,7 +420,7 @@ pub enum CompareResult {
 pub struct CommandResult {
     /// The command's output lines.
     pub lines: Vec<String>,
-    /// The rebinding table of a successful move under a non-default labelling.
+    /// The rebinding table of a successful move under a non-default labeling.
     pub teaching_lines: Vec<String>,
     /// Whether the command asked to leave the game.
     pub quit: bool,
@@ -512,7 +512,7 @@ impl Session {
         }
     }
 
-    /// `game` as a board under the current labelling.
+    /// `game` as a board under the current labeling.
     fn board_of(&self, game: &HanoiGame) -> BoardState {
         BoardState {
             disc_count: int(game.num_disks),
@@ -532,8 +532,8 @@ impl Session {
         }
     }
 
-    /// The three-panel view of `label_moves` under the current labelling; `None` under
-    /// the default labelling.
+    /// The three-panel view of `label_moves` under the current labeling; `None` under
+    /// the default labeling.
     fn rebinding_view(
         &self,
         label_moves: &[(u32, u32)],
@@ -679,10 +679,10 @@ fn checked_disc_count(disc_count: i32) -> Result<u32, EngineError> {
     }
 }
 
-/// One hanoi session: the game in progress, the current labelling, the move history and
+/// One hanoi session: the game in progress, the current labeling, the move history and
 /// the recipes saved since the engine was created.
 ///
-/// Calls are serialised by an internal lock, so the object may be shared between threads.
+/// Calls are serialized by an internal lock, so the object may be shared between threads.
 #[derive(uniffi::Object)]
 pub struct Engine {
     session: Mutex<Session>,
@@ -731,12 +731,12 @@ impl Engine {
         )
     }
 
-    /// The labelling the pegs currently wear.
+    /// The labeling the pegs currently wear.
     pub fn labelling(&self) -> Labelling {
         self.session().labelling.into()
     }
 
-    /// The board of the current game under the current labelling.
+    /// The board of the current game under the current labeling.
     pub fn board(&self) -> BoardState {
         let session: MutexGuard<'_, Session> = self.session();
         session.board_of(&session.game)
@@ -812,13 +812,13 @@ impl Engine {
         )
     }
 
-    /// The "How to play" text: the goal, the two rules and the relabelling method.
+    /// The "How to play" text: the goal, the two rules and the relabeling method.
     pub fn how_to_play_text(&self) -> String {
         HOW_TO_PLAY_TEXT.to_string()
     }
 
     /// Starts a fresh game of `disc_count` discs (1 to 30) on peg `start_peg`, won on peg
-    /// `goal_peg` (peg numbers 1 to 3, different): the default labelling, an empty
+    /// `goal_peg` (peg numbers 1 to 3, different): the default labeling, an empty
     /// history. Saved recipes and the session's win record are kept.
     pub fn new_game(
         &self,
@@ -847,13 +847,13 @@ impl Engine {
         Ok(())
     }
 
-    /// Moves the top disc from the peg labelled `from_label` to the peg labelled
+    /// Moves the top disc from the peg labeled `from_label` to the peg labeled
     /// `to_label`, if that is legal, and records the move.
     pub fn make_move(&self, from_label: i32, to_label: i32) -> MoveResult {
         self.session().make_move(from_label, to_label)
     }
 
-    /// Sets the current labelling and returns the confirmation line. No disc moves.
+    /// Sets the current labeling and returns the confirmation line. No disc moves.
     pub fn relabel(&self, labelling: Labelling) -> String {
         let labelling: hanoigame::Labelling = labelling.into();
         let labels: [u32; 3] = [0, 1, 2].map(|tower_index| {
@@ -866,7 +866,7 @@ impl Engine {
     }
 
     /// The board as it was after the first `move_count` moves of the current game
-    /// (clamped to the history), under the current labelling. The game is unchanged.
+    /// (clamped to the history), under the current labeling. The game is unchanged.
     pub fn board_after(&self, move_count: i32) -> BoardState {
         let mut session: MutexGuard<'_, Session> = self.session();
         let earlier: HanoiGame =
@@ -911,7 +911,7 @@ impl Engine {
         self.session().registry.get(&name).map(Recipe::from)
     }
 
-    /// Replays the recipe named `name` under the current labelling, stopping at the
+    /// Replays the recipe named `name` under the current labeling, stopping at the
     /// first illegal move. Every move made is recorded in the history.
     pub fn apply_recipe(&self, name: String) -> ApplyResult {
         self.session().apply_recipe(name)

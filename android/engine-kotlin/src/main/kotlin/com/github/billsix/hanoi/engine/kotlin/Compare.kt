@@ -39,11 +39,11 @@ internal data class Comparison(
     val rows: List<ComparisonRow>,
 ) {
     /**
-     * The colour label (1, 2 or 3) of [peg]: its role's colour. A peg's role in its recipe is I
-     * (initial, the start peg), T (temporary, the third peg) or G (goal), coloured 1, 2 and 3 in
+     * The color label (1, 2 or 3) of [peg]: its role's color. A peg's role in its recipe is I
+     * (initial, the start peg), T (temporary, the third peg) or G (goal), colored 1, 2 and 3 in
      * every comparison; [renamed] says the peg is named in the second recipe. The renaming maps
      * each role of the first recipe to the same role of the second, so a peg and its image share
-     * a colour.
+     * a color.
      */
     fun colourOf(peg: Int, renamed: Boolean): Int =
         rolePegs(if (renamed) second else first).indexOf(peg) + 1
@@ -52,7 +52,7 @@ internal data class Comparison(
     fun differing(): Int = rows.count { row: ComparisonRow -> !row.matches }
 }
 
-/** The roles of the three pegs in a recipe, in colour order: I (initial), T (temporary), G (goal). */
+/** The roles of the three pegs in a recipe, in color order: I (initial), T (temporary), G (goal). */
 internal val ROLES: List<String> = listOf("I", "T", "G")
 
 /** What the role letters stand for. */
@@ -113,7 +113,7 @@ internal fun comparisonHeading(comparison: Comparison): String {
 
 /**
  * The renaming as a table: one row per peg `p` of the first recipe, `peg p` beside the peg it
- * becomes in the second, both in the colour of `p`'s role.
+ * becomes in the second, both in the color of `p`'s role.
  */
 internal fun renamingRows(comparison: Comparison): List<List<ComparisonSegment>> =
     (1..3).map { peg: Int ->
@@ -125,7 +125,7 @@ internal fun renamingRows(comparison: Comparison): List<List<ComparisonSegment>>
 
 /**
  * The roles as variables: one row per role, `I = <peg>` for the first recipe beside the same
- * for the second, both in the role's colour, so a reader sees the colours as the variables I, T
+ * for the second, both in the role's color, so a reader sees the colors as the variables I, T
  * and G, bound to different pegs by each recipe.
  */
 internal fun bindingRows(comparison: Comparison): List<List<ComparisonSegment>> {
@@ -143,7 +143,7 @@ internal fun bindingRows(comparison: Comparison): List<List<ComparisonSegment>> 
  * The renaming read in the first recipe's variables, one row per role: the role (I, T or G) of
  * one of the first recipe's pegs, and the role in the first recipe of the peg it becomes.
  * `I -> I, T -> G, G -> T` says the second recipe is the first with its T and G pegs swapped.
- * Each letter is drawn in its own role's colour.
+ * Each letter is drawn in its own role's color.
  */
 internal fun rebindingRows(comparison: Comparison): List<List<ComparisonSegment>> {
     val firsts: List<Int> = rolePegs(comparison.first)
@@ -154,9 +154,9 @@ internal fun rebindingRows(comparison: Comparison): List<List<ComparisonSegment>
 }
 
 /**
- * One recipe's moves as coloured list rows, one per step of the comparison:
- * `<step>: <from> -> <to>` with each peg number its own segment, coloured by
- * [Comparison.colourOf] (the second recipe's pegs in the colour of the first-recipe peg that
+ * One recipe's moves as colored list rows, one per step of the comparison:
+ * `<step>: <from> -> <to>` with each peg number its own segment, colored by
+ * [Comparison.colourOf] (the second recipe's pegs in the color of the first-recipe peg that
  * renames to them), ending in a plain `  *` when the step's moves differ under the renaming,
  * and empty past the end of a shorter recipe, so the two lists line up step for step. [second]
  * picks the second recipe.
@@ -184,7 +184,7 @@ internal fun comparisonList(comparison: Comparison, second: Boolean): List<Strin
 
 /**
  * One step (1-indexed) of the first recipe renamed, beside the second's move, each peg number
- * its own segment coloured by [Comparison.colourOf].
+ * its own segment colored by [Comparison.colourOf].
  */
 internal fun renamedStepSegments(comparison: Comparison, step: Int): List<ComparisonSegment> {
     val row: ComparisonRow = comparison.rows[step - 1]

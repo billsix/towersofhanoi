@@ -48,7 +48,7 @@ Tauri uses a **different webview per OS**, so the same CSS renders on three engi
 Monospace (board text, status, history):
 `ui-monospace, "SF Mono", "Cascadia Code", "Consolas", "Menlo", "Source Code Pro", monospace`.
 
-### Accent colour
+### Accent color
 
 Use the CSS **`accent-color` property** fed by a theme token (`--accent`) to tint native
 form controls (the disc-count `<input type=number>` spinner, etc.). Do **not** read the
@@ -74,19 +74,19 @@ colour/font/radius, every value referenced as `var(--…)`, no bare hex in the r
 ## The canvas board follows the OS theme too
 
 The board is drawn on a `<canvas>` in `main.js` (a mirror of the wxDragon DC board), so
-CSS alone can't reach its painted colours. The mechanism that makes it theme:
+CSS alone can't reach its painted colors. The mechanism that makes it theme:
 
 - `main.js` keeps a small `boardTheme` object refreshed by `refreshBoardTheme()`, which
   reads **`--board-surface`** (the canvas "desk" background) and **`--fg-muted`** (the
-  relabelling reference-row text) from the token layer via
+  relabeling reference-row text) from the token layer via
   `getComputedStyle(document.documentElement)`.
 - Because the **webview's `prefers-color-scheme` reflects the desktop's configured theme
   on all three OSes**, those *resolved* token values are already the active theme's — so
   reading them is how the app "queries the desktop." No OS-specific API is needed.
 - A `matchMedia("(prefers-color-scheme: dark)")` **change listener repaints** the board
   on a live OS flip while the app is open.
-- **Theme-independent on purpose:** the wooden base/pegs and the vivid size-coloured
-  discs (and the label-badge colours) are painted from fixed JS constants — a physical
+- **Theme-independent on purpose:** the wooden base/pegs and the vivid size-colored
+  discs (and the label-badge colors) are painted from fixed JS constants — a physical
   toy's materials don't change with room lighting. Only the **desk surface** and the
   **text board** (`<pre>`, via CSS `--board-bg`/`--board-fg`) flip. Board tokens
   therefore have a light set in `:root` and the original dark set in the dark `@media`
@@ -118,7 +118,7 @@ neither is a standing recommendation:
   wanted.
 
 A manual light/dark **toggle** was considered and **declined** (2026-11-01):
-`prefers-color-scheme` following the OS is the native behaviour, and a toggle adds DOM +
+`prefers-color-scheme` following the OS is the native behavior, and a toggle adds DOM +
 `localStorage` state for little gain.
 
 ## Sources (verified 2026-11-01)

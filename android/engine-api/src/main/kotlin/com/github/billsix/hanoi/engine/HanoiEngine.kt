@@ -1,10 +1,10 @@
 package com.github.billsix.hanoi.engine
 
 /**
- * One hanoi session as an app sees it: the game in progress, the current peg labelling, the
+ * One hanoi session as an app sees it: the game in progress, the current peg labeling, the
  * move history, and the recipes saved since the engine was created.
  *
- * The contract is `tasks/reference/feature-spec.md`; behaviour and message texts follow the
+ * The contract is `tasks/reference/feature-spec.md`; behavior and message texts follow the
  * Python package `python/src/hanoigame/`. Everything a user interface shows (sections 4 and 5
  * of the specification) is reachable from here as plain data, so an engine written in another
  * language can stand behind this interface unchanged.
@@ -28,10 +28,10 @@ interface HanoiEngine {
     /** The goal line naming both pegs: `Goal: move all 3 discs from peg 1 to peg 3`. */
     val goalText: String
 
-    /** The labelling the pegs currently wear; [Labelling.ONE_TWO_THREE] after [newGame]. */
+    /** The labeling the pegs currently wear; [Labelling.ONE_TWO_THREE] after [newGame]. */
     val labelling: Labelling
 
-    /** The board of the current game under the current labelling. */
+    /** The board of the current game under the current labeling. */
     val board: BoardState
 
     /** How many moves have been made in the current game. */
@@ -50,7 +50,7 @@ interface HanoiEngine {
     val winState: WinState
 
     /**
-     * Whether any game has been won since this engine was created. Relabelling and recipe
+     * Whether any game has been won since this engine was created. Relabeling and recipe
      * saving are offered to the player from the first win on (the specification's tier 2).
      */
     val hasWonThisSession: Boolean
@@ -64,13 +64,13 @@ interface HanoiEngine {
     /** The name a save prompt is prefilled with: `solve-<discCount>-<startPeg>to<goalPeg>`. */
     val defaultRecipeName: String
 
-    /** The "How to play" text: the goal, the two rules and the relabelling method. */
+    /** The "How to play" text: the goal, the two rules and the relabeling method. */
     val howToPlayText: String
 
     /**
      * Starts a fresh game: all discs on [startPeg], won when they are all on [goalPeg], the
-     * default labelling, an empty history. The pegs keep their places: start peg 2 stacks the
-     * discs on the centre peg. Saved recipes and [hasWonThisSession] are kept.
+     * default labeling, an empty history. The pegs keep their places: start peg 2 stacks the
+     * discs on the center peg. Saved recipes and [hasWonThisSession] are kept.
      *
      * @param discCount the number of discs, from 1 to 30.
      * @param startPeg the peg number the discs start on.
@@ -81,7 +81,7 @@ interface HanoiEngine {
     fun newGame(discCount: Int, startPeg: Int = 1, goalPeg: Int = 3)
 
     /**
-     * Moves the top disc from the peg labelled [fromLabel] to the peg labelled [toLabel], if
+     * Moves the top disc from the peg labeled [fromLabel] to the peg labeled [toLabel], if
      * that is legal, and records the move in the history.
      *
      * @return [MoveResult.Moved], or [MoveResult.Rejected] with the reason; the game is
@@ -90,7 +90,7 @@ interface HanoiEngine {
     fun move(fromLabel: Int, toLabel: Int): MoveResult
 
     /**
-     * Sets the current labelling. No disc moves.
+     * Sets the current labeling. No disc moves.
      *
      * @return the confirmation line, e.g. `Relabelled: physical pegs 1,2,3 now show as 1,3,2.`
      */
@@ -98,7 +98,7 @@ interface HanoiEngine {
 
     /**
      * The board as it was after the first [moveCount] moves of the current game, under the
-     * current labelling. The game itself is unchanged.
+     * current labeling. The game itself is unchanged.
      *
      * @param moveCount how many moves to replay; clamped to `0..history.size`.
      */
@@ -124,7 +124,7 @@ interface HanoiEngine {
 
     /**
      * Replays the recipe named [name]: each of its moves is read as a pair of labels under the
-     * current labelling and made on the board, stopping at the first illegal one. Every move
+     * current labeling and made on the board, stopping at the first illegal one. Every move
      * made is recorded in the history.
      */
     fun applyRecipe(name: String): ApplyResult

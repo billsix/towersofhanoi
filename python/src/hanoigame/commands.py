@@ -122,7 +122,7 @@ Command = (
 )
 
 
-# The keyword commands `parse` recognises at the start of a line, in the order
+# The keyword commands `parse` recognizes at the start of a line, in the order
 # they appear in HELP_TEXT. The single source of truth for tab-completion (see
 # `completions` below). Moves use the `<from> -> <to>` syntax, not a keyword,
 # so there is no "move" verb here.

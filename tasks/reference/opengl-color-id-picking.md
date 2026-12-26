@@ -1,4 +1,4 @@
-# Colour-ID picking in `hanoi-gl` — how selection works, and how to port it
+# Color-ID picking in `hanoi-gl` — how selection works, and how to port it
 
 **Reference document.** States how the Python 3D front-end
 (`python/src/hanoigame/hanoigl.py`, `make gl`; a Dear ImGui interface over the 3D board,
@@ -11,10 +11,10 @@ github.com/billsix/modelviewprojection. Written 2026-11-21 (William Emerison Six
 ## Picking, in three steps (`HanoiGL.pick_at`)
 
 1. **Draw the scene again, offscreen.** `PickBuffer` is a framebuffer object with an
-   RGBA8 colour renderbuffer and a 24-bit depth renderbuffer, the size of the window's
+   RGBA8 color renderbuffer and a 24-bit depth renderbuffer, the size of the window's
    framebuffer. It is never shown. The pick program (`PICK_VERTEX_SHADER` /
    `PICK_FRAGMENT_SHADER`) has no lighting and no blending: each object is one flat
-   colour, `id_to_rgb(object_id)`, the ID's low/middle/high bytes as red/green/blue.
+   color, `id_to_rgb(object_id)`, the ID's low/middle/high bytes as red/green/blue.
    Discs get their size as ID; pegs and the base get ID 0 and are still drawn, so depth
    testing lets them hide discs behind them. Without that, a click on a peg in front of
    a disc would pick the disc.
@@ -27,7 +27,7 @@ github.com/billsix/modelviewprojection. Written 2026-11-21 (William Emerison Six
 
 View → Show pick buffer (or `P`) draws the pick pass to the board instead (IDs
 multiplied by a `brightness` uniform, since 1/255 is black to the eye); the real pick
-always uses brightness 1, so the colours stay exact.
+always uses brightness 1, so the colors stay exact.
 
 ## Moving a disc (`MovingDisc.advance`)
 
@@ -90,7 +90,7 @@ discs.
   the same `glUniformMatrix4fv(…, GL_TRUE, …)` upload of row-major matrices.
 - **Self-contained pieces:** `id_to_rgb` / `rgb_bytes_to_id`, `PickBuffer`, the two pick
   shaders and `pick_at` carry over as they are; `_scene()` is the hanoi-specific list of
-  (mesh, position, colour, ID).
+  (mesh, position, color, ID).
 - **Gotchas found while building it:**
   - `shaders.compileProgram(..., validate=False)`: validation needs a bound VAO in a
     core profile and fails on some drivers (macOS) before any VAO exists.

@@ -10,10 +10,10 @@ of the commits below; the task that used it is
 - Lumino (the widget library under JupyterLab), https://github.com/jupyterlab/lumino at
   `6586ee6a` (2026-11-26): `packages/widgets/style/menubar.css`, `menu.css` (structure
   only: flex row, no selection), `packages/widgets/src/menubar.ts` and `menu.ts`
-  (behaviour).
+  (behavior).
 - JupyterLab, https://github.com/jupyterlab/jupyterlab at `47d99998` (2026-12-01):
   `packages/application/style/menus.css` (the look),
-  `packages/theme-light-extension/style/variables.css` (the colour and size variables it
+  `packages/theme-light-extension/style/variables.css` (the color and size variables it
   uses).
 
 ## L0
@@ -21,10 +21,10 @@ of the commits below; the task that used it is
 JupyterLab's menu bar is a thin flat strip (28 px) of text labels with 8 px side
 padding, in the UI font at the small UI size. Hovering a label shades it; clicking opens
 a drop-down that looks attached to the label: the open label turns the menu's background
-colour, gains side borders, and both share one shadow, so label and menu read as one
-tab. Once a menu is open, moving the pointer to another label switches menus without a
-click, and the arrow keys move between labels and items. Items are 24 px tall, with the
-keyboard shortcut right-aligned in a dimmer colour and disabled items greyed. Both
+color, gains side borders, and both share one shadow, so label and menu read as one tab.
+Once a menu is open, moving the pointer to another label switches menus without a click,
+and the arrow keys move between labels and items. Items are 24 px tall, with the
+keyboard shortcut right-aligned in a dimmer color and disabled items grayed. Both
 libraries are BSD-3-Clause.
 
 ## The look (`menus.css`)
@@ -33,16 +33,16 @@ libraries are BSD-3-Clause.
 | -- | -- |
 | Bar | background `--jp-layout-color1` (white), text `--jp-ui-font-color1`, `--jp-ui-font-size1` (13 px), height `--jp-private-menubar-height` 28 px |
 | Bar label | `padding: 0 8px`; transparent 1 px left/right/top borders so the active state adds borders without shifting text; line height 28 px minus the borders |
-| Hovered label (`.lm-mod-active` with no menu open) | background `--jp-layout-color2` (light grey) |
+| Hovered label (`.lm-mod-active` with no menu open) | background `--jp-layout-color2` (light gray) |
 | Open label | background `--jp-layout-color0`, text `--jp-ui-font-color0`, 1 px `--jp-border-color1` left and right borders, `--jp-elevation-z6` shadow, raised above the menu (`z-index`) so the label and menu join |
 | Menu | `padding: 4px 0`, background `--jp-layout-color0`, 1 px `--jp-border-color1` border, same shadow, small UI font |
 | Menu item | 24 px tall (`--jp-private-menu-item-height`), no padding; hovered/active item background `--jp-layout-color2`; disabled text `--jp-ui-font-color3` |
-| Item columns | icon, label, shortcut, submenu arrow; the shortcut column right-aligned in a dimmer colour |
+| Item columns | icon, label, shortcut, submenu arrow; the shortcut column right-aligned in a dimmer color |
 | Separator | 1 px line in `--jp-border-color2` with a few px margin |
 | Mnemonic | underlined letter |
 | Focus | a solid focus outline (`--jp-focus-outline-*`) inset on the focused label |
 
-## The behaviour (`menubar.ts`, `menu.ts`)
+## The behavior (`menubar.ts`, `menu.ts`)
 
 - Click a label: open its menu below it. Click again or press Escape: close.
 - While a menu is open, hovering another label opens that menu instead (no click).

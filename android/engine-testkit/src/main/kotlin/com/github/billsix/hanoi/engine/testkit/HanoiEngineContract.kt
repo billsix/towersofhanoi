@@ -56,7 +56,7 @@ abstract class HanoiEngineContract {
         engine.newGame(2, startPeg = 2, goalPeg = 1)
         assertEquals(Pair(2, 1), Pair(engine.startPeg, engine.goalPeg))
         assertEquals("Goal: move all 2 discs from peg 2 to peg 1", engine.goalText)
-        // The pegs keep their places: the tower stands on the centre peg.
+        // The pegs keep their places: the tower stands on the center peg.
         assertEquals(listOf(2, 1), engine.board.pegs[1].discs)
         for (move: String in listOf("2 3", "2 1", "3 1")) {
             engine.runCommand(move)
@@ -235,7 +235,7 @@ abstract class HanoiEngineContract {
         assertEquals(listOf(Move(1, 3)), view.reboundMoves)
         assertEquals(emptyList(), engine.runCommand("2 1").lines)
         assertEquals(5, view.textLines.size)
-        // Valid moves are in the current labels: the small disc is on the peg labelled 2.
+        // Valid moves are in the current labels: the small disc is on the peg labeled 2.
         engine.runCommand("1 2")
         assertEquals("Valid moves: 1 -> 3, 2 -> 1, 2 -> 3", engine.validMovesText)
     }
@@ -253,7 +253,7 @@ abstract class HanoiEngineContract {
         assertEquals("  3         2         1  ", lines[lines.size - 2])
         assertEquals(REFERENCE_ROW, lines.last())
         assertEquals(listOf(3, 2, 1), engine.board.pegs.map { peg: PegState -> peg.label })
-        // Relabelling moves no disc.
+        // Relabeling moves no disc.
         assertEquals(listOf(3, 2, 1), engine.board.pegs[0].discs)
         assertEquals(0, engine.moveCount)
     }
@@ -417,7 +417,7 @@ abstract class HanoiEngineContract {
             "Step 1: 'a' 1 -> 3, renamed 2 -> 1; 'b' 2 -> 1.",
             step.joinToString("") { segment: ComparisonSegment -> segment.text },
         )
-        // The renamed peg 1 takes the colour of peg 3, the first-recipe peg it came from.
+        // The renamed peg 1 takes the color of peg 3, the first-recipe peg it came from.
         assertEquals(ComparisonSegment("1", 3), step[7])
         assertEquals(
             listOf("No two saved recipes are named in 'a ghost'. Try 'list' to see saved recipes."),
@@ -476,7 +476,7 @@ abstract class HanoiEngineContract {
             assertIs<ApplyResult.Applied>(engine.applyRecipe("solve-2-from-1-to-3"))
         assertEquals("Applying recipe 'solve-2-from-1-to-3' (3 moves):", applied.lines.first())
         assertEquals("Done.", applied.lines.last())
-        // Under a relabelling the table lists every move, so there is no per-step log.
+        // Under a relabeling the table lists every move, so there is no per-step log.
         assertFalse(applied.lines.any { line: String -> "step 1:" in line })
         assertNull(applied.stoppedMessage)
         assertEquals(WinState.InProgress, applied.winState)
@@ -590,10 +590,10 @@ abstract class HanoiEngineContract {
         val COMMAND_VERBS: Set<String> =
             setOf("relabel", "save", "apply", "show", "compare", "list", "history", "help", "quit")
 
-        /** The optimal 3-disc solve under the default labelling. */
+        /** The optimal 3-disc solve under the default labeling. */
         val WIN_3_OPTIMAL: List<String> = listOf("1 3", "1 2", "3 2", "1 3", "2 1", "2 3", "1 3")
 
-        /** The optimal 2-disc solve under the default labelling. */
+        /** The optimal 2-disc solve under the default labeling. */
         val WIN_2_OPTIMAL: List<String> = listOf("1 2", "1 3", "2 3")
 
         /** The physical-number row of a 3-disc text board. */

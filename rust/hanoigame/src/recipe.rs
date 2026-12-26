@@ -4,10 +4,10 @@
 //! Recipes — saved sequences of moves the user can replay.
 //!
 //! Recipes are stored in **default-label space** (1-indexed physical peg
-//! numbers — the labels visible under the default `OneTwoThree` labelling), so
-//! a recipe is independent of whatever labelling was active when it was
+//! numbers — the labels visible under the default `OneTwoThree` labeling), so
+//! a recipe is independent of whatever labeling was active when it was
 //! captured. At apply time the stored values are reinterpreted as labels under
-//! the *current* labelling — the relabel-and-replay teaching moment. (Rust port
+//! the *current* labeling — the relabel-and-replay teaching moment. (Rust port
 //! of `python/src/hanoigame/recipe.py`, kept in sync.)
 //!
 //! Port note: Python's lazy `apply_iter` generator becomes [`Replay`], a
@@ -368,7 +368,7 @@ pub fn rebinding(labelling: Labelling) -> [(u32, u32); 3] {
 }
 
 /// Human-readable rebinding lines for the text front-ends; empty under the
-/// default labelling (nothing to show).
+/// default labeling (nothing to show).
 pub fn format_rebinding(labelling: Labelling) -> Vec<String> {
     if labelling == Labelling::OneTwoThree {
         return Vec::new();
@@ -386,16 +386,16 @@ pub fn format_rebinding(labelling: Labelling) -> Vec<String> {
 }
 
 /// Rewrite each `(from_label, to_label)` move onto the 1-indexed physical pegs
-/// those labels currently sit on (identity under the default labelling).
+/// those labels currently sit on (identity under the default labeling).
 ///
 /// # Examples
 /// ```
 /// use hanoigame::Labelling;
 /// use hanoigame::recipe::rebound_moves;
 /// let moves: [(u32, u32); 3] = [(1, 2), (1, 3), (2, 3)];
-/// // under the default labelling the moves are unchanged:
+/// // under the default labeling the moves are unchanged:
 /// assert_eq!(rebound_moves(&moves, Labelling::OneTwoThree), vec![(1, 2), (1, 3), (2, 3)]);
-/// // relabelled, each label is rebound to the peg it currently sits on:
+/// // relabeled, each label is rebound to the peg it currently sits on:
 /// assert_eq!(rebound_moves(&moves, Labelling::OneThreeTwo), vec![(1, 3), (1, 2), (3, 2)]);
 /// ```
 pub fn rebound_moves(moves: &[(u32, u32)], labelling: Labelling) -> Vec<(u32, u32)> {
@@ -413,7 +413,7 @@ pub fn rebound_moves(moves: &[(u32, u32)], labelling: Labelling) -> Vec<(u32, u3
 
 /// Render three aligned text columns — the text front-end's equivalent of the
 /// GUI's three-panel rebinding view (recipe labels | label->peg key | rebound
-/// pegs). Empty under the default labelling.
+/// pegs). Empty under the default labeling.
 pub fn format_rebinding_table(
     moves: &[(u32, u32)],
     labelling: Labelling,
@@ -512,12 +512,12 @@ pub struct Comparison {
 }
 
 impl Comparison {
-    /// The colour label (1, 2 or 3) of `peg`: its role's colour. A peg's
+    /// The color label (1, 2 or 3) of `peg`: its role's color. A peg's
     /// role in its recipe is I (initial, the start peg), T (temporary, the
-    /// third peg) or G (goal), coloured 1, 2 and 3 in every comparison; `renamed`
+    /// third peg) or G (goal), colored 1, 2 and 3 in every comparison; `renamed`
     /// says the peg is named in the second recipe. The renaming maps each role
     /// of the first recipe to the same role of the second, so a peg and its
-    /// image share a colour.
+    /// image share a color.
     ///
     /// # Examples
     /// ```
@@ -527,7 +527,7 @@ impl Comparison {
     /// let colours: Vec<u32> = (1..=3)
     ///     .map(|peg| compare(&a, &a).unwrap().colour_of(peg, false))
     ///     .collect();
-    /// assert_eq!(colours, [3, 1, 2]);
+    /// assert_eq!(colors, [3, 1, 2]);
     /// ```
     pub fn colour_of(&self, peg: u32, renamed: bool) -> u32 {
         let roles: [u32; 3] = role_pegs(if renamed { &self.second } else { &self.first });
@@ -541,7 +541,7 @@ impl Comparison {
     }
 }
 
-/// The roles of the three pegs in a recipe, in colour order: I (initial, the
+/// The roles of the three pegs in a recipe, in color order: I (initial, the
 /// start peg), T (temporary, the third peg), G (goal).
 pub const ROLES: [&str; 3] = ["I", "T", "G"];
 
@@ -669,7 +669,7 @@ pub fn comparison_heading(comparison: &Comparison) -> String {
 }
 
 /// The renaming as a table: one row per peg `p` of the first recipe, `peg p`
-/// beside the peg it becomes in the second, both in the colour of `p`'s role.
+/// beside the peg it becomes in the second, both in the color of `p`'s role.
 ///
 /// # Examples
 /// ```
@@ -695,8 +695,8 @@ pub fn renaming_rows(comparison: &Comparison) -> Vec<(Segment, Segment)> {
 }
 
 /// The roles as variables: one row per role, `I = <peg>` for the first recipe
-/// beside the same for the second, both in the role's colour, so a reader sees
-/// the colours as the variables I, T and G, bound to different pegs by each
+/// beside the same for the second, both in the role's color, so a reader sees
+/// the colors as the variables I, T and G, bound to different pegs by each
 /// recipe.
 ///
 /// # Examples
@@ -728,7 +728,7 @@ pub fn binding_rows(comparison: &Comparison) -> Vec<(Segment, Segment)> {
 /// role (I, T or G) of one of the first recipe's pegs, and the role in the
 /// first recipe of the peg it becomes. `I -> I, T -> G, G -> T` says the second
 /// recipe is the first with its T and G pegs swapped. Each letter is drawn in
-/// its own role's colour.
+/// its own role's color.
 ///
 /// # Examples
 /// ```
@@ -761,9 +761,9 @@ pub fn rebinding_rows(comparison: &Comparison) -> Vec<(Segment, Segment)> {
         .collect()
 }
 
-/// One recipe's moves as coloured list rows, one per step of the comparison:
-/// `<step>: <from> -> <to>` with each peg number its own segment, coloured by
-/// [`Comparison::colour_of`] (the second recipe's pegs in the colour of the
+/// One recipe's moves as colored list rows, one per step of the comparison:
+/// `<step>: <from> -> <to>` with each peg number its own segment, colored by
+/// [`Comparison::colour_of`] (the second recipe's pegs in the color of the
 /// first-recipe peg that renames to them), ending in a plain `  *` when the
 /// step's moves differ under the renaming, and empty past the end of a shorter
 /// recipe, so the two lists line up step for step. `second` picks the second
@@ -829,7 +829,7 @@ pub fn comparison_list(comparison: &Comparison, second: bool) -> Vec<String> {
 
 /// One step (1-indexed) of the first recipe renamed, beside the second's move:
 /// the line a GUI shows under the two lists for the selected step, each peg
-/// number its own segment coloured by [`Comparison::colour_of`].
+/// number its own segment colored by [`Comparison::colour_of`].
 ///
 /// # Examples
 /// ```
@@ -937,10 +937,10 @@ pub fn format_comparison(comparison: &Comparison) -> Vec<String> {
         .collect()
 }
 
-/// [`format_comparison`] as coloured segments, one list per line: every peg
+/// [`format_comparison`] as colored segments, one list per line: every peg
 /// number in the renaming table, the Variables table and the two move columns is
-/// coloured by [`Comparison::colour_of`], as the GUIs draw them (feature-spec
-/// §4.12); a text front-end on a colour terminal prints these.
+/// colored by [`Comparison::colour_of`], as the GUIs draw them (feature-spec
+/// §4.12); a text front-end on a color terminal prints these.
 ///
 /// # Examples
 /// ```
@@ -949,7 +949,7 @@ pub fn format_comparison(comparison: &Comparison) -> Vec<String> {
 /// let a: Recipe = Recipe::new("a", 2, vec![(1, 2), (1, 3), (2, 3)]);
 /// let b: Recipe = Recipe::new("b", 2, vec![(2, 3), (2, 1), (3, 2)]).with_pegs(2, 1);
 /// let lines: Vec<Vec<Segment>> = format_comparison_segments(&compare(&a, &b).unwrap());
-/// let s = |text: &str, colour: u32| -> Segment { (text.to_string(), colour) };
+/// let s = |text: &str, colour: u32| -> Segment { (text.to_string(), color) };
 /// assert_eq!(lines[5], vec![s("    ", 0), s("peg 2", 2), s("   ", 0), s("peg 3", 2)]);
 /// ```
 pub fn format_comparison_segments(comparison: &Comparison) -> Vec<Vec<Segment>> {

@@ -6,7 +6,7 @@
 // version.
 //
 // Core Towers of Hanoi game state and legal-move enumeration -- the C++ port of
-// the canonical Python `hanoimodel.py` (the behaviour oracle). The three pegs
+// the canonical Python `hanoimodel.py` (the behavior oracle). The three pegs
 // are stacks of disk sizes; pegs are 0-indexed here (the 1-indexed labels the
 // player sees are a presenter concern). Kept in sync with the Python
 // feature-for-feature; do not diverge.
@@ -20,7 +20,7 @@
 // tests. The GUI/wasm binaries compile them out with -DDOCTEST_CONFIG_DISABLE
 // (set in CMakeLists.txt), which turns every TEST_CASE into an uninstantiated
 // no-op; only the `make test` executable builds and runs them. Mirrors
-// python/tests/test_hanoimodel.py (the behaviour oracle).
+// python/tests/test_hanoimodel.py (the behavior oracle).
 #include <doctest/doctest.h>
 
 namespace hanoi {
@@ -41,7 +41,7 @@ class Game {
 
   // A game whose disks start on `start_peg` and are won on `goal_peg` (both
   // 0-indexed), or nullopt unless both are 0, 1 or 2 and they differ. The pegs
-  // keep their places: a tower starting on peg 1 stands in the centre
+  // keep their places: a tower starting on peg 1 stands in the center
   // (feature-spec §4.1).
   [[nodiscard]] static std::optional<Game> with_pegs(int num_disks,
                                                      int start_peg,

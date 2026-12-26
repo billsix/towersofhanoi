@@ -18,7 +18,7 @@ method wouldn't need the program. The design standard is Apple's classic **Human
 Interface Guidelines** — user-centered, recognition-over-recall, progressive disclosure
 — because its whole premise is designing around the *user's* mental model and task,
 rather than the *program's* data model. The earlier hanoi UIs were organized around the
-domain model (recipes, labellings, rebinding all surfaced at once); this doc records the
+domain model (recipes, labelings, rebinding all surfaced at once); this doc records the
 correction to a learner-journey architecture.
 
 ### The Apple source
@@ -44,7 +44,7 @@ Modelessness, then *Additional Issues* including Knowledge of Your Audience.
   not know the rules or the method. The UI must therefore *teach by being used*: state
   the goal and the one legal move rule on screen, and reveal advanced concepts only when
   the learner has a reason to want them. Never assume prior knowledge of Hanoi or of the
-  relabelling trick.
+  relabeling trick.
 - **See-and-point (recognition over recall).** The learner should *recognize* available
   actions on screen, not recall a command vocabulary. Legal moves and next steps must be
   visible, not memorized. (The CLI's verb grammar is a concession to the terminal, not
@@ -72,7 +72,7 @@ Modelessness, then *Additional Issues* including Knowledge of Your Audience.
 - **Direct manipulation + metaphor.** The board is the real object; disks and pegs are
   manipulated directly where the medium allows. The three-panel rebinding view
   (`feature-spec.md` §4.8) is the design's showpiece — it makes the otherwise-invisible
-  relabelling concept *visible*.
+  relabeling concept *visible*.
 
 ## The core design decision: three tiers of progressive disclosure
 
@@ -80,20 +80,19 @@ The information architecture is keyed to the **learner's journey**, not the doma
 model. Every conformant hanoi UI organizes its features into three tiers:
 
 - **Tier 1 — the core workspace, ALWAYS visible.** The board; a one-line statement of
-  the **goal**; the **move history** (numbered, in default 1-2-3 / physical labelling,
+  the **goal**; the **move history** (numbered, in default 1-2-3 / physical labeling,
   with a live count vs the optimal `2^N−1`); and legal/illegal-move feedback. This is
   the novice's entire world during the first solve, and it is sufficient to play and win
-  with zero knowledge of recipes or relabelling. The goal line names both pegs ("from
-  peg 1 to peg 3"), because New Game can choose another start and goal
-  (`feature-spec.md` §4.1). The peg choice lives in New Game itself, next to the disc
-  count, with 1 and 3 preselected, so a novice who never touches it plays the default
-  game.
+  with zero knowledge of recipes or relabeling. The goal line names both pegs ("from peg
+  1 to peg 3"), because New Game can choose another start and goal (`feature-spec.md`
+  §4.1). The peg choice lives in New Game itself, next to the disc count, with 1 and 3
+  preselected, so a novice who never touches it plays the default game.
 - **Tier 2 — revealed at the moment it becomes meaningful (after the first win).**
-  Relabelling and recipes. These are noise during the first solve (a recipe can only be
-  saved *after* a win — `feature-spec.md` §4.5 — and relabelling has no motivation until
+  Relabeling and recipes. These are noise during the first solve (a recipe can only be
+  saved *after* a win — `feature-spec.md` §4.5 — and relabeling has no motivation until
   you have a solved stack to reuse). The **win is the teaching hinge**: on winning, the
   UI offers the next step — save this solution, start a larger stack, and reuse the
-  saved solve under a relabelling. Tier-2 affordances *enable* (dim→active) at that
+  saved solve under a relabeling. Tier-2 affordances *enable* (dim→active) at that
   point; they are available thereafter, never forced.
 - **Tier 3 — advanced / reference, out of the main workspace.** Recipe list / show /
   apply and the three-panel rebinding table. Present and discoverable, but never
@@ -152,12 +151,12 @@ model. Every conformant hanoi UI organizes its features into three tiers:
    resolve to a `<from>→<to>` move dispatched through the **same shared core** (one
    dispatch path), so the rule lives in the core, not the gesture. Per-toolkit mechanics
    differ (immediate-mode frameworks track the drag across frames; retained-mode wx
-   captures the mouse; the Tauri webview uses canvas pointer events) but the behaviour
-   is identical. *(Approved as a wxPython spike, then fanned out to all five graphical
-   UIs, 2026-11-01; buttons replaced by the keyboard move in all seven graphical UIs,
+   captures the mouse; the Tauri webview uses canvas pointer events) but the behavior is
+   identical. *(Approved as a wxPython spike, then fanned out to all five graphical UIs,
+   2026-11-01; buttons replaced by the keyboard move in all seven graphical UIs,
    2026-11-21.)*
 8. **The feedback line: what just happened, under the board.** The result of the
-   learner's last action (a move made, a move refused and why, a relabelling, a recipe
+   learner's last action (a move made, a move refused and why, a relabeling, a recipe
    saved or applied, the win line, the reviewed position) is shown on one line
    **directly under the board**, larger or bolder than the surrounding text, a **refusal
    in the error colour**. It stays until the next action replaces it, and its space is

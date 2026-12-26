@@ -167,8 +167,8 @@ assert frame.GetStatusBar().GetStatusText(0) == (
     "Goal: move the disc from peg 2 to peg 1"
 ), frame.GetStatusBar().GetStatusText(0)
 # The feedback line under the board (ui-design-principles ruling 8): a
-# refused move shows its reason in the error colour, and the next result
-# goes back to the default colour.
+# refused move shows its reason in the error color, and the next result
+# goes back to the default color.
 frame._on_board_drop(0, 2)  # peg 1 is empty
 refused_colour: wx.Colour = frame.feedback.GetForegroundColour()
 assert frame.feedback.GetLabel().strip(), "a refusal is shown"
@@ -199,7 +199,7 @@ assert renaming_table == [
     "peg 3",
     "peg 1",
 ], renaming_table
-# The rows are HTML, each peg number bold in its colour label's colour.
+# The rows are HTML, each peg number bold in its color label's color.
 left_row: str = compare_lists[0].GetString(0)
 right_row: str = compare_lists[1].GetString(0)
 assert compare_lists[0].GetCount() == compare_lists[1].GetCount() == 1

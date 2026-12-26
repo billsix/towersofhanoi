@@ -2,7 +2,7 @@
 
 **Reference document** — the command-dispatch data flow shared by all three frontends,
 and the one genuinely subtle invariant (recipes stored in default-label space,
-reinterpreted under the current labelling). This repo's first reference doc. Not a task;
+reinterpreted under the current labeling). This repo's first reference doc. Not a task;
 update in place. Created 2026-08-27 (William Emerison Six <billsix@gmail.com>) from a
 direct read (load-bearing anchors verified).
 
@@ -11,11 +11,11 @@ direct read (load-bearing anchors verified).
 Input (from any frontend) → `commands.parse` produces a `Command` (a union of command
 types, `commands.py`) → `GameSession.dispatch` (`engine.py`) runs an isinstance chain
 and returns a `DispatchResult` (`lines` to show + a `quit` flag) → the frontend renders
-`lines` and honours `quit`. The **three frontends share `engine.dispatch`**:
+`lines` and honors `quit`. The **three frontends share `engine.dispatch`**:
 
 - **CLI** — `hanoicli.py` (stdin loop; the sole printer of the valid-moves string). At
   an interactive TTY it installs `readline` Tab-completion (verbs at line start; recipe
-  names after `apply `/`show `) and reads via `input()`; **all interactive behaviour is
+  names after `apply `/`show `) and reads via `input()`; **all interactive behavior is
   gated on `in_ is sys.stdin and sys.stdin.isatty()`** (`_is_interactive`), so an
   injected `io.StringIO` stream — what the tests use — takes the plain `readline()` path
   and its output stays byte-identical. The completion logic is a pure
@@ -31,14 +31,14 @@ and returns a `DispatchResult` (`lines` to show + a `quit` flag) → the fronten
 ## The subtle invariant (the durable insight): recipes live in default-label space
 
 Recipes (`recipe.py`) store their moves in **default-label space** and are
-**reinterpreted under the current labelling at apply time** — that relabel-and-replay is
+**reinterpreted under the current labeling at apply time** — that relabel-and-replay is
 the teaching point.
 
 - `apply_iter` (`recipe.py:129`) is the production replay path (no disk-count check, so
   a small recipe can act as a **sub-routine** inside a larger solve).
 - `apply` (`recipe.py:184`) is a **test-only** convenience (production uses
   `apply_iter`).
-- Relabelling maths live in the presenter (`presenter.py` — the `Labelling` enum + tuple
+- Relabeling math live in the presenter (`presenter.py` — the `Labelling` enum + tuple
   maps; `peg_color` follows the *label*, not the physical peg).
 - The recipe registry is **RAM-only** (`recipe.py:92`) — no persistence.
 
@@ -48,14 +48,14 @@ That relabel-and-replay is now *shown* to the student, not just performed, as an
 in-session step (no persistence). The pure logic is shared, in `recipe.py`:
 
 - `rebinding(labelling)` — each recipe label 1..3 → the physical peg it resolves to (the
-  full labelling permutation; identity under `ONE_TWO_THREE`).
+  full labeling permutation; identity under `ONE_TWO_THREE`).
 - `rebound_moves(moves, labelling)` — a move list rewritten onto physical pegs (works
   for a recipe's moves *or* a single typed move).
 - `format_rebinding_table(moves, labelling, left_header=…)` — the three aligned text
   columns (moves-in-their-labels │ label→peg key │ rebound-to-pegs); empty under the
-  default labelling.
+  default labeling.
 
-Wiring, one behaviour across all three frontends: **CLI/curses** get it from the shared
+Wiring, one behavior across all three frontends: **CLI/curses** get it from the shared
 engine — `_handle_apply` prepends the table, and
 `GameSession.move_teaching_lines(cmd, result)` supplies it after a plain move. **Key
 architecture note:** `move_teaching_lines` lives beside `dispatch`, *not* inside
@@ -124,20 +124,20 @@ medium:
 - `python/src/hanoigame/hanoimodel.py` — pure game state (`HanoiGame`, `Move`,
   `ValidMove`, `move_options()`). No I/O.
 - `python/src/hanoigame/hanoirecursive.py` — pedagogical recursion: hand-written
-  `hanoi_1..4` repeat the recursive shape four times before `hanoi_n` generalises.
+  `hanoi_1..4` repeat the recursive shape four times before `hanoi_n` generalizes.
   `@snoop()`-decorated so a student can watch the call/return trace; args named
   `i / t / g` (initial / temporary / goal) to match the RST tutorial.
 - `python/src/hanoigame/hanoiiterative.py` — same algorithm, no recursion: grows a
   move-list string by applying two label swaps (`swap_temporary_and_goal` = 2↔3,
-  `swap_initial_and_temporary` = 1↔2) to the previous solution. The relabelling trick
+  `swap_initial_and_temporary` = 1↔2) to the previous solution. The relabeling trick
   made fully explicit.
-- `python/src/hanoigame/` also holds `presenter` (render + 6 peg labellings), `commands`
+- `python/src/hanoigame/` also holds `presenter` (render + 6 peg labelings), `commands`
   (typed parser), `engine` (shared dispatcher), `recipe` (record/replay in label-space),
   the three front-ends (`hanoicli`, `hanoigame`, `hanoigui`), `board_renderers` (text +
   `wx.GraphicsContext`), and `hanoi.xrc`.
 - `bash/` — the same pedagogy as a Unix pipeline: `hanoi1.sh` prints the trivial move;
   `hanoi2/3/4.sh` compose smaller solutions piped through `tr`-based relabel filters
-  (`1to2.sh`, `2to3.sh`, …); `hanoin.sh` is the recursive generalisation;
+  (`1to2.sh`, `2to3.sh`, …); `hanoin.sh` is the recursive generalization;
   `oneLineAtATime.sh` paginates output one move per Enter.
 - `tools/` — repo dev scripts. `gen_byhand.py` generates `docs/source/byhand4/5.rst`
   from the Hanoi recursion (see the `docs/source/` note below).

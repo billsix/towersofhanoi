@@ -64,7 +64,7 @@ def drag(
     press/cursor/release handlers)."""
     n: int = app.session.num_disks
     index: int = len(app.shown_game().towers[from_peg]) - 1
-    # The disc's centre is its hole (the peg), so aim at the top face, midway
+    # The disc's center is its hole (the peg), so aim at the top face, midway
     # between the hole and the edge on the right side.
     app.press(
         *app.screen_point(
@@ -143,7 +143,7 @@ assert app.session.recorder.default_moves == [(1, 3)], (
 drag(app, renderer, size=2, from_peg=0, to_peg=2)
 assert app.session.recorder.default_moves == [(1, 3)]
 assert "larger on smaller" in app.illegal_message, app.illegal_message
-# The feedback band shows the refusal in the error colour (ruling 8).
+# The feedback band shows the refusal in the error color (ruling 8).
 assert app.status == app.refused_status == app.illegal_message, app.status
 run_frames(app, renderer, 2)
 
@@ -166,7 +166,7 @@ assert app.session.recorder.default_moves == [(1, 3), (1, 2)]
 run_frames(app, renderer, 2)
 
 # A 1-disc win unlocks Tier 2; save it, relabel, and apply it (the rebinding
-# view under a relabelling).
+# view under a relabeling).
 app.new_game(1)
 app.make_move(1, 3)
 assert app.won_once and app.session.is_won()
@@ -185,7 +185,7 @@ run_frames(app, renderer, 2)
 assert GL.glGetError() == GL.GL_NO_ERROR
 
 # Compare (feature-spec §4.12): a 1-disc solve from peg 2 to peg 1 against
-# solve-1, drawn in colour for a few frames.
+# solve-1, drawn in color for a few frames.
 app.view = None
 app.new_game(1)
 app.registry.save(Recipe("solve-1-2to1", 1, ((2, 1),), 2, 1))

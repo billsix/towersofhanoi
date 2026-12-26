@@ -2,7 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
 }
 
-// What :engine-rust builds from the Rust source for the rustEngine flavour.
+// What :engine-rust builds from the Rust source for the rustEngine flavor.
 val rustJniLibsDirectory: File = rootDir.resolve("engine-rust/build/jniLibs")
 val rustHostLibraryDirectory: File = rootDir.resolve("engine-rust/build/cargo-target/debug")
 
@@ -50,8 +50,8 @@ android {
         }
     }
 
-    // Which engine stands behind the HanoiEngine interface. The two flavours differ in one
-    // source file, game/EngineFactory.kt, and in their dependencies below. The Rust flavour
+    // Which engine stands behind the HanoiEngine interface. The two flavors differ in one
+    // source file, game/EngineFactory.kt, and in their dependencies below. The Rust flavor
     // has its own application id, so both can be installed on one device and compared.
     flavorDimensions += "engine"
     productFlavors {

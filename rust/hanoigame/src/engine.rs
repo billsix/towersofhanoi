@@ -3,7 +3,7 @@
 
 //! Front-end-agnostic game session and command dispatcher.
 //!
-//! [`GameSession`] owns one in-progress game (board state, current labelling,
+//! [`GameSession`] owns one in-progress game (board state, current labeling,
 //! move recorder) plus a reference to the cross-game [`RecipeRegistry`].
 //! [`GameSession::dispatch`] turns any parsed [`Command`] into a
 //! [`DispatchResult`] with display lines and a quit flag, so the CLI, TUI, and
@@ -28,15 +28,15 @@ use crate::recipe::{
 
 /// The fallout from [`GameSession::dispatch`]: the front-end renders `lines` and
 /// breaks its loop if `quit` is true. When `segments` is not empty it holds the
-/// same lines with their peg numbers coloured (today only a comparison), for a
-/// front-end that draws colour.
+/// same lines with their peg numbers colored (today only a comparison), for a
+/// front-end that draws color.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct DispatchResult {
     /// Lines for the front-end to display.
     pub lines: Vec<String>,
     /// Whether the front-end should quit.
     pub quit: bool,
-    /// The same lines as coloured segments, or empty when they have no colour.
+    /// The same lines as colored segments, or empty when they have no color.
     pub segments: Vec<Vec<Segment>>,
 }
 
@@ -49,7 +49,7 @@ impl DispatchResult {
         }
     }
 
-    /// A result carrying coloured lines, with their plain text as `lines`.
+    /// A result carrying colored lines, with their plain text as `lines`.
     fn from_segments(segments: Vec<Vec<Segment>>) -> Self {
         Self {
             lines: segments
@@ -68,7 +68,7 @@ impl DispatchResult {
 pub struct GameSession<'r> {
     /// The current board state.
     pub game: HanoiGame,
-    /// The active peg labelling.
+    /// The active peg labeling.
     pub labelling: Labelling,
     /// The move recorder (default-label space), fed on every successful move.
     pub recorder: Recorder,
@@ -77,7 +77,7 @@ pub struct GameSession<'r> {
 }
 
 impl<'r> GameSession<'r> {
-    /// Start a fresh game under the default labelling over `registry`.
+    /// Start a fresh game under the default labeling over `registry`.
     pub fn new(num_disks: u32, registry: &'r mut RecipeRegistry) -> Self {
         Self {
             game: HanoiGame::new(num_disks),
@@ -88,7 +88,7 @@ impl<'r> GameSession<'r> {
     }
 
     /// Start a fresh game whose discs start on `start_peg` and are won on
-    /// `goal_peg` (0-indexed, different), under the default labelling.
+    /// `goal_peg` (0-indexed, different), under the default labeling.
     pub fn with_pegs(
         num_disks: u32,
         registry: &'r mut RecipeRegistry,
@@ -223,7 +223,7 @@ impl<'r> GameSession<'r> {
     /// Extra teaching lines a text front-end prints after a plain move: the
     /// three-column rebinding table, but only for a `Move` that actually
     /// happened (dispatch produced no lines) and only under a non-default
-    /// labelling. Empty otherwise.
+    /// labeling. Empty otherwise.
     pub fn move_teaching_lines(&self, cmd: &Command, result: &DispatchResult) -> Vec<String> {
         match cmd {
             Command::Move {
@@ -353,7 +353,7 @@ impl<'r> GameSession<'r> {
                 // When the three-panel table is shown it already lists every
                 // recipe move (left) and its rebound physical move (right), so
                 // a per-step log just repeats the right column -- omit it under
-                // a relabelling, keep it otherwise (feature-spec §4.8). The move
+                // a relabeling, keep it otherwise (feature-spec §4.8). The move
                 // is recorded either way (the running tally depends on it).
                 if !show_table {
                     lines.push(format!(
@@ -496,7 +496,7 @@ mod tests {
             assert_eq!(s.move_teaching_lines(&cmd, &r), Vec::<String>::new());
         }
 
-        // Relabelled + a legal move: the three-column table, headed "Move ...".
+        // Relabeled + a legal move: the three-column table, headed "Move ...".
         {
             let mut s = GameSession::new(3, &mut reg);
             s.dispatch(&Command::Relabel([1, 3, 2]));
@@ -509,7 +509,7 @@ mod tests {
             assert!(lines.iter().any(|ln| ln.contains("Move (your labels)")));
         }
 
-        // Relabelled but an illegal move (empty peg): no teaching, because
+        // Relabeled but an illegal move (empty peg): no teaching, because
         // dispatch produced an error line.
         {
             let mut s = GameSession::new(3, &mut reg);

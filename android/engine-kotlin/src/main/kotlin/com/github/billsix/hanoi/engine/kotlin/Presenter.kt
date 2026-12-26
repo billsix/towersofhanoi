@@ -3,12 +3,12 @@ package com.github.billsix.hanoi.engine.kotlin
 import com.github.billsix.hanoi.engine.Labelling
 import com.github.billsix.hanoi.engine.Move
 
-// --- Labelling --------------------------------------------------------------
+// --- Labeling --------------------------------------------------------------
 
 /** The 1-based label on the tower with 0-based index [towerIndex]. */
 internal fun Labelling.labelOnTower(towerIndex: Int): Int = labels[towerIndex]
 
-/** The labelling under which pegs 1, 2, 3 wear [labels], or `null` if there is none. */
+/** The labeling under which pegs 1, 2, 3 wear [labels], or `null` if there is none. */
 internal fun labellingFor(labels: List<Int>): Labelling? =
     Labelling.entries.firstOrNull { labelling: Labelling -> labelling.labels == labels }
 
@@ -29,7 +29,7 @@ internal fun Labelling.labelsToTowers(fromLabel: Int, toLabel: Int): TowerMove? 
     return TowerMove(fromPeg, toPeg)
 }
 
-// --- Layout maths -----------------------------------------------------------
+// --- Layout math -----------------------------------------------------------
 
 /** The gap, in characters, between adjacent pegs of the text board. */
 internal const val PEG_GAP: Int = 5
@@ -43,11 +43,11 @@ internal fun totalWidth(discCount: Int): Int = (pegVisualWidth(discCount) + PEG_
 /** The character width of a disc of [size]. */
 internal fun diskCharWidth(size: Int): Int = size * 2 - 1
 
-/** The blanks left of a disc of [size] that centre it in a peg column. */
+/** The blanks left of a disc of [size] that center it in a peg column. */
 internal fun paddingLeft(discCount: Int, size: Int): Int =
     (pegVisualWidth(discCount) - diskCharWidth(size)) / 2
 
-/** The 0-based column of the centre of tower [towerIndex]. */
+/** The 0-based column of the center of tower [towerIndex]. */
 internal fun pegCenterX(discCount: Int, towerIndex: Int): Int =
     towerIndex * (pegVisualWidth(discCount) + PEG_GAP) + pegVisualWidth(discCount) / 2
 

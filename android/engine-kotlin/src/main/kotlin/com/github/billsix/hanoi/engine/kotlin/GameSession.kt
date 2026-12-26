@@ -48,7 +48,7 @@ internal data class ApplyOutcome(
 )
 
 /**
- * One game in progress (board, labelling, move recorder) plus the recipe [registry] that
+ * One game in progress (board, labeling, move recorder) plus the recipe [registry] that
  * outlives it. [dispatch] turns any parsed [Command] into display lines; every front-end path
  * goes through it or through the typed methods it is built from.
  *
@@ -64,7 +64,7 @@ internal class GameSession(
     var game: HanoiGame = HanoiGame(discCount, startPeg, goalPeg)
         private set
 
-    /** The labelling the pegs currently wear. */
+    /** The labeling the pegs currently wear. */
     var labelling: Labelling = Labelling.ONE_TWO_THREE
 
     /** The moves of this game, in default-label space. */
@@ -118,7 +118,7 @@ internal class GameSession(
     /**
      * The extra lines a text front-end prints after a plain move: the three-column rebinding
      * table for that one move, when [command] is a move that succeeded ([result] has no
-     * lines) under a non-default labelling. Empty otherwise.
+     * lines) under a non-default labeling. Empty otherwise.
      *
      * Kept apart from the move's own lines because a graphical front-end reads any line from a
      * move as a rejection.
@@ -212,7 +212,7 @@ internal class GameSession(
             MoveOutcome.Invalid -> listOf("Invalid move.")
         }
 
-    /** Sets the labelling from [command]; returns the confirmation or the refusal. */
+    /** Sets the labeling from [command]; returns the confirmation or the refusal. */
     private fun handleRelabel(command: RelabelCmd): List<String> {
         val newLabelling: Labelling =
             labellingFor(command.labels)
@@ -226,10 +226,10 @@ internal class GameSession(
         "Relabelled: physical pegs 1,2,3 now show as ${newLabelling.labels.joinToString(",")}."
 
     /**
-     * Replays the recipe [name] under the current labelling, recording each move made.
+     * Replays the recipe [name] under the current labeling, recording each move made.
      *
-     * The log is a header; then, under a non-default labelling, the three-column rebinding
-     * table between blank lines, or, under the default labelling, one `step N: a -> b` line
+     * The log is a header; then, under a non-default labeling, the three-column rebinding
+     * table between blank lines, or, under the default labeling, one `step N: a -> b` line
      * per move; then `Done.`, or a `stopped` line at the first illegal move.
      */
     fun applyRecipe(name: String): ApplyOutcome {
@@ -250,7 +250,7 @@ internal class GameSession(
             when (step) {
                 is StepResult.Applied -> {
                     // The table already lists every move, so the per-step log is for the
-                    // default labelling only.
+                    // default labeling only.
                     if (table.isEmpty()) {
                         val shown: Move = step.recipeMove
                         lines.add("  step ${index + 1}: ${shown.from} -> ${shown.to}")

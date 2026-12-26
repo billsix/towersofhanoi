@@ -27,7 +27,7 @@
 // ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 // POSSIBILITY OF SUCH DAMAGE.
 //
-// The menu bar's behaviour, adapted from Lumino's MenuBar and Menu widgets
+// The menu bar's behavior, adapted from Lumino's MenuBar and Menu widgets
 // (the widget library under JupyterLab). This file is BSD-3-Clause like its
 // sources; the rest of hanoi is GPL-2.0-or-later. It works on the markup in
 // index.html (`#menubar` > `.menu` > `.menu-btn` + `.menu-panel`) and exposes

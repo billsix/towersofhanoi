@@ -7,7 +7,7 @@ concepts, and every feature — for each: what the user can do, what the UI must
 and a per-implementation **compliance checklist** closes the doc.
 
 **Authority:** extracted from the **Python package** `python/src/hanoigame/` (the
-behaviour oracle; see the repo-root `CLAUDE.md`). Where this spec and the Python code
+behavior oracle; see the repo-root `CLAUDE.md`). Where this spec and the Python code
 disagree, that is a bug in one of them to reconcile — the spec and Python are kept in
 step; the Rust, C++, and bash implementations conform to this spec. Written 2026-10-25
 (William Emerison Six <billsix@gmail.com>). This is a reference doc — updated in place,
@@ -17,11 +17,11 @@ never archived.
 
 hanoi is a **teaching program**. The goal is not recursion for its own sake but learning
 to solve the puzzle **by hand via peg relabelling**: solve a small stack, then reuse
-that solution as a black box for a bigger stack by relabelling the pegs ("solve small,
+that solution as a black box for a bigger stack by relabeling the pegs ("solve small,
 relabel, replay"). **Every feature serves that idea** — especially recipes (save a
-solve), relabelling (rename the pegs), and the rebinding display (see the relabelling
-made concrete when a recipe is replayed). A UI that omits the relabelling/recipe/
-rebinding features is not a hanoi UI in this sense, even if it can solve the puzzle.
+solve), relabeling (rename the pegs), and the rebinding display (see the relabeling made
+concrete when a recipe is replayed). A UI that omits the relabelling/recipe/ rebinding
+features is not a hanoi UI in this sense, even if it can solve the puzzle.
 
 ## 2. The rules of Towers of Hanoi
 
@@ -44,34 +44,34 @@ rebinding features is not a hanoi UI in this sense, even if it can solve the puz
   default the start peg is physical peg 1 and the goal peg is physical peg 3 (1-indexed
   as the user sees them); New Game can choose any other pair of different pegs (§4.1).
   Choosing them renames nothing: pegs 1, 2 and 3 keep their numbers and places, so start
-  2 puts the tower on the centre peg.
-- **Labels and the six labellings.** The pegs the user *sees* are 1-indexed **labels**.
-  A **labelling** assigns the labels 1,2,3 to the three physical pegs — there are
-  **six** (every permutation of 1,2,3). The **default** labelling is `1,2,3` (label =
-  physical position). Relabelling changes which label sits on which physical peg; it
-  never moves disks. (Source: `presenter.Labelling`.)
-- **Colour follows the label, not the peg.** When a UI colours the pegs, the colour
-  tracks the *label* (label 1 / 2 / 3 keep their colour across a relabel), so the
-  student can keep tracking "label 1 is the green peg" after relabelling. (Source:
+  2 puts the tower on the center peg.
+- **Labels and the six labelings.** The pegs the user *sees* are 1-indexed **labels**. A
+  **labelling** assigns the labels 1,2,3 to the three physical pegs — there are **six**
+  (every permutation of 1,2,3). The **default** labeling is `1,2,3` (label = physical
+  position). Relabeling changes which label sits on which physical peg; it never moves
+  disks. (Source: `presenter.Labelling`.)
+- **Colour follows the label, not the peg.** When a UI colors the pegs, the color tracks
+  the *label* (label 1 / 2 / 3 keep their color across a relabel), so the student can
+  keep tracking "label 1 is the green peg" after relabeling. (Source:
   `presenter._PEG_COLOR_BY_LABEL`, `peg_color`.)
 - **The palette:** labels 1, 2, 3 are green `#008662`, orange `#AD7700` and purple
   `#A36186`, darker shades of the Okabe–Ito colour-blind-safe set, with no blue: a
   selected list row is blue on most desktops, and a blue (or red) peg number vanished on
   it. They read on a light or dark list and on the board. A list whose rows carry these
-  colours draws its selected row pale (`#E4E4E4`) with dark plain text, in place of the
+  colors draws its selected row pale (`#E4E4E4`) with dark plain text, in place of the
   theme's highlight. A terminal uses its nearest colours: green, yellow and magenta
   (William Emerison Six <billsix@gmail.com>, 2026-12-17; record
   `tasks/archive/2026/12/17/role-and-label-colours-without-blue.md`).
 - **Default-label space.** Moves are recorded and stored as **physical** peg pairs
-  (1-indexed = the default labelling), independent of whatever labelling was active when
+  (1-indexed = the default labeling), independent of whatever labeling was active when
   they were made. (Source: `recipe` module docstring; `engine._handle_move` records
   `fp+1, tp+1`.)
 - **Recipe.** A saved, named sequence of moves (in default-label space) plus the disk
   count it solves. (Source: `recipe.Recipe`, `Recorder`, `RecipeRegistry`.)
-- **Rebinding.** When a recipe is replayed under a **non-default** labelling, each move
+- **Rebinding.** When a recipe is replayed under a **non-default** labeling, each move
   in the recipe's own labels maps to a **physical** peg — the **rebinding** (recipe's
   labels → physical pegs). The recipe's moves expressed on the physical pegs are the
-  **rebound moves**. The default labelling has no rebinding to show. (Source:
+  **rebound moves**. The default labeling has no rebinding to show. (Source:
   `recipe.rebinding`, `rebound_moves`, `format_rebinding_table`.)
 
 ## 3.5 Learning flow / progressive disclosure (information architecture)
@@ -86,12 +86,12 @@ this section is the contract every UI conforms to.
   statement; the **move history** (§4.11, always visible — numbered, default 1-2-3
   labels, live count vs the optimal `2^N−1`); legal/illegal-move feedback (§4.2). This
   tier alone is enough to play and win a first game with no knowledge of recipes or
-  relabelling.
-- **Tier 2 — revealed at the first win.** Relabelling (§4.3) and saving a recipe (§4.5).
+  relabeling.
+- **Tier 2 — revealed at the first win.** Relabeling (§4.3) and saving a recipe (§4.5).
   These are meaningless before a win (a recipe can only be saved after winning, §4.5;
-  relabelling has no motivation until there is a solved stack to reuse). The **win**
+  relabeling has no motivation until there is a solved stack to reuse). The **win**
   (§4.9) is the teaching hinge: on winning, the UI offers the next step — save this
-  solve, start a larger stack, reuse it under a relabelling. This is realized as an
+  solve, start a larger stack, reuse it under a relabeling. This is realized as an
   **explicit win celebration** (§4.9), not merely by enabling the menus. Tier-2
   affordances become available (not forced) at the first win and **stay available for
   the rest of the session**.
@@ -115,10 +115,10 @@ Each feature lists *what it does*, what the UI must let the user **see**/**do**,
 ### 4.1 Start a game with a chosen disk count, start peg and goal peg
 
 - **Does:** begins a fresh game with N disks, all on the chosen **start peg**, won when
-  all are on the chosen **goal peg**, default labelling, empty move count. The start and
+  all are on the chosen **goal peg**, default labeling, empty move count. The start and
   goal default to **peg 1 and peg 3**; any two **different** physical pegs may be
   chosen. A start equal to the goal is refused with the reason "The start and goal pegs
-  must be different pegs." (Python `presenter.start_goal_error`). Relabelling (§4.3) is
+  must be different pegs." (Python `presenter.start_goal_error`). Relabeling (§4.3) is
   separate and unaffected. (Decided by William Emerison Six <billsix@gmail.com>,
   2026-12-02.)
 - **See:** the initial board; a goal line naming both pegs ("Goal: move all 3 discs from
@@ -130,7 +130,7 @@ Each feature lists *what it does*, what the UI must let the user **see**/**do**,
 - **Recipes from any start and goal.** A won game from any start peg to any goal peg can
   be saved as a recipe (§4.5); the recipe records its start and goal pegs, and its
   default name carries them. Saved recipes **apply** in any game, unchanged: the moves
-  replay through the current labelling, and the recipe's start and goal are shown, never
+  replay through the current labeling, and the recipe's start and goal are shown, never
   used to remap. Two recipes saved from different pegs can be put side by side to see
   that one is a renaming of the other. (William Emerison Six <billsix@gmail.com>,
   2026-12-03, reversing the 2026-12-02 rule that only a peg 1 → peg 3 game could be
@@ -142,8 +142,8 @@ Each feature lists *what it does*, what the UI must let the user **see**/**do**,
 
 ### 4.2 Make a move
 
-- **Does:** moves the top disk from one labelled peg to another, if legal; increments
-  the move count; records the move (in default-label space).
+- **Does:** moves the top disk from one labeled peg to another, if legal; increments the
+  move count; records the move (in default-label space).
 - **See:** the updated board and move count; on an **illegal/invalid** move, a reason —
   distinct messages for: label out of range, source == destination, source peg empty,
   and "larger on smaller" (naming the two disks). (Source: `commands._move_or_error`,
@@ -154,15 +154,15 @@ Each feature lists *what it does*, what the UI must let the user **see**/**do**,
 
 ### 4.3 Relabel the pegs
 
-- **Does:** sets the current labelling to a chosen permutation of 1,2,3 (physical pegs
+- **Does:** sets the current labeling to a chosen permutation of 1,2,3 (physical pegs
   1,2,3 now show as a,b,c). Disks do not move.
-- **See:** confirmation of the new labelling; thereafter the board's label row shows the
+- **See:** confirmation of the new labeling; thereafter the board's label row shows the
   new labels **and** a reference row showing the physical 1,2,3 underneath (so both are
   visible). (Source: `presenter.render` default-reference row;
   `engine._handle_relabel`.)
-- **Do:** pick a labelling (a permutation of 1,2,3); a non-permutation is rejected with
-  a reason.
-- **Why:** relabelling is the mechanism that lets a solved sub-problem be reused — the
+- **Do:** pick a labeling (a permutation of 1,2,3); a non-permutation is rejected with a
+  reason.
+- **Why:** relabeling is the mechanism that lets a solved sub-problem be reused — the
   core lesson.
 
 ### 4.4 View valid moves
@@ -193,8 +193,8 @@ Each feature lists *what it does*, what the UI must let the user **see**/**do**,
   `GameSession.default_recipe_name()`); a save affordance that collects a name must
   offer it pre-filled, so the common case is one confirmation.
 - **Do:** name and save the just-won solution (accept or edit the prefilled default).
-- **Why:** a saved small solve is the black box you replay (under a relabelling) to
-  solve a bigger one.
+- **Why:** a saved small solve is the black box you replay (under a relabeling) to solve
+  a bigger one.
 
 ### 4.6 List recipes
 
@@ -229,11 +229,11 @@ Each feature lists *what it does*, what the UI must let the user **see**/**do**,
      `<left_header> | Rebinding (label -> peg) | Rebound (physical pegs)`).
 - **Per-step log — only under the default labelling** (decision 2026-10-31, William
   Emerison Six <billsix@gmail.com>): the per-step `step N: <from> -> <to>` lines are
-  shown **only** when no table is shown (the default labelling). **Under a relabelling
-  the per-step log is omitted** — the three-panel table's left and right columns already
+  shown **only** when no table is shown (the default labeling). **Under a relabeling the
+  per-step log is omitted** — the three-panel table's left and right columns already
   list every recipe move and its rebound physical move, so a per-step log merely repeats
   the Rebound column (it confused readers). Text UIs (CLI/TUI) follow this; GUIs show
-  the three panels as their own view and summarise to a move count.
+  the three panels as their own view and summarize to a move count.
   (`engine._handle_apply`.)
 - **Linked rows (GUIs; decided 2026-11-21, William Emerison Six <billsix@gmail.com>):**
   the recipe and rebound columns line up move for move, so they behave as one:
@@ -244,8 +244,8 @@ Each feature lists *what it does*, what the UI must let the user **see**/**do**,
   wxDragon's single list box, since its `ListBox` cannot read or set its scroll
   position); the Python and C++ wx dialogs keep two list boxes linked by mirroring the
   selection and polling the top row.
-- **Do:** name a recipe to invoke under the current labelling.
-- **Why:** this is where the relabelling method becomes concrete — the learner *sees*
+- **Do:** name a recipe to invoke under the current labeling.
+- **Why:** this is where the relabeling method becomes concrete — the learner *sees*
   their small solve, under the current renaming, become the moves that advance the
   bigger puzzle. (Rationale:
   `tasks/archive/2026/09/14/record-recipe-bindings-and-show-rebinding.md`.)
@@ -259,14 +259,14 @@ Each feature lists *what it does*, what the UI must let the user **see**/**do**,
   player's first win of the session** it additionally **teaches what recipes are**
   ("solve small, relabel, replay"), so a novice discovers the method instead of missing
   the quietly unlocked menu. A **GUI** shows this as a **pop-up on every win** (any
-  start and goal peg, after any New Game); when the winning action is a relabelled move
+  start and goal peg, after any New Game); when the winning action is a relabeled move
   or a recipe apply that opens the rebinding view (§4.8), the rebinding view comes first
   and the pop-up follows when it is closed, so the two never compete. The player is
   **offered the chance to save the solution as a recipe** (prefilled with the default
   name, §4.5) — **where** that offer appears is per UI category: a **text UI** shows it
   inline at the win; a **GUI** defers it to the **new-game / discard boundary** ("save
   before starting over?") so it does not compete with the rebinding view (§4.8) on a
-  relabelled winning move/apply. The wording is a **single shared core helper** per
+  relabeled winning move/apply. The wording is a **single shared core helper** per
   implementation (Python `presenter.format_win_celebration`). Full UX rationale + the
   shared mechanism: `tasks/reference/win-celebration-and-recipe-discovery-ux.md`.
 - **See:** that the game is won + the counts (a GUI: in a pop-up, every win); the save
@@ -284,9 +284,8 @@ Each feature lists *what it does*, what the UI must let the user **see**/**do**,
 
 - **Does:** keep a **running tally of every move made** this game — typed,
   applied-from-a-recipe, or from any other path — expressed in the **default 1-2-3
-  (physical) labelling**, independent of whatever labelling was active when each move
-  was made. The tally is **inspectable**: the user can view the full move list at any
-  time.
+  (physical) labelling**, independent of whatever labeling was active when each move was
+  made. The tally is **inspectable**: the user can view the full move list at any time.
 - **See:** an ordered, **numbered** list of the moves so far in default-label space —
   each line `"<n>. <from> -> <to>"` (e.g. `1. 1 -> 3`, `2. 1 -> 2`, …) — with a **live
   count** (e.g. `N moves (default 1-2-3 labels)`). Moves only: relabels are not moves
@@ -306,7 +305,7 @@ Each feature lists *what it does*, what the UI must let the user **see**/**do**,
   <billsix@gmail.com>):** clicking (or arrowing to) move *k* in the history shows the
   board as it was **after move *k*** (the first *k* moves replayed:
   `recipe.replay_default_moves`, `GameSession.state_after`), under the **current**
-  labelling, with a "Back to current" control; the last move is the live game. While
+  labeling, with a "Back to current" control; the last move is the live game. While
   reviewing, dragging and the keyboard move follow the reviewed board. A move or recipe
   apply made while reviewing first asks **"Continue from move *k*? This deletes moves
   *k+1*…*n*."**: yes truncates the game to *k* moves (`GameSession.truncate_to`), which
@@ -314,7 +313,7 @@ Each feature lists *what it does*, what the UI must let the user **see**/**do**,
   in review. The board takes no other move until the student answers. Text UIs have no
   review command (a possible follow-up).
 - **Why:** the player and the teacher can audit exactly what was done against the
-  physical pegs — the ground truth beneath any relabelling, the same default-label-space
+  physical pegs — the ground truth beneath any relabeling, the same default-label-space
   invariant recipes already use. Review lets the student study a solve step by step
   without being able to reach a board that no game produced.
 - **Status:** implemented in the **wxPython GUI** (the oracle) 2026-10-26
@@ -349,12 +348,12 @@ Each feature lists *what it does*, what the UI must let the user **see**/**do**,
   (`I = 1` beside `I = 2`), under the legend `I = initial, T = temporary, G = goal`. It
   teaches that a recipe is written over the variables I, T, G and a solve binds them to
   peg numbers, as the book's byhand pages do. Roles are only ever letters, never digits,
-  so they are not mistaken for the peg labellings (§4.3). **The rebinding:** under the
+  so they are not mistaken for the peg labelings (§4.3). **The rebinding:** under the
   Variables table, headed `Rebinding (in the first recipe's letters)`, one line per role
   reads the renaming in the first recipe's variables: the role of one of its pegs and
   the role, in the first recipe, of the peg it becomes (`I -> I`, `T -> G`, `G -> T` for
   a peg 1 to 3 recipe against a peg 1 to 2 one: the second is the first with T and G
-  swapped). Each letter is drawn in its role's colour (`recipe.rebinding_rows`, with
+  swapped). Each letter is drawn in its role's color (`recipe.rebinding_rows`, with
   `recipe.REBINDING_HEADING`; William Emerison Six <billsix@gmail.com>, 2026-12-17,
   record `tasks/archive/2026/12/17/compare-recipes-show-the-variable-rebinding.md`). On
   a phone-width screen the tables may sit beside the renaming table instead, so the move
@@ -362,23 +361,23 @@ Each feature lists *what it does*, what the UI must let the user **see**/**do**,
   browser page: where the comparison and the Variables table do not fit side by side,
   Variables goes under the rest, and what still does not fit scrolls inside the view
   (the egui UI; William Emerison Six <billsix@gmail.com> reported the window wider than
-  the page, 2026-12-19). **Colour follows the role:** I is colour 1, T colour 2, G
-  colour 3 (the label palette of §3: green, orange, purple) in every comparison. Each
-  peg number in the renaming table, the two move lists and the selected-step line is
-  drawn in the colour of its role in its own recipe, which the renaming preserves, so a
-  peg and its image share a colour; the Variables rows are drawn in their role's colour.
-  A wx UI draws the move lists as HTML list boxes, or as one rich text view where the
-  binding has none (wxDragon). The pieces come from `recipe.renaming_rows`,
+  the page, 2026-12-19). **Colour follows the role:** I is color 1, T color 2, G color 3
+  (the label palette of §3: green, orange, purple) in every comparison. Each peg number
+  in the renaming table, the two move lists and the selected-step line is drawn in the
+  color of its role in its own recipe, which the renaming preserves, so a peg and its
+  image share a color; the Variables rows are drawn in their role's color. A wx UI draws
+  the move lists as HTML list boxes, or as one rich text view where the binding has none
+  (wxDragon). The pieces come from `recipe.renaming_rows`,
   `recipe.comparison_list_segments`, `recipe.renamed_step_segments`,
   `recipe.binding_rows` (with `recipe.ROLE_LEGEND`), `recipe.comparison_heading` and
-  `recipe.comparison_summary`, so every UI shows the same text and colours the same
+  `recipe.comparison_summary`, so every UI shows the same text and colors the same
   pieces. A text UI prints `recipe.format_comparison`: the heading, the renaming table,
   the Variables table with its legend, the rebinding, the two move columns and the
-  summary. On a colour terminal it prints the same lines in colour, from
+  summary. On a color terminal it prints the same lines in color, from
   `recipe.format_comparison_segments` (carried as `DispatchResult.segments`): a CLI with
   ANSI codes, unless its output is not a terminal, `TERM` is `dumb` or `NO_COLOR` is
-  set; a TUI with its colour pairs. Without colour the letters are their own marker
-  (William Emerison Six <billsix@gmail.com>, 2026-12-04, and for the text UIs' colour
+  set; a TUI with its color pairs. Without color the letters are their own marker
+  (William Emerison Six <billsix@gmail.com>, 2026-12-04, and for the text UIs' color
   2026-12-16; records
   `tasks/archive/2026/12/04/compare-recipes-table-and-linked-lists.md` and
   `tasks/archive/2026/12/04/compare-recipes-pegs-as-variables-i-t-g.md` and
@@ -398,12 +397,12 @@ Each feature lists *what it does*, what the UI must let the user **see**/**do**,
 ## 5. What a UI must SHOW (summary)
 
 A conformant UI must be able to present: the **board** (pegs + disks); the **current
-labelling** on the pegs, with the physical 1,2,3 reference visible when relabelled; the
+labelling** on the pegs, with the physical 1,2,3 reference visible when relabeled; the
 **move count** (and the optimal count); the **legal moves** in current labels; the
 **recipe list**; a recipe's **moves** (show); the **comparison** of two recipes with
 their peg renaming (§4.12); the **three-panel rebinding view** on apply (recipe moves |
 rebinding label→peg | rebound physical moves); the **win** state; and **rejection
-reasons** for illegal input. Colour, where used, follows the label.
+reasons** for illegal input. Color, where used, follows the label.
 
 ## 6. UI-category guidance (advice, not core)
 
@@ -422,7 +421,7 @@ features and the "what it must show" list are mandatory, the presentation is not
   so completion can't drift from the grammar, and share the candidate logic across
   front-ends (a pure `completions(buffer, text, names)` helper).
 - Render the board and the three-panel rebinding as **aligned text columns**
-  (`format_rebinding_table`); after a single move under a relabelling, a text UI may
+  (`format_rebinding_table`); after a single move under a relabeling, a text UI may
   print that one move's rebinding inline (`engine.move_teaching_lines`). Keep a **plain
   stdin/stdout** mode usable by screen readers (no curses required).
 - **Colour as the GUIs do, where the terminal has colour:** the board's peg labels by
@@ -442,7 +441,7 @@ features and the "what it must show" list are mandatory, the presentation is not
 
 - Group actions on a **menubar**: a Game menu (**New Game** at a chosen disc count +
   **New Game (Same Size)** to restart at the current count, quit — the same shape in
-  every GUI), a Relabel menu (the six labellings), a Recipe menu (**Save** first, then
+  every GUI), a Relabel menu (the six labelings), a Recipe menu (**Save** first, then
   each saved recipe as a **submenu → View / Apply** — the realized shape, see
   `ui-design-principles.md` ruling #2; not separate Apply/Show/List choosers). Keep
   action controls **stable** — disable an unavailable action rather than hiding it, so
@@ -462,7 +461,7 @@ features and the "what it must show" list are mandatory, the presentation is not
 - An **illegal move** is surfaced as a dialog, not folded into the board redraw.
   (Source: the GUI treats a non-empty move result as an error —
   `engine.move_teaching_lines` docstring.)
-- Colour the pegs by **label** (so colour tracks a label across relabels). Offer the
+- Color the pegs by **label** (so color tracks a label across relabels). Offer the
   save-recipe **prompt on winning**. A 2D-graphics board or a text board are both
   acceptable.
 - **Every text view that shows aligned columns uses a fixed-width font** — the text
@@ -484,9 +483,9 @@ script).
 03. Win detection (all on the goal peg) + move count + optimal `2^N−1` shown.
 04. Make a move in the current labels; distinct rejection reasons (range / same peg /
     empty / larger-on-smaller).
-05. The six labellings; relabel to any permutation; relabel never moves disks.
-06. Board shows the current labelling + the physical 1,2,3 reference when relabelled.
-07. Colour (if any) follows the label, not the physical peg.
+05. The six labelings; relabel to any permutation; relabel never moves disks.
+06. Board shows the current labeling + the physical 1,2,3 reference when relabeled.
+07. Color (if any) follows the label, not the physical peg.
 08. Valid-moves display in current labels.
 09. Record moves in default-label space; save a recipe (post-win) with a name + disk
     count; overwrite reported.
@@ -537,12 +536,12 @@ script).
 The Python package implements all of §§2–6 and nothing beyond it that this spec omits:
 the command set (`commands.parse`/`HELP_TEXT`) is exactly
 move/relabel/save/apply/show/compare/list/history/help/quit (+ empty/error); dispatch
-(`engine.GameSession.dispatch`) has one handler each; the board, labelling reference
-row, valid moves, move count, optimal count, rebinding table, and colour-by-label are
-all present and are all captured above. No Python behavior was found that is not
-represented in this spec (so nothing was flagged as cruft, and nothing was added to the
-spec beyond Python). The three front-ends (`hanoicli`, `hanoigame`, `hanoigui`) are
-UI-category evidence for §6, not additional core.
+(`engine.GameSession.dispatch`) has one handler each; the board, labeling reference row,
+valid moves, move count, optimal count, rebinding table, and colour-by-label are all
+present and are all captured above. No Python behavior was found that is not represented
+in this spec (so nothing was flagged as cruft, and nothing was added to the spec beyond
+Python). The three front-ends (`hanoicli`, `hanoigame`, `hanoigui`) are UI-category
+evidence for §6, not additional core.
 
 ## Other implementations — compliance (audited 2026-10-25)
 
@@ -564,13 +563,13 @@ Summary (full per-row table + gaps:
 - **Python `hanoi-gl`** (added 2026-11-21; full parity the same day) — the 3D OpenGL
   board with a Dear ImGui interface (imgui-bundle, as
   github.com/billsix/modelviewprojection uses it). Every row of §7 holds; the board's
-  labels are drawn under the pegs, colour follows the label, and the keyboard move and a
+  labels are drawn under the pegs, color follows the label, and the keyboard move and a
   dropped disc share one dispatch path. Its How-to-Play shows on every start (no stored
   "don't show again"), like the C++ ImGui app. Design:
   `tasks/reference/opengl-color-id-picking.md`.
-- **bash** — a by-design non-interactive demo of the relabelling method (solve scripts
-  composed through six `tr` relabel filters); embodies §3/§4.3 relabelling cleanly but
-  is not a game UI, so most interactive rows are n/a. Not a parity target.
+- **bash** — a by-design non-interactive demo of the relabeling method (solve scripts
+  composed through six `tr` relabel filters); embodies §3/§4.3 relabeling cleanly but is
+  not a game UI, so most interactive rows are n/a. Not a parity target.
 
 **Update (2026-11-01):** the 2026-10-25 Rust gaps are closed — the **Tauri** app now
 shows the §4.8 three-panel view on apply, and the **ratatui** TUI shows the §4.4

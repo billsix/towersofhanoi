@@ -3,14 +3,14 @@
 // Dear ImGui front-end for Towers of Hanoi, building native (SDL2 + OpenGL3)
 // and, under Emscripten, as WebAssembly. At feature parity with the canonical
 // Python per the UI-independent feature spec (tasks/reference/feature-spec.md):
-// a menubar (Game / Relabel / Help), the board coloured by LABEL with the
-// physical 1,2,3 reference shown when relabelled, all legal moves in the
+// a menubar (Game / Relabel / Help), the board colored by LABEL with the
+// physical 1,2,3 reference shown when relabeled, all legal moves in the
 // current labels with distinct rejection reasons, the optimal 2^N-1 target, win
 // detection, and the full recipe feature set -- view / apply (recording the
 // applied moves) / save-when-won (overwrite reported) -- with the three-panel
 // rebinding view (recipe moves | rebinding label->peg | rebound physical moves)
-// shown on invoke under a non-default labelling. Game logic is the ported
-// engine (src/*.hpp), kept in sync with the Python behaviour oracle.
+// shown on invoke under a non-default labeling. Game logic is the ported
+// engine (src/*.hpp), kept in sync with the Python behavior oracle.
 
 #include "imgui.h"
 #include "imgui_impl_opengl3.h"
@@ -39,8 +39,8 @@
 namespace {
 
 // Green / orange / purple, indexed by 0-indexed LABEL (not physical peg) --
-// the peg colour tracks its label so the student keeps "label 1 is the green
-// peg" after relabelling (feature-spec section 3; the same as hanoiwx.cpp).
+// the peg color tracks its label so the student keeps "label 1 is the green
+// peg" after relabeling (feature-spec section 3; the same as hanoiwx.cpp).
 const std::array<ImU32, 3> kLabelColors{IM_COL32(0, 134, 98, 255),
                                         IM_COL32(173, 119, 0, 255),
                                         IM_COL32(163, 97, 134, 255)};
@@ -57,7 +57,7 @@ float scaled(float length) { return length * window_scale; }
 int optimal_moves(int n) { return (1 << n) - 1; }
 
 // A snapshot of a recipe/move invocation, rendered as the three-panel rebinding
-// view. Captured at invoke time (with the labelling then active) so it stays a
+// view. Captured at invoke time (with the labeling then active) so it stays a
 // stable snapshot even if the user relabels afterward -- mirrors the Python wx
 // dialog.
 struct RecipeView {
@@ -77,7 +77,7 @@ struct App {
   hanoi::RecipeRegistry registry;
   char name_buf[64] = "";
   std::string status;  // last action / feedback message
-  // The last refusal's text: the feedback line is drawn in the error colour
+  // The last refusal's text: the feedback line is drawn in the error color
   // while it still shows it (ui-design-principles ruling 8).
   std::string refused_status;
   RecipeView view;            // the three-panel rebinding snapshot
@@ -273,7 +273,7 @@ std::string illegal_reason(const hanoi::Game& g,
 // drag-drop). Defined after open_view; forward-declared here for draw_board.
 void do_board_move(App& app, int fp, int tp);
 
-// Draw the three pegs (coloured by label) + disks; when relabelled, a second
+// Draw the three pegs (colored by label) + disks; when relabeled, a second
 // label row shows the physical 1,2,3 reference under the active labels.
 void draw_board(App& app) {
   const hanoi::Game& game = app.board();
@@ -284,7 +284,7 @@ void draw_board(App& app) {
   // Match the egui + wxPython boards: a fixed edge margin, then three equal
   // peg zones across the remaining width, so the outer pegs (and the widest
   // discs) don't hug the board edges and all three graphical boards share one
-  // layout. The centres were already evenly spaced; the ImGui board uniquely
+  // layout. The centers were already evenly spaced; the ImGui board uniquely
   // lacked this margin, so its outer pegs sat flush to the edges.
   const float margin = scaled(20.0f);
   const float inner_w = board_w - 2.0f * margin;
@@ -371,11 +371,11 @@ void draw_board(App& app) {
       dl->AddRectFilled(a, b, IM_COL32(210, 210, 215, 255), scaled(4.0f));
       dl->AddRect(a, b, IM_COL32(30, 30, 40, 255), scaled(4.0f));
     }
-    // Active label under the peg, in the label's colour.
+    // Active label under the peg, in the label's color.
     const float lx = pcx - scaled(4.0f);
     char lbl[2] = {static_cast<char>('1' + label), '\0'};
     dl->AddText(ImVec2(lx, base_y + scaled(6.0f)), peg_col, lbl);
-    // Physical 1,2,3 reference row, only when relabelled (muted), so the
+    // Physical 1,2,3 reference row, only when relabeled (muted), so the
     // student sees both the current labels and the fixed physical pegs beneath.
     if (relabelled) {
       char phys[2] = {static_cast<char>('1' + peg), '\0'};
@@ -399,7 +399,7 @@ void draw_board(App& app) {
 }
 
 // The three-panel rebinding view: recipe/move labels (left) | label->peg key
-// (middle) | rebound physical pegs (right). Under the default labelling there
+// (middle) | rebound physical pegs (right). Under the default labeling there
 // is no rebinding, so just the move list is shown.
 void draw_recipe_view(App& app) {
   if (!app.view.active) {
@@ -486,7 +486,7 @@ void draw_recipe_view(App& app) {
   }
 }
 
-// Open the three-panel snapshot for a set of moves under the current labelling.
+// Open the three-panel snapshot for a set of moves under the current labeling.
 void open_view(App& app,
                const std::string& title,
                const std::string& left_header,
@@ -503,7 +503,7 @@ void open_view(App& app,
 // drag-drop so a dragged move and a typed move take one path (mirrors the
 // wxPython _on_move). Illegal -> the distinct rejection reason in a popup;
 // legal -> apply + record + status, the single-move rebinding under a
-// relabelling, and the win verdict.
+// relabeling, and the win verdict.
 void do_board_move(App& app, int fp, int tp) {
   if (app.review >= 0) {  // reviewing: ask first (draw_continue_modal)
     app.pending_fp = fp;
@@ -545,7 +545,7 @@ void do_board_move(App& app, int fp, int tp) {
   trigger_win(app, relabelled);
 }
 
-// View a saved recipe (Recipe menu -> <name> -> View): under a relabelling the
+// View a saved recipe (Recipe menu -> <name> -> View): under a relabeling the
 // three-panel rebinding view (recipe moves | label->peg | rebound pegs), else
 // just the recipe's moves. Mirrors the wxPython oracle's _view_recipe.
 void view_recipe(App& app, const std::string& name) {
@@ -556,9 +556,9 @@ void view_recipe(App& app, const std::string& name) {
   open_view(app, "Recipe '" + name + "'", "Recipe moves", r->default_moves);
 }
 
-// Apply a saved recipe under the current labelling (Recipe menu -> <name> ->
-// Apply): replay + record each move, show the rebinding view when relabelled,
-// and summarise to the status line. Mirrors the oracle's _apply_recipe_by_name.
+// Apply a saved recipe under the current labeling (Recipe menu -> <name> ->
+// Apply): replay + record each move, show the rebinding view when relabeled,
+// and summarize to the status line. Mirrors the oracle's _apply_recipe_by_name.
 void apply_recipe(App& app, const std::string& name) {
   const hanoi::Recipe* r = app.registry.get(name);
   if (r == nullptr) {
@@ -825,7 +825,7 @@ void draw_discard_save_modal(App& app) {
   }
 }
 
-// Draw coloured segments on one line, each peg number in its label colour.
+// Draw colored segments on one line, each peg number in its label color.
 void draw_segments(const std::vector<hanoi::Segment>& line) {
   for (std::size_t i = 0; i < line.size(); ++i) {
     if (i > 0) {
@@ -848,8 +848,8 @@ void draw_segments(const std::vector<hanoi::Segment>& line) {
 // heading, the renaming as a table, the two recipes' moves as the two columns
 // of one selectable table (a click selects the step in both, and they scroll
 // together), and the selected step renamed with the summary. Peg numbers are
-// in their label colour, so a peg of the first recipe and its image in the
-// second share a colour.
+// in their label color, so a peg of the first recipe and its image in the
+// second share a color.
 void draw_compare_modal(App& app) {
   if (app.open_compare) {
     ImGui::OpenPopup("Compare recipes");
@@ -939,7 +939,7 @@ void draw_compare_modal(App& app) {
         for (std::size_t i = 0; i < lefts.size(); ++i) {
           ImGui::TableNextRow();
           ImGui::TableNextColumn();
-          // An empty selectable spans the row; the coloured cells are
+          // An empty selectable spans the row; the colored cells are
           // drawn over it.
           const std::string id = "##step" + std::to_string(i);
           if (ImGui::Selectable(id.c_str(),
@@ -1230,7 +1230,7 @@ void draw_frame(App& app) {
 
   draw_board(app);
   // The feedback line: the last action's result, larger, right under the
-  // board, a refusal in the error colour; a space keeps its height while
+  // board, a refusal in the error color; a space keeps its height while
   // empty (ui-design-principles ruling 8).
   ImGui::SetWindowFontScale(1.25F);
   const bool refused = !app.status.empty() && app.status == app.refused_status;
@@ -1345,7 +1345,7 @@ int main(int, char**) {
 #ifndef __EMSCRIPTEN__
   // Fedora's SDL2 is a layer over SDL3 (sdl2-compat), which by default makes a
   // Wayland window's unit one pixel, whatever the desktop's scale is; "0" gives
-  // SDL2's own behaviour. SDL2 itself does not know the hint and ignores it.
+  // SDL2's own behavior. SDL2 itself does not know the hint and ignores it.
   SDL_SetHint("SDL_VIDEO_WAYLAND_SCALE_TO_DISPLAY", "0");
 #endif
   if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_TIMER) != 0) {

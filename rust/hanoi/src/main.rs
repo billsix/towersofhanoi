@@ -5,7 +5,7 @@
 //!
 //! Same command grammar and dispatcher as the CLI — the user types `1 -> 3`,
 //! `relabel 1 3 2`, `apply foo`, `help`, `quit`, … into a prompt at the bottom
-//! of the screen. The coloured board is drawn above; the most recent
+//! of the screen. The colored board is drawn above; the most recent
 //! result/error sits just above the prompt. (Rust port of the ncurses
 //! `python/src/hanoigame/hanoigame.py`, kept in sync — curses becomes
 //! `ratatui` + `crossterm`, which redraw immediately rather than mutating a
@@ -50,11 +50,11 @@ const HOWTO_LINES: [&str; 3] = [
     "Type a move ('1 3'), 'history' for your moves, 'help' for all commands.",
 ];
 
-// --- Colour ----------------------------------------------------------------
+// --- Color ----------------------------------------------------------------
 
-/// The foreground colour for the peg at `tower_index` under `labelling` — the
-/// colour follows the peg's *label* (so "label 1 is the green peg" survives a
-/// relabelling), matching the curses `peg_color` pair numbers: green, yellow
+/// The foreground color for the peg at `tower_index` under `labelling` — the
+/// color follows the peg's *label* (so "label 1 is the green peg" survives a
+/// relabeling), matching the curses `peg_color` pair numbers: green, yellow
 /// and magenta, the terminal's nearest to the GUIs' green, orange and purple.
 fn peg_fg(labelling: Labelling, tower_index: usize) -> Color {
     match peg_color(labelling, tower_index) {
@@ -74,8 +74,8 @@ fn plain_lines(lines: &[String]) -> Vec<Vec<Segment>> {
 }
 
 /// One message line as a ratatui line. A plain line is drawn in `plain`; a
-/// coloured one (a recipe comparison) draws each peg number bold in its label's
-/// colour (feature-spec §4.12) and the rest in white, so the yellow of colour 2
+/// colored one (a recipe comparison) draws each peg number bold in its label's
+/// color (feature-spec §4.12) and the rest in white, so the yellow of color 2
 /// stands apart from the yellow message text.
 fn segment_line(segments: &[Segment], plain: Color) -> Line<'static> {
     let coloured: bool = segments.iter().any(|(_, label)| *label > 0);
@@ -99,12 +99,12 @@ fn segment_line(segments: &[Segment], plain: Color) -> Line<'static> {
 
 // --- Board -----------------------------------------------------------------
 
-/// Build the coloured board as styled lines: cyan discs, white pegs/base, and
-/// the active label row (plus a default-reference row when relabelled) coloured
+/// Build the colored board as styled lines: cyan discs, white pegs/base, and
+/// the active label row (plus a default-reference row when relabeled) colored
 /// per peg. Empty for a 0-disc game. Mirrors the curses `_draw_board`.
 fn board_lines(session: &GameSession) -> Vec<Line<'static>> {
     /// Coalesce a row of `(char, colour)` cells into a styled [`Line`], merging
-    /// adjacent cells that share a colour into one span.
+    /// adjacent cells that share a color into one span.
     fn row_to_line(cells: Vec<(char, Color)>) -> Line<'static> {
         let mut spans: Vec<Span<'static>> = Vec::new();
         let mut run: String = String::new();
@@ -163,14 +163,14 @@ fn board_lines(session: &GameSession) -> Vec<Line<'static>> {
         *cell = ('=', Color::White);
     }
 
-    // Active labels, coloured per peg.
+    // Active labels, colored per peg.
     for peg in 0..3 {
         let cx: usize = presenter::peg_center_x(n, peg);
         let digit: char = digit_char(change_labels_on_pegs(labelling, peg) + 1);
         grid[n + 2][cx] = (digit, peg_fg(labelling, peg));
     }
 
-    // Default-reference row when relabelled.
+    // Default-reference row when relabeled.
     if relabelled {
         for peg in 0..3 {
             let cx: usize = presenter::peg_center_x(n, peg);
@@ -188,7 +188,7 @@ fn digit_char(d: usize) -> char {
 
 // --- Rendering --------------------------------------------------------------
 
-/// Render the whole play screen: status row, centred board, message area, hint
+/// Render the whole play screen: status row, centered board, message area, hint
 /// area, and the input prompt with the current buffer. Pure (no terminal), so
 /// it renders to any backend — exercised headlessly in the tests.
 fn draw_play(
@@ -494,7 +494,7 @@ fn play_game(
         if result.quit {
             return Ok(None);
         }
-        // A comparison comes coloured (result.segments); draw that form.
+        // A comparison comes colored (result.segments); draw that form.
         let mut show: Vec<Vec<Segment>> = if result.segments.is_empty() {
             plain_lines(&result.lines)
         } else {
@@ -595,7 +595,7 @@ mod tests {
         let mut reg = RecipeRegistry::new();
         let session = GameSession::new(3, &mut reg);
         let lines = board_lines(&session);
-        // n + 3 rows under the default labelling (no reference row).
+        // n + 3 rows under the default labeling (no reference row).
         assert_eq!(lines.len(), 3 + 3);
         for line in &lines {
             assert_eq!(line.width(), presenter::total_width(3));
