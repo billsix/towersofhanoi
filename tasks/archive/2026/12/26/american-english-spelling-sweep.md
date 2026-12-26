@@ -19,8 +19,8 @@ every project and then for it to be done (William Emerison Six <billsix@gmail.co
   labellings 10, centred 9, maths 8, centres 5, grey 3, serialised 3, summarise 2,
   recognises 2, colouring 2, greyed 2, licences 1, analogue 1, summarises 1, normalised
   1, relabellings 1, serialises 1, honours 1, generalises 1, generalisation 1.
-- **Searched:** `.`; left out: `cpp/doctest`, `cpp/imgui`. Also left out, marked
-  third-party for the formatter: `cpp/doctest`, `cpp/imgui`. Never searched:
+- **Searched:** `.`; left out: `cpp/doctest`, `cpp/imgui`. Those two have a
+  `.clang-format` that turns formatting off: they are third-party. Never searched:
   `tasks/archive/`, `tasks/review/`, vendored Emacs packages, patches and license texts.
 
 ## What counts as prose
@@ -38,8 +38,8 @@ joins the parts of a name, a path, a flag or a call, when it was in mixed case
   (46), `wxcolour` (44), `colour_of` (36), `colour_label` (31), `colours` (23). Renaming
   them is a change to the code, and for a published name a breaking one.
 - **Docstrings and trailing comments.** Only whole comment lines were read.
-- **Anchors.** A heading that changed keeps no alias; nothing in the project was found
-  linking to one by its old anchor.
+- **Anchors.** A heading that changed has a new anchor; links to the old one were not
+  looked for.
 
 ## Method and checks
 
