@@ -1,7 +1,7 @@
 # hanoi — Android
 
 The Android app: Kotlin, XML layouts, stock AndroidX, for tablets first and phones too.
-It builds in two flavours with the same screens: `kotlinEngine`, whose game engine is
+It builds in two flavors with the same screens: `kotlinEngine`, whose game engine is
 written in Kotlin, and `rustEngine`, whose engine is this repository's Rust crate
 (`../rust/hanoigame`) called through UniFFI. Every command runs in a container; nothing
 but `podman` (or `docker`) and `make` is needed on the host.
@@ -46,7 +46,7 @@ Over Wi-Fi, with Android's wireless debugging; no cable and no Google Play.
    [HOST] make local-deploy DEVICE=192.168.1.23:37115 ENGINE=rust   # the Rust engine
    ```
 
-   The two flavours have different application ids, so both stay installed side by side.
+   The two flavors have different application ids, so both stay installed side by side.
 
 > The pairing keys are kept in `.android-adb/` (ignored by git), so step 2 is not
 > repeated until that directory is removed.
@@ -76,7 +76,7 @@ out of this repository.
 
    The APK is `app/build/outputs/apk/kotlinEngine/release/app-kotlinEngine-release.apk`;
    the target ends by printing `apksigner verify`'s result for it. Add `ENGINE=rust` for
-   the Rust flavour
+   the Rust flavor
    (`app/build/outputs/apk/rustEngine/release/app-rustEngine-release.apk`).
 
 > A release APK cannot be installed over the debug one (the debug build's id ends in

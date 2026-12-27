@@ -44,7 +44,7 @@ sealed interface MoveResult {
      *
      * @property physicalMove the move in physical peg numbers, as the history holds it.
      * @property rebinding how the typed labels mapped onto the physical pegs; `null` under the
-     *   default labelling, where labels and pegs coincide.
+     *   default labeling, where labels and pegs coincide.
      * @property winState the win state after the move.
      */
     data class Moved(
@@ -67,7 +67,7 @@ sealed interface MoveResult {
  *
  * @property lines the command's output lines. For a move they are empty on success and hold
  *   the rejection sentence otherwise.
- * @property teachingLines after a successful move under a non-default labelling, the
+ * @property teachingLines after a successful move under a non-default labeling, the
  *   three-column rebinding table for that move; empty otherwise. A text interface prints them
  *   after [lines].
  * @property quit whether the command asked to leave the game.

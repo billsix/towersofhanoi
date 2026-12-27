@@ -1,10 +1,10 @@
 # hanoi — the Android subproject
 
-A Kotlin app for Android in two build flavours, `kotlinEngine` (an engine written in
+A Kotlin app for Android in two build flavors, `kotlinEngine` (an engine written in
 Kotlin) and `rustEngine` (the repository's Rust crate, called through UniFFI), in the
 per-language subproject shape (`tasks/reference/per-language-subproject-layout.md`): its
 own `Dockerfile`, `Makefile` and `entrypoint/`, mounted at `/hanoi-android`. The Python
-subproject stays the behaviour oracle; `tasks/reference/feature-spec.md` is what the app
+subproject stays the behavior oracle; `tasks/reference/feature-spec.md` is what the app
 conforms to. The two engines compared, with measurements:
 `tasks/reference/android-kotlin-engine-vs-rust-uniffi.md`.
 
@@ -33,7 +33,7 @@ conforms to. The two engines compared, with measurements:
   Rust code on the JVM; every line matches the oracle.
 - `app/` — the Android application: XML layouts with view binding, stock AndroidX only
   (no Material Components, no Fossify `Commons`, no Compose). Tablet layouts in
-  `res/layout-sw600dp/`, phone layouts in `res/layout/`. The flavour dimension `engine`
+  `res/layout-sw600dp/`, phone layouts in `res/layout/`. The flavor dimension `engine`
   has `kotlinEngine` and `rustEngine`; **the only source file that differs is
   `game/EngineFactory.kt`** (`src/kotlinEngine/` and `src/rustEngine/`). `rustEngine`
   adds the JNA Android AAR, the two `.so` files, R8 rules (`proguard-rust-engine.pro`),
@@ -61,7 +61,7 @@ The recipe is the Fossify carrier's, from github.com/billsix/imps (`android/foss
   cache with the Gradle distribution, the plugins and every dependency.
 - Every runtime target runs `./gradlew --no-daemon --offline …`, and every cargo run is
   `--offline --locked`, so a missing artifact or crate fails loudly.
-  `make build-no-network` builds both flavours from clean with `--network=none`.
+  `make build-no-network` builds both flavors from clean with `--network=none`.
 - **So: a new dependency, plugin, Gradle task or version needs `make image`**, and a new
   task must be added to the per-engine task lists in the `Makefile` (they make up
   `GRADLE_TASKS`), or the warm step never downloads what it needs. **A change to
@@ -111,7 +111,7 @@ the wrapper crate) are what an agent can run; `make local-deploy` to a real devi
 the maintainer's step (`README.md`). An emulator in the image is
 `tasks/android-emulator-and-instrumented-tests.md`.
 
-**The `rustEngine` flavour has never run on Android.** What is shown: it builds, lints
+**The `rustEngine` flavor has never run on Android.** What is shown: it builds, lints
 and minifies; the APK holds `libhanoigame_uniffi.so` and JNA's `libjnidispatch.so` for
 both ABIs; and the same Rust code passes the engine test kit and the app's unit tests on
 the JVM. That JNA finds and loads the library inside an installed APK is unverified.
@@ -120,7 +120,7 @@ the JVM. That JNA finds and loads the library inside an installed APK is unverif
 
 `make release` builds `:app:assembleKotlinEngineRelease`, or with `ENGINE=rust`
 `:app:assembleRustEngineRelease` (R8 minification and resource shrinking, rules in
-`app/proguard-rules.pro`, and for the Rust flavour also `app/proguard-rust-engine.pro`,
+`app/proguard-rules.pro`, and for the Rust flavor also `app/proguard-rust-engine.pro`,
 which keeps JNA and the generated bindings because native code reaches them by name),
 signed with the maintainer's key, and verifies it with `apksigner`. The APK is
 `app/build/outputs/apk/<flavour>/release/app-<flavour>-release.apk`. The key never
@@ -129,7 +129,7 @@ read-only for that run, and `app/build.gradle.kts` reads the path, the alias and
 passwords from the environment. Without those variables a release build is unsigned,
 which is what the image's warm step builds. The debug build's application id ends in
 `.debug`, so a debug and a release install side by side. Distribution is by direct
-download, so there are no store flavours and no app bundle. An agent does not create or
+download, so there are no store flavors and no app bundle. An agent does not create or
 hold the release key.
 
 ## What this subproject does not have yet
@@ -142,7 +142,7 @@ hold the release key.
 
 One activity, one screen. Everything under
 `app/src/main/kotlin/com/github/billsix/hanoi/`, except `game/EngineFactory.kt`, which
-each flavour has under its own `app/src/<flavour>/kotlin/`.
+each flavor has under its own `app/src/<flavour>/kotlin/`.
 
 - **`game/` is plain Kotlin with no Android type**, tested on the JVM
   (`app/src/test/kotlin/`):
@@ -164,16 +164,16 @@ each flavour has under its own `app/src/<flavour>/kotlin/`.
   own `Toolbar` (the theme is `Theme.AppCompat.DayNight.NoActionBar`) and pads the root
   by the system-bar insets, because targetSdk 36 draws edge to edge.
 - `BoardView.kt` — the board on a `Canvas`. Each third of the view is the touch target
-  of one peg. A peg is coloured by its label, a disc by its size; under a relabelling
-  the physical numbers are written beneath the labels. Its content description states
-  the board in words, and it offers one accessibility action per peg.
+  of one peg. A peg is colored by its label, a disc by its size; under a relabeling the
+  physical numbers are written beneath the labels. Its content description states the
+  board in words, and it offers one accessibility action per peg.
   `LegalMoveDiagramView.kt` is the figure in "How to play".
 - `Adapters.kt` — the three `RecyclerView` adapters. The rebinding table is one list
   whose row holds the label move and the rebound move of the same step, so the two
   columns scroll and select together; the label-to-peg key sits over the middle column.
 - All user-visible text is in `app/src/main/res/values/strings.xml`, except lines the
   engine words (rejections, confirmations, the celebration, "How to play"), which are
-  shown unchanged. Colours are in `values/colors.xml` and `values-night/colors.xml`.
+  shown unchanged. Colors are in `values/colors.xml` and `values-night/colors.xml`.
 
 ### Layouts
 
@@ -195,14 +195,14 @@ activity knows every pane is visible.
 
 - **Rotation, layout switch:** the `ViewModel` keeps the `GameSession` and its engine.
 - **End of the process:** the engine has no snapshot, so `onSaveInstanceState` stores
-  `SavedGame.encode()` (disc count, start and goal pegs, labelling, the moves in
-  physical pegs, the recipes, whether a game was won, the review position, the two
-  save-offer flags, the phone pane) as one string. `restoreSession` replays it into a
-  fresh engine: each recipe is replayed in a game of its own size and saved under its
-  name; a past win with no recipe to show for it is made known to the engine by winning
-  a one-disc game; then the current game is replayed and the labelling set. The open
-  dialog, the picked peg, the feedback line and the rebinding pane are not saved across
-  the end of the process.
+  `SavedGame.encode()` (disc count, start and goal pegs, labeling, the moves in physical
+  pegs, the recipes, whether a game was won, the review position, the two save-offer
+  flags, the phone pane) as one string. `restoreSession` replays it into a fresh engine:
+  each recipe is replayed in a game of its own size and saved under its name; a past win
+  with no recipe to show for it is made known to the engine by winning a one-disc game;
+  then the current game is replayed and the labeling set. The open dialog, the picked
+  peg, the feedback line and the rebinding pane are not saved across the end of the
+  process.
 - The "do not show How to play again" choice is in the `SharedPreferences` of the
   activity.
 
@@ -220,14 +220,14 @@ touch are unverified. Kotlin paths are under
 | 2 Legal-move rule | met | the engine, reached through `game/GameSession.kt` |
 | 3 Win, move count, optimal | met | `game/GameSession.kt` (`celebrate`); the counter in `MainActivity.kt` (`renderBoard`) |
 | 4 Move in current labels, rejection reasons | met | `game/GameSession.kt` (`tapPeg`). Empty source and larger-on-smaller show the engine sentence on the feedback line under the board (`part_board.xml`, ui-design-principles ruling 8); out-of-range and same-peg cannot be produced by a tap (the same peg again cancels) |
-| 5 Six labellings | met | the relabel row, `MainActivity.kt` (`renderRelabel`) |
+| 5 Six labelings | met | the relabel row, `MainActivity.kt` (`renderRelabel`) |
 | 6 Labels and physical reference | met | `BoardView.kt` |
-| 7 Colour follows the label | met | `BoardView.kt` |
+| 7 Color follows the label | met | `BoardView.kt` |
 | 8 Valid moves | met | the engine line under the board, and the outlined target pegs; neither while reviewing |
 | 9 Record, save, overwrite reported | met | `game/GameSession.kt` (`requestSave`, `confirmRecipeName`) |
 | 10 List recipes | met | `Adapters.kt` (`RecipeAdapter`) |
 | 11 Show a recipe | met | `game/GameSession.kt` (`viewRecipe`) |
-| 12 Apply under the current labelling | met | `game/GameSession.kt` (`applyRecipe`) |
+| 12 Apply under the current labeling | met | `game/GameSession.kt` (`applyRecipe`) |
 | 13 Three-panel rebinding, linked rows | met | `Adapters.kt` (`DetailAdapter`), `pane_rebinding.xml` |
 | 14 Help, quit, empty input | met | "How to play" in the menu; leaving is the system back or home gesture; there is no text input |
 | 15 Running move tally | met | `Adapters.kt` (`HistoryAdapter`), from `HanoiEngine.history` |
@@ -238,9 +238,9 @@ touch are unverified. Kotlin paths are under
 | 20 Win celebration, save at the new-game boundary | met | `game/GameSession.kt` (`celebrate`, `leaveForNewGame`) |
 | 21 History review | met | `game/GameSession.kt` (`reviewMove`, `confirmTruncate`) |
 | 22 Fixed-width text views | met | the `Mono` style: history, recipe steps, rebinding, the comparison. The board is drawn, not text |
-| 23 Compare two recipes | met | `game/GameSession.kt` (`openCompare`, `chooseCompared`), `dialog_compare_recipes.xml`; the engine's `compareRecipes` (both engines, the test kit's compare tests and `compare-recipes` golden). The renaming table with the Variables table (I, T, G) beside it, the two move columns in one table (a tap selects the step in both) and the selected step renamed, peg numbers coloured by role, in `MainActivity.kt` (`showComparison`, `coloured`) |
+| 23 Compare two recipes | met | `game/GameSession.kt` (`openCompare`, `chooseCompared`), `dialog_compare_recipes.xml`; the engine's `compareRecipes` (both engines, the test kit's compare tests and `compare-recipes` golden). The renaming table with the Variables table (I, T, G) beside it, the two move columns in one table (a tap selects the step in both) and the selected step renamed, peg numbers colored by role, in `MainActivity.kt` (`showComparison`, `coloured`) |
 
 Departures from the section 6.2 advice, chosen for touch: an illegal move is reported in
-the feedback line under the board (bold, in the error colour, announced to accessibility
+the feedback line under the board (bold, in the error color, announced to accessibility
 services), not in a dialog; a move is two taps, not a drag; the rebinding view of a
-single relabelled move fills the rebinding pane and opens no window.
+single relabeled move fills the rebinding pane and opens no window.

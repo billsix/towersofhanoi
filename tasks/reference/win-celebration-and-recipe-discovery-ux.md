@@ -29,7 +29,7 @@ what they set out to do, and must be told so every time. Three earlier designs f
    this whole effort fixes.)
 2. A win-celebration **modal** that congratulated + taught + offered **Save**, shown on
    **every** win — this **collided** with the rebinding view: a recipe-apply (or a
-   relabelled move) that happens to *win* popped the rebinding teaching window **and**
+   relabeled move) that happens to *win* popped the rebinding teaching window **and**
    the celebration modal at once. Two teaching surfaces fighting for attention is
    confusing. (Found in the wxPython display-verify, 2026-11-01.)
 3. A teaching modal on the **first** win only, later wins a status line (2026-11-01 to
@@ -46,10 +46,10 @@ what they set out to do, and must be told so every time. Three earlier designs f
 - **Every win → the win pop-up** ("You solved it!"): the congratulation and the result
   (optimal, or how many moves over). On the **first** win of the session it also teaches
   the method in plain words ("save this solution as a recipe and replay it on a new game
-  — even a bigger one, by relabelling the pegs"); later wins skip the teaching. **No
-  Save button here** — just acknowledge with "Got it".
+  — even a bigger one, by relabeling the pegs"); later wins skip the teaching. **No Save
+  button here** — just acknowledge with "Got it".
 
-- **In sequence with the rebinding view.** A relabelled winning move or a winning recipe
+- **In sequence with the rebinding view.** A relabeled winning move or a winning recipe
   apply also opens the rebinding view (§4.8). The two never compete: the rebinding view
   comes first, and the pop-up opens when the player closes it, the same order the text
   UIs print them in. How each GUI does it depends on what its rebinding view is:
@@ -75,7 +75,7 @@ what they set out to do, and must be told so every time. Three earlier designs f
 
 A terminal prints top-to-bottom with no overlapping windows, so it has more room and no
 collision: it shows **everything in sequence** at the win — the rebinding table (if
-relabelled), the congratulation, and the **save prompt** (prefilled
+relabeled), the congratulation, and the **save prompt** (prefilled
 `solve-N-<start>to<goal>`, editable). The text UIs therefore keep offering the save **at
 the win itself**. This is a deliberate divergence from the GUIs, allowed because
 `feature-spec.md` §6 makes presentation a per-category choice while the *features* stay
@@ -104,7 +104,7 @@ mandatory.
    win, but adds a second window to dismiss and is awkward in the immediate-mode GUIs
    (egui/ImGui have no close event).
 3. **Merge a "Solved! Save?" footer into the rebinding window** — one window, but
-   invasive (the rebinding layout is a shared XRC/panel) and only helps the relabelled
+   invasive (the rebinding layout is a shared XRC/panel) and only helps the relabeled
    case.
 4. **Make the celebration a non-modal in-window banner** — never competes as a window,
    but loses the deliberate "stop and notice" modal that works well for a clean win.

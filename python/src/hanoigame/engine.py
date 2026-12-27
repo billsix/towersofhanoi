@@ -396,10 +396,10 @@ class GameSession:
             f"Applying recipe {recipe.name!r} "
             f"({len(recipe.default_moves)} moves):"
         ]
-        # Teaching step: when replayed under a relabelling, show the three-panel
+        # Teaching step: when replayed under a relabeling, show the three-panel
         # rebinding as aligned columns -- the recipe's own-label moves, the
         # label->peg key, and the moves rebound onto physical pegs. Empty under
-        # the default labelling. The GUI shows the same three panels as scroll
+        # the default labeling. The GUI shows the same three panels as scroll
         # lists. See tasks/record-recipe-bindings-and-show-rebinding.md.
         table: list[str] = format_rebinding_table(
             recipe.default_moves,
@@ -420,7 +420,7 @@ class GameSession:
                 # When the three-panel table is shown it already lists every
                 # recipe move (left) and its rebound physical move (right), so
                 # a per-step "from -> to" log just repeats the right column --
-                # omit it under a relabelling, keep it otherwise (then it is
+                # omit it under a relabeling, keep it otherwise (then it is
                 # the only move output). The move is recorded either way (the
                 # running tally depends on it).
                 if not show_table:

@@ -219,7 +219,7 @@ def collides_with_any_peg(
     )
 
 
-# --- Colour-ID picking: an object ID <-> the colour it is drawn in ---------
+# --- Color-ID picking: an object ID <-> the color it is drawn in ---------
 
 
 def id_to_rgb(object_id: int) -> tuple[float, float, float]:
@@ -414,7 +414,7 @@ def box_mesh(
                 point[axis] = sign
                 point[others[0]] = corner_a * 2 - 1
                 point[others[1]] = corner_b * 2 - 1
-                # Map -1..1 onto the box; y runs 0..height, not centred.
+                # Map -1..1 onto the box; y runs 0..height, not centered.
                 position: NDArray[np.float64] = point * half
                 position[1] = (point[1] + 1.0) / 2.0 * height
                 faces.append([*position, *normal])
@@ -563,7 +563,7 @@ void main() {
 }
 """
 
-# The pick pass: no lighting, no blending, just the object's ID as its colour.
+# The pick pass: no lighting, no blending, just the object's ID as its color.
 PICK_VERTEX_SHADER: str = """
 #version 330 core
 layout(location = 0) in vec3 position;
@@ -583,7 +583,7 @@ void main() {
 }
 """
 
-# Disc colours by size (smallest first), as the wx board's palette.
+# Disc colors by size (smallest first), as the wx board's palette.
 DISC_COLOURS: list[tuple[float, float, float]] = [
     (0.91, 0.30, 0.24),
     (0.95, 0.55, 0.20),
@@ -807,7 +807,7 @@ class OrbitCamera:
 
 # --- The application -------------------------------------------------------
 
-# Peg colours by LABEL (0-indexed), so a colour follows a label across
+# Peg colors by LABEL (0-indexed), so a color follows a label across
 # relabels (feature-spec §3): green, orange, purple, as in the other GUIs.
 LABEL_COLOURS: list[tuple[float, float, float]] = [
     (0.0, 0.525, 0.384),
@@ -942,7 +942,7 @@ class HanoiGL:
     show_pick_buffer: bool = False
     want_quit: bool = False
     status: str = ""
-    # The last refusal's text: the feedback line is drawn in the error colour
+    # The last refusal's text: the feedback line is drawn in the error color
     # while it still shows it (ui-design-principles ruling 8).
     refused_status: str = ""
     won_once: bool = False
@@ -1215,7 +1215,7 @@ class HanoiGL:
         ms.set_to_identity_matrix(ms.MatrixStack.projection)
         ms.perspective(45.0, board_width / board_height, 0.1, 100.0)
         ms.set_to_identity_matrix(ms.MatrixStack.view)
-        # Read bottom-up: centre the board, turn it, tilt it, back away.
+        # Read bottom-up: center the board, turn it, tilt it, back away.
         ms.translate(ms.MatrixStack.view, 0.0, 0.0, -self.camera.distance)
         ms.rotate_x(ms.MatrixStack.view, self.camera.pitch)
         ms.rotate_y(ms.MatrixStack.view, self.camera.yaw)
@@ -1996,7 +1996,7 @@ class HanoiGL:
                         for step in range(len(lefts)):
                             imgui.table_next_row()
                             imgui.table_set_column_index(0)
-                            # An empty selectable spans the row; the coloured
+                            # An empty selectable spans the row; the colored
                             # cells are drawn over it.
                             clicked: bool
                             clicked, _selected = imgui.selectable(

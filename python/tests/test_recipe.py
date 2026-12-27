@@ -81,7 +81,7 @@ def _play_labeled(
 
 def test_rebinding_covers_all_six_labellings() -> None:
     """Every labelling rebinds labels {1,2,3} onto a permutation of pegs."""
-    # Every labelling yields a permutation of pegs {1,2,3}, one per label.
+    # Every labeling yields a permutation of pegs {1,2,3}, one per label.
     lab: Labelling
     for lab in Labelling:
         pairs: tuple[tuple[int, int], ...] = rebinding(lab)
@@ -91,7 +91,7 @@ def test_rebinding_covers_all_six_labellings() -> None:
 
 def test_format_rebinding_empty_under_default() -> None:
     """No rebinding lines are emitted under the default labelling."""
-    # No relabelling -> nothing to teach, so no lines are emitted.
+    # No relabeling -> nothing to teach, so no lines are emitted.
     assert format_rebinding(Labelling.ONE_TWO_THREE) == []
 
 
@@ -147,14 +147,14 @@ def test_move_teaching_lines_only_for_a_relabelled_successful_move() -> None:
     cmd: MoveCmd = MoveCmd(1, 2)
     assert s.move_teaching_lines(cmd, s.dispatch(cmd)) == []
 
-    # Relabelled + a legal move: the three-column table, headed "Move ...".
+    # Relabeled + a legal move: the three-column table, headed "Move ...".
     s2: GameSession = GameSession(num_disks=3, registry=reg)
     s2.dispatch(RelabelCmd((1, 3, 2)))
     good: MoveCmd = MoveCmd(1, 2)
     lines: list[str] = s2.move_teaching_lines(good, s2.dispatch(good))
     assert any("Move (your labels)" in ln for ln in lines)
 
-    # Relabelled but an illegal move (from an empty peg): no teaching, because
+    # Relabeled but an illegal move (from an empty peg): no teaching, because
     # dispatch produced an error line.
     s3: GameSession = GameSession(num_disks=3, registry=reg)
     s3.dispatch(RelabelCmd((1, 3, 2)))
@@ -194,7 +194,7 @@ def test_recipe_normalises_to_default_label_space_at_save_time() -> None:
     g: HanoiGame = HanoiGame(num_disks=2)
     rec: Recorder = Recorder()
 
-    # Under labelling (1,3,2) physical pegs 0,1,2 carry labels 1,3,2.
+    # Under labeling (1,3,2) physical pegs 0,1,2 carry labels 1,3,2.
     # Optimal "1 -> 3" solve in label-space is 1->2, 1->3, 2->3 — that's
     # what the user types. Physically those map to (0,2),(0,1),(2,1).
     _play_labeled(
@@ -212,7 +212,7 @@ def test_recipe_normalises_to_default_label_space_at_save_time() -> None:
     # default-space = physical+1 = (1,3),(1,2),(3,2).
     assert recipe.default_moves == ((1, 3), (1, 2), (3, 2))
 
-    # And replay under default labelling reproduces the same physical moves.
+    # And replay under default labeling reproduces the same physical moves.
     g2: HanoiGame = HanoiGame(num_disks=2)
     results: list[StepResult] = apply(recipe, g2, Labelling.ONE_TWO_THREE)
     assert all(r.ok for r in results)
@@ -234,7 +234,7 @@ def test_apply_recipe_through_relabel_solves_subproblem() -> None:
     the 3-disc stack should land on physical peg 1 (originally the
     temporary peg). The bottom disc stays put on physical peg 0.
     """
-    # 1) Capture the 2-disc solution under default labelling.
+    # 1) Capture the 2-disc solution under default labeling.
     g2: HanoiGame = HanoiGame(num_disks=2)
     rec: Recorder = Recorder()
     _play_labeled(

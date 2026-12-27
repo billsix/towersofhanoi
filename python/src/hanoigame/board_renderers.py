@@ -132,10 +132,10 @@ class TextBoardRenderer(BoardRenderer):
         self._text.SetValue("\n" * v_pad + "\n".join(centred))
 
 
-# Label badge colours (the small numbered circles below each peg) follow
+# Label badge colors (the small numbered circles below each peg) follow
 # the *label* (feature-spec §3): green, orange, purple, darker shades of the
 # Okabe-Ito colour-blind-safe set, with no blue, so they stay readable on a
-# light or dark list, on a selected row and on the board. Comparisons colour
+# light or dark list, on a selected row and on the board. Comparisons color
 # the roles I, T, G with the same three. Discs do NOT follow the label; see
 # `_DISC_COLOURS` below.
 LABEL_COLOURS: list[wx.Colour] = [
@@ -143,13 +143,13 @@ LABEL_COLOURS: list[wx.Colour] = [
     wx.Colour(173, 119, 0),
     wx.Colour(163, 97, 134),
 ]
-# The background and text of a selected row in a coloured list: pale and
-# dark, in place of the theme's highlight, on which no label colour reads.
+# The background and text of a selected row in a colored list: pale and
+# dark, in place of the theme's highlight, on which no label color reads.
 SELECTED_ROW_BACKGROUND: wx.Colour = wx.Colour(228, 228, 228)
 SELECTED_ROW_TEXT: wx.Colour = wx.Colour(0, 0, 0)
 
-# Disc colour follows disc *size* (identity), not the peg it sits on, so
-# moving a disc never changes its appearance. Ten colours so a 10-disc
+# Disc color follows disc *size* (identity), not the peg it sits on, so
+# moving a disc never changes its appearance. Ten colors so a 10-disc
 # game stays readable; cycles harmlessly past that.
 _DISC_COLOURS: list[wx.Colour] = [
     wx.Colour(232, 80, 80),
@@ -352,8 +352,8 @@ class GraphicsBoardRenderer(BoardRenderer):
         h: int
         w, h = self._panel.GetSize()
 
-        # When the user has relabelled, add a small default-1-2-3
-        # reference row below the active labelling — same affordance the
+        # When the user has relabeled, add a small default-1-2-3
+        # reference row below the active labeling — same affordance the
         # text presenter uses (default_label_row).
         has_reference: bool = labelling != Labelling.ONE_TWO_THREE
 
@@ -422,7 +422,7 @@ class GraphicsBoardRenderer(BoardRenderer):
             gc.DrawPath(path)
 
         # Discs — drawn bottom-up so shadows from upper discs sit on
-        # top of the disc beneath them. Colour is by disc *size* so a
+        # top of the disc beneath them. Color is by disc *size* so a
         # disc keeps its identity as it moves between pegs.
         p_idx: int
         peg: list[int]
@@ -460,8 +460,8 @@ class GraphicsBoardRenderer(BoardRenderer):
                 self._disc_colour(self._drag_size),
             )
 
-        # Active label badges — colour mirrors the curses peg colour for
-        # this label, so the colour ↔ label binding stays legible across
+        # Active label badges — color mirrors the curses peg color for
+        # this label, so the color ↔ label binding stays legible across
         # frontends.
         active_label_y: float = (
             base_y + base_h + (18 if has_reference else label_band_h / 2)
@@ -483,7 +483,7 @@ class GraphicsBoardRenderer(BoardRenderer):
                 badge_font,
             )
 
-        # Default 1-2-3 reference row, only when the active labelling
+        # Default 1-2-3 reference row, only when the active labeling
         # differs from default. Small, neutral; just a reminder that the
         # leftmost physical peg is still "peg 1" underneath.
         if has_reference:

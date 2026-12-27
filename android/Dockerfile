@@ -18,7 +18,7 @@ ARG CMDLINE_TOOLS_VERSION=11076708
 ARG ANDROID_PLATFORM="platforms;android-36"
 ARG ANDROID_BUILD_TOOLS="build-tools;36.0.0"
 
-# The Rust engine (the `rustEngine` flavour): 1 adds the NDK, a Rust toolchain with the
+# The Rust engine (the `rustEngine` flavor): 1 adds the NDK, a Rust toolchain with the
 # Android targets, cargo-ndk and the crates of rust/hanoigame-uniffi. The Makefile passes
 # 1 unless MINIMAL_IMAGE=1. ANDROID_NDK_VERSION must match ANDROID_NDK_HOME below.
 ARG USE_RUST_ENGINE=0

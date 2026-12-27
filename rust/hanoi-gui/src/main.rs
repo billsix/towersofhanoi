@@ -6,8 +6,8 @@
 //! The three-tier learning flow (feature-spec.md §3.5), mirroring the wxPython
 //! oracle `python/src/hanoigame/hanoigui.py`: Tier 1 is always visible (the
 //! board, a goal line in the status bar, an always-visible move-history panel,
-//! and move feedback); Tier 2 (relabelling + recipes) unlocks at the first win
-//! and stays unlocked; Tier 3 keeps recipes and relabelling on the menu bar,
+//! and move feedback); Tier 2 (relabeling + recipes) unlocks at the first win
+//! and stays unlocked; Tier 3 keeps recipes and relabeling on the menu bar,
 //! out of the workspace. A first-run "How to Play" panel teaches the one rule
 //! and the method (solve small, relabel, replay), reopenable from Help.
 //!
@@ -101,9 +101,9 @@ const ID_RELABEL_BASE: i32 = 6010;
 /// click). Must stay clear of the Relabel block above.
 const ID_RECIPE_BASE: i32 = 6100;
 
-// --- Colour palettes (from board_renderers.py) ------------------------------
+// --- Color palettes (from board_renderers.py) ------------------------------
 
-/// Disc colour by size (1-indexed); cycles past 10 discs.
+/// Disc color by size (1-indexed); cycles past 10 discs.
 fn disc_rgb(size: u32) -> (u8, u8, u8) {
     const DISCS: [(u8, u8, u8); 10] = [
         (232, 80, 80),
@@ -120,7 +120,7 @@ fn disc_rgb(size: u32) -> (u8, u8, u8) {
     DISCS[((size as usize).saturating_sub(1)) % DISCS.len()]
 }
 
-/// Label-badge colour by 0-indexed label: green / orange / purple, darker
+/// Label-badge color by 0-indexed label: green / orange / purple, darker
 /// shades of the Okabe-Ito colour-blind-safe set with no blue (feature-spec §3).
 fn label_rgb(label: usize) -> (u8, u8, u8) {
     const LABELS: [(u8, u8, u8); 3] = [(0, 134, 98), (173, 119, 0), (163, 97, 134)];
@@ -151,7 +151,7 @@ fn disc_width(size: u32, n: u32, max_w: f64) -> f64 {
 }
 
 /// Draw the board onto a device context (solid fills; no gradients/shadows).
-/// The three peg-centre x-coordinates for a board `w` pixels wide. Shared by the
+/// The three peg-center x-coordinates for a board `w` pixels wide. Shared by the
 /// board drawing and the drag hit-test so they agree on where the pegs are.
 fn board_peg_centres(w: i32) -> [f64; 3] {
     let margin: i32 = 20;
@@ -160,8 +160,8 @@ fn board_peg_centres(w: i32) -> [f64; 3] {
     [0, 1, 2].map(|i| f64::from(margin) + peg_zone_w * (f64::from(i) + 0.5))
 }
 
-/// The physical peg (0,1,2) whose centre is nearest `x` on a board `w` wide --
-/// forgiving drop targeting (the decided spike behaviour).
+/// The physical peg (0,1,2) whose center is nearest `x` on a board `w` wide --
+/// forgiving drop targeting (the decided spike behavior).
 fn nearest_board_peg(x: i32, w: i32) -> usize {
     let centres: [f64; 3] = board_peg_centres(w);
     let xf: f64 = f64::from(x);
@@ -174,7 +174,7 @@ fn nearest_board_peg(x: i32, w: i32) -> usize {
     best
 }
 
-/// One two-disc stack centred in `[x0, x0+width]`: wide-under-narrow when
+/// One two-disc stack centered in `[x0, x0+width]`: wide-under-narrow when
 /// `legal`, else narrow-under-wide struck through, with a caption.
 fn draw_diagram_example(dc: &AutoBufferedPaintDC, x0: i32, width: i32, legal: bool) {
     let cx: i32 = x0 + width / 2;
@@ -237,7 +237,7 @@ struct GuiState {
     move_hint: StaticText,
     /// The feedback line under the board (ui-design-principles ruling 8).
     feedback: StaticText,
-    /// The feedback line's default text colour, restored after a refusal.
+    /// The feedback line's default text color, restored after a refusal.
     feedback_colour: Colour,
     /// The keyboard move's typed from-peg label, waiting for the to-peg.
     pending_from: Option<u32>,
@@ -336,7 +336,7 @@ impl GuiState {
         (1u64 << self.game.num_disks) - 1
     }
 
-    /// The text board, horizontally centred and pushed to the bottom of the text
+    /// The text board, horizontally centered and pushed to the bottom of the text
     /// control — matching the wxPython TextBoardRenderer (which the maintainer
     /// prefers), rather than sitting top-left. Recomputed on every refresh from
     /// the control's current size (wxDragon exposes no resize hook, so a bare
@@ -400,7 +400,7 @@ impl GuiState {
     }
 
     /// Shows `text` on the feedback line under the board, a refused action in the
-    /// error colour (ui-design-principles ruling 8). An empty text keeps the line's
+    /// error color (ui-design-principles ruling 8). An empty text keeps the line's
     /// height, so the board does not move.
     fn set_feedback(&self, text: &str, refused: bool) {
         let error: Colour = if wxdragon::appearance::is_system_dark_mode() {
@@ -996,7 +996,7 @@ fn on_save(state: &Rc<RefCell<GuiState>>) {
 }
 
 /// Recipe menu → <name> → View: show a saved recipe's steps; under a
-/// relabelling, the three-panel rebinding view instead.
+/// relabeling, the three-panel rebinding view instead.
 fn view_recipe(state: &Rc<RefCell<GuiState>>, name: &str) {
     /// Show `lines` in a MONOSPACE dialog. The rebinding / recipe-show text is laid out as
     /// aligned columns assuming a fixed-width font (like the CLI/TUI); a `MessageDialog` uses
@@ -1052,12 +1052,12 @@ fn view_recipe(state: &Rc<RefCell<GuiState>>, name: &str) {
 /// Recipe → Compare Recipes (feature-spec §4.12): two recipe choosers over the
 /// comparison. The heading and the renaming table, the two recipes' moves, and
 /// the selected step renamed with the summary. The moves are ONE rich text view
-/// with two columns: wxDragon has no list box whose rows can be coloured (no
+/// with two columns: wxDragon has no list box whose rows can be colored (no
 /// `HtmlListBox`), and one view keeps the recipes scrolling together. A click
 /// on a row selects that step, which is highlighted. To the right of everything,
 /// the roles I, T and G as variables, each recipe's peg for each. Every peg
-/// number is in its role's colour, so a peg of the first recipe and its image in
-/// the second share a colour. Modal, like View.
+/// number is in its role's color, so a peg of the first recipe and its image in
+/// the second share a color. Modal, like View.
 fn show_compare_dialog(state: &Rc<RefCell<GuiState>>) {
     /// The comparison of the recipes chosen in `first` and `second`, or the
     /// refusal; `None` when a choice is empty.
@@ -1072,8 +1072,8 @@ fn show_compare_dialog(state: &Rc<RefCell<GuiState>>) {
         Some(compare(a, b))
     }
 
-    /// Append coloured segments to a rich text control. SetDefaultStyle merges,
-    /// so a plain piece names the plain colour, or it would keep the last peg's.
+    /// Append colored segments to a rich text control. SetDefaultStyle merges,
+    /// so a plain piece names the plain color, or it would keep the last peg's.
     fn append(text: &TextCtrl, segments: &[Segment]) {
         append_on(text, segments, None);
     }
@@ -1111,7 +1111,7 @@ fn show_compare_dialog(state: &Rc<RefCell<GuiState>>) {
     }
 
     /// Write the two recipes' moves side by side, one line per step under a
-    /// header line, each peg number coloured; the line of step `selected`
+    /// header line, each peg number colored; the line of step `selected`
     /// (0-indexed) is highlighted and scrolled into view.
     fn draw_moves(moves: &TextCtrl, comparison: &Comparison, selected: usize) {
         let lefts: Vec<Vec<Segment>> = comparison_list_segments(comparison, false)
@@ -1128,7 +1128,7 @@ fn show_compare_dialog(state: &Rc<RefCell<GuiState>>) {
             .max()
             .unwrap_or(0);
         // A pale row with dark plain text, in place of the theme's highlight,
-        // on which no label colour reads.
+        // on which no label color reads.
         let highlight: Colour = colour((228, 228, 228));
         moves.clear();
         append(
@@ -1490,8 +1490,8 @@ fn show_howto_dialog(state: &Rc<RefCell<GuiState>>) {
 }
 
 fn main() {
-    /// Recipe menu → <name> → Apply: replay the recipe under the current labelling;
-    /// under a relabelling, pop the three-panel rebinding teaching view.
+    /// Recipe menu → <name> → Apply: replay the recipe under the current labeling;
+    /// under a relabeling, pop the three-panel rebinding teaching view.
     fn apply_recipe_by_name(state: &Rc<RefCell<GuiState>>, name: &str) {
         if !confirm_leave_review(state) {
             return;
@@ -1510,7 +1510,7 @@ fn main() {
             let mut st: std::cell::RefMut<'_, GuiState> = state.borrow_mut();
             let result: DispatchResult = st.dispatch(&Command::Apply(name.to_string()));
             // The move count comes from the recipe, not the apply log (which omits
-            // the per-step log under a relabelling, feature-spec §4.8).
+            // the per-step log under a relabeling, feature-spec §4.8).
             if let Some(count) = moves.as_ref().map(Vec::len) {
                 st.set_feedback(&format!("Applied '{name}' \u{2014} {count} moves."), false);
             } else if let Some(last) = result.lines.last() {
@@ -1599,7 +1599,7 @@ fn main() {
             );
         }
 
-        // Discs (bottom-up), coloured by size.
+        // Discs (bottom-up), colored by size.
         for (p, stack) in game.towers.iter().enumerate() {
             let cx: f64 = peg_centres[p];
             for (idx, &size) in stack.iter().enumerate() {
@@ -1622,7 +1622,7 @@ fn main() {
             }
         }
 
-        // Active label badges (coloured circles with the label digit, bold + centred).
+        // Active label badges (colored circles with the label digit, bold + centered).
         let active_label_y: f64 = base_y
             + f64::from(base_h)
             + if relabelled {
@@ -1649,7 +1649,7 @@ fn main() {
             dc.draw_text(&text, cx as i32 - tw / 2, active_label_y as i32 - th / 2);
         }
 
-        // Default 1-2-3 reference row when relabelled (smaller, neutral, centred).
+        // Default 1-2-3 reference row when relabeled (smaller, neutral, centered).
         if relabelled {
             let ref_y: f64 = active_label_y + 26.0;
             if let Some(ref_font) = Font::builder().with_point_size(10).build() {
@@ -1663,7 +1663,7 @@ fn main() {
             }
         }
 
-        // The dragged disc follows the cursor, drawn on top in its size colour (as
+        // The dragged disc follows the cursor, drawn on top in its size color (as
         // if lifted off its peg).
         if drag_src.is_some() {
             let dw: f64 = disc_width(drag_size, n, max_disc_w);

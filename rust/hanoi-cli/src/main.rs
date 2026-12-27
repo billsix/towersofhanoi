@@ -16,7 +16,7 @@
 //! `apply `/`show `). The completion logic itself ([`completions`]) is pure and
 //! unit-tested.
 //!
-//! On a colour terminal the board's peg labels are coloured by label and a
+//! On a color terminal the board's peg labels are colored by label and a
 //! recipe comparison's peg numbers by role, as the GUIs draw them (feature-spec
 //! §3 and §4.12); piped output, `TERM=dumb` and `NO_COLOR` keep it plain.
 
@@ -138,13 +138,13 @@ Type 'history' for your moves so far, 'help' for every command.
 Relabelling pegs and saving a recipe are the \"solve small, relabel, replay\"
 tools -- most useful once you have won your first game.";
 
-/// The ANSI codes for the label palette (feature-spec §3): colour 1 green, 2
+/// The ANSI codes for the label palette (feature-spec §3): color 1 green, 2
 /// yellow, 3 magenta, the terminal's nearest to the GUIs' green, orange and
 /// purple, bold so they read on light and dark backgrounds.
 const ANSI_BY_COLOUR: [&str; 3] = ["\x1b[1;32m", "\x1b[1;33m", "\x1b[1;35m"];
 const ANSI_RESET: &str = "\x1b[0m";
 
-/// Whether to colour output to a terminal: not when `TERM` is `dumb` or
+/// Whether to color output to a terminal: not when `TERM` is `dumb` or
 /// `NO_COLOR` is set to anything (<https://no-color.org>).
 fn wants_colour(is_terminal: bool) -> bool {
     is_terminal
@@ -152,7 +152,7 @@ fn wants_colour(is_terminal: bool) -> bool {
         && std::env::var("NO_COLOR").map_or(true, |value: String| value.is_empty())
 }
 
-/// A line of segments as text, coloured with ANSI codes when `colour` is set.
+/// A line of segments as text, colored with ANSI codes when `colour` is set.
 fn ansi_line(segments: &[Segment], colour: bool) -> String {
     segments
         .iter()
@@ -167,7 +167,7 @@ fn ansi_line(segments: &[Segment], colour: bool) -> String {
 }
 
 /// Render the current board plus the running move count to `output`, with the
-/// Tier-1 goal line above it, the peg labels coloured when `colour` is set.
+/// Tier-1 goal line above it, the peg labels colored when `colour` is set.
 fn print_board<W: Write>(session: &GameSession, output: &mut W, colour: bool) {
     let _ = writeln!(
         output,
@@ -295,7 +295,7 @@ fn play_game<W: Write>(
 }
 
 /// The game loop: greet, then prompt for a disc count and play until the user
-/// quits or EOFs, colouring the output when `colour` is set. Returns the
+/// quits or EOFs, coloring the output when `colour` is set. Returns the
 /// process exit code (always `0`).
 fn game_loop<W: Write>(reader: &mut dyn LineReader, output: &mut W, colour: bool) -> i32 {
     let _ = writeln!(output, "Towers of Hanoi");
@@ -330,7 +330,7 @@ pub fn run<R: BufRead, W: Write>(input: &mut R, output: &mut W) -> i32 {
     run_with_colour(input, output, false)
 }
 
-/// [`run`], colouring the output when `colour` is set.
+/// [`run`], coloring the output when `colour` is set.
 pub fn run_with_colour<R: BufRead, W: Write>(input: &mut R, output: &mut W, colour: bool) -> i32 {
     let mut reader: StreamReader<'_, R> = StreamReader { input };
     game_loop(&mut reader, output, colour)
@@ -492,8 +492,8 @@ mod tests {
 
     #[test]
     fn colour_marks_labels_and_compare_pegs() {
-        // With colour on, the board's label row and the comparison's peg numbers
-        // carry their label's ANSI colour (feature-spec §3, §4.12); off, none.
+        // With color on, the board's label row and the comparison's peg numbers
+        // carry their label's ANSI color (feature-spec §3, §4.12); off, none.
         let input: String = script(&[
             "2",
             "1 2",
@@ -525,7 +525,7 @@ mod tests {
 
     #[test]
     fn disc_prompt_takes_a_start_and_goal_peg() {
-        // One disc from peg 2 (the centre) to peg 1: the tower stands on peg 2,
+        // One disc from peg 2 (the center) to peg 1: the tower stands on peg 2,
         // one move wins, and Enter saves it under a name that carries both pegs.
         let out = drive(&script(&["1 2 1", "2 1", "", "n"]));
         assert!(out.contains("Goal: move the disc from peg 2 to peg 1"));
@@ -650,7 +650,7 @@ mod tests {
         let out = drive(&script(&chunks));
         assert!(out.contains("Applying recipe 'solve-2-from-1-to-3'"));
         assert!(out.contains("Done."));
-        // Under a relabelling the three-panel table already lists every move,
+        // Under a relabeling the three-panel table already lists every move,
         // so the per-step "step N:" log is omitted (feature-spec §4.8).
         assert!(!out.contains("step 1:"));
         for line in [

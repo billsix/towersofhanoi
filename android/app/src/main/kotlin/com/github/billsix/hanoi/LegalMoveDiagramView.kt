@@ -37,7 +37,7 @@ class LegalMoveDiagramView @JvmOverloads constructor(
         drawExample(canvas, half, half, isLegal = false)
     }
 
-    /** One two-disc stack centred in the span of [spanWidth] starting at [left]. */
+    /** One two-disc stack centered in the span of [spanWidth] starting at [left]. */
     private fun drawExample(canvas: Canvas, left: Float, spanWidth: Float, isLegal: Boolean) {
         val centre: Float = left + spanWidth / 2f
         val discHeight: Float = DISC_HEIGHT_DP * density

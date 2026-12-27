@@ -1,6 +1,6 @@
 # Fail-fast setup: a failed editable install aborts rather than dropping you into /
 # running a shell-exec script against a half-set-up tree. The final `exec bash` is a
-# FRESH bash not under -e, so interactive/script behaviour is unchanged.
+# FRESH bash not under -e, so interactive/script behavior is unchanged.
 set -e
 cd /hanoi/python
 pip install --quiet --no-deps --no-index --no-build-isolation -e .

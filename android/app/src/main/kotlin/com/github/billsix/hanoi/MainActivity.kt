@@ -516,8 +516,8 @@ class MainActivity : AppCompatActivity() {
     /**
      * The recipe comparison: two choosers over the renaming table, the two recipes' moves as the
      * two columns of one table (a tap selects the step in both), and the selected step renamed.
-     * Every peg number is in the colour of its colour label, so a peg of the first recipe and its
-     * image share a colour.
+     * Every peg number is in the color of its color label, so a peg of the first recipe and its
+     * image share a color.
      */
     private fun buildCompareRecipes(builder: AlertDialog.Builder, state: DialogState.CompareRecipes) {
         val content: DialogCompareRecipesBinding = DialogCompareRecipesBinding.inflate(layoutInflater)
@@ -607,7 +607,7 @@ class MainActivity : AppCompatActivity() {
             compared.firstMoves.zip(compared.secondMoves).map {
                 (left: List<ComparisonSegment>, right: List<ComparisonSegment>) ->
                 TableRow(this).apply {
-                    // Pale when selected, with dark plain text, so the label colours read.
+                    // Pale when selected, with dark plain text, so the label colors read.
                     setBackgroundResource(R.drawable.bg_compare_row)
                     minimumHeight = resources.getDimensionPixelSize(R.dimen.touch_target)
                     for (segments: List<ComparisonSegment> in listOf(left, right)) {
@@ -634,7 +634,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** [segments] joined, each peg number coloured and bold in its colour label's colour. */
+    /** [segments] joined, each peg number colored and bold in its color label's color. */
     private fun coloured(segments: List<ComparisonSegment>): CharSequence {
         val labelColours: List<Int> =
             listOf(R.color.label_1, R.color.label_2, R.color.label_3).map { id: Int ->

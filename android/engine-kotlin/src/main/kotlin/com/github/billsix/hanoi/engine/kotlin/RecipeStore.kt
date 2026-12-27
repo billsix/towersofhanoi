@@ -9,8 +9,8 @@ import java.util.TreeMap
 
 // Recipes hold their moves in default-label space: 1-based physical peg numbers, the labels
 // that would have shown under ONE_TWO_THREE. A recipe is therefore the same whatever
-// labelling was active while it was played. When a recipe is applied, its numbers are read as
-// labels under the labelling current at that time, so "1 -> 3" goes to whichever pegs wear 1
+// labeling was active while it was played. When a recipe is applied, its numbers are read as
+// labels under the labeling current at that time, so "1 -> 3" goes to whichever pegs wear 1
 // and 3 now: the relabel-and-replay step the program teaches.
 
 /**
@@ -105,7 +105,7 @@ internal sealed interface StepResult {
 
     /**
      * The move could not be made; [error] says why. [towers] is where the labels pointed, or
-     * `null` when a label does not exist under the labelling.
+     * `null` when a label does not exist under the labeling.
      */
     data class Failed(override val recipeMove: Move, val towers: TowerMove?, val error: String) :
         StepResult
@@ -177,7 +177,7 @@ internal fun rebinding(labelling: Labelling): List<Binding> =
 
 /**
  * The rebinding as three explanatory lines for a text interface; empty under the default
- * labelling.
+ * labeling.
  */
 internal fun formatRebinding(labelling: Labelling): List<String> {
     if (labelling == Labelling.ONE_TWO_THREE) {
@@ -212,7 +212,7 @@ internal const val MOVE_LEFT_HEADER: String = "Move (your labels)"
 /**
  * Three aligned text columns: [leftHeader] with one numbered row per move of [moves], the
  * `Rebinding` key of three `label -> peg` rows, and `Rebound (pegs)` with the moves on the
- * physical pegs. Empty under the default labelling.
+ * physical pegs. Empty under the default labeling.
  */
 internal fun formatRebindingTable(
     moves: List<Move>,
@@ -254,7 +254,7 @@ internal fun formatRebindingTable(
 
 /**
  * The three-panel view of [moves] (in labels) under [labelling] as data plus its text table,
- * or `null` under the default labelling, which has no rebinding to show.
+ * or `null` under the default labeling, which has no rebinding to show.
  */
 internal fun rebindingView(
     moves: List<Move>,

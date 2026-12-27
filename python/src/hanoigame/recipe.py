@@ -440,10 +440,10 @@ def apply(
 #
 # The teaching moment (see tasks/record-recipe-bindings-and-show-rebinding.md):
 # a recipe's moves are written in its own labels 1,2,3. Replaying under a
-# relabelling reinterprets each label as "the peg currently wearing it", so
-# label l lands on physical peg label_to_tower(labelling, l) + 1. A student
+# relabeling reinterprets each label as "the peg currently wearing it", so
+# label l lands on physical peg label_to_tower(labeling, l) + 1. A student
 # must SEE that local->global rebinding when a recipe is replayed in a
-# relabelled context -- it is why the sub-solution's labels change.
+# relabeled context -- it is why the sub-solution's labels change.
 
 
 def rebinding(labelling: Labelling) -> tuple[tuple[int, int], ...]:
@@ -670,7 +670,7 @@ class Comparison:
         return sum(1 for row in self.rows if not row.matches)
 
 
-# The roles of the three pegs in a recipe, in colour order: I (initial, the
+# The roles of the three pegs in a recipe, in color order: I (initial, the
 # start peg), T (temporary, the third peg), G (goal).
 ROLES: tuple[str, str, str] = ("I", "T", "G")
 ROLE_LEGEND: str = "I = initial, T = temporary, G = goal"

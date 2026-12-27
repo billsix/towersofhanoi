@@ -113,7 +113,7 @@
   display: block;
 }
 
-/* Items: 24px tall, shaded when hovered or focused, greyed when disabled. */
+/* Items: 24px tall, shaded when hovered or focused, grayed when disabled. */
 .menu-panel .menu-item {
   display: flex;
   align-items: center;

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The toolchain of the Rust engine (the `rustEngine` flavour), installed only when the
+# The toolchain of the Rust engine (the `rustEngine` flavor), installed only when the
 # image is built with USE_RUST_ENGINE=1:
 #
 #   - the Android NDK, through sdkmanager, for the linker and the C runtime of each ABI;

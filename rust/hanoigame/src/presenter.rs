@@ -1,22 +1,22 @@
 // Copyright (c) 2025-2026 William Emerison Six
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-//! UI-agnostic rendering and labelling for [`HanoiGame`].
+//! UI-agnostic rendering and labeling for [`HanoiGame`].
 //!
-//! Owns the board-layout maths, the peg-relabelling enum, and the pure-text
+//! Owns the board-layout math, the peg-relabeling enum, and the pure-text
 //! [`render`] that turns a game state into ASCII lines. The TUI uses the layout
-//! helpers and the labelling table directly so it can colour cells itself; the
+//! helpers and the labeling table directly so it can color cells itself; the
 //! CLI consumes [`render`] output unchanged. (Rust port of
 //! `python/src/hanoigame/presenter.py`, kept in sync.)
 //!
 //! The layout functions assume `num_disks >= 1` and `1 <= size <= num_disks`;
-//! [`render`] returns no lines for a 0-disc game before any layout maths runs.
+//! [`render`] returns no lines for a 0-disc game before any layout math runs.
 
 use crate::model::HanoiGame;
 
-// --- Labelling --------------------------------------------------------------
+// --- Labeling --------------------------------------------------------------
 
-/// The six ways the three pegs can be labelled 1, 2, 3.
+/// The six ways the three pegs can be labeled 1, 2, 3.
 ///
 /// Each variant names the 1-indexed labels worn by physical pegs 0, 1, 2 in
 /// order — e.g. `OneThreeTwo` labels peg 0 as 1, peg 1 as 3, peg 2 as 2.
@@ -59,7 +59,7 @@ pub fn change_labels_on_pegs(labelling: Labelling, tower_index: usize) -> usize 
     labelling.label_order()[tower_index]
 }
 
-/// The labelling under which pegs 0, 1, 2 carry `labels` (1-indexed), or `None`
+/// The labeling under which pegs 0, 1, 2 carry `labels` (1-indexed), or `None`
 /// if `labels` is not a permutation of (1, 2, 3).
 ///
 /// # Examples
@@ -104,28 +104,28 @@ pub fn label_to_tower(labelling: Labelling, label: u32) -> Option<usize> {
         .position(|&l| l == (label - 1) as usize)
 }
 
-// --- Colours (referenced by the TUI; harmless to ignore from the CLI) -------
+// --- Colors (referenced by the TUI; harmless to ignore from the CLI) -------
 
-/// TUI colour-pair number for label 1 (green: the terminal's nearest to the
+/// TUI color-pair number for label 1 (green: the terminal's nearest to the
 /// GUIs' green, feature-spec §3).
 pub const COLOR_GREEN: i32 = 5;
-/// TUI colour-pair number for label 2 (yellow, for the GUIs' orange).
+/// TUI color-pair number for label 2 (yellow, for the GUIs' orange).
 pub const COLOR_YELLOW: i32 = 3;
-/// TUI colour-pair number for label 3 (magenta, for the GUIs' purple).
+/// TUI color-pair number for label 3 (magenta, for the GUIs' purple).
 pub const COLOR_MAGENTA: i32 = 6;
 
-// Colour follows the *label*, not the physical peg, so the student can keep
-// tracking "label 1 is the green peg" after relabelling.
+// Color follows the *label*, not the physical peg, so the student can keep
+// tracking "label 1 is the green peg" after relabeling.
 const PEG_COLOR_BY_LABEL: [i32; 3] = [COLOR_GREEN, COLOR_YELLOW, COLOR_MAGENTA];
 
-/// The TUI colour-pair number for the peg at `tower_index` under `labelling`;
-/// the colour tracks that peg's label, not its position.
+/// The TUI color-pair number for the peg at `tower_index` under `labelling`;
+/// the color tracks that peg's label, not its position.
 ///
 /// # Examples
 /// ```
 /// use hanoigame::Labelling;
 /// use hanoigame::presenter::peg_color;
-/// // label 1 keeps its colour across relabellings (peg 0, then peg 1):
+/// // label 1 keeps its color across relabelings (peg 0, then peg 1):
 /// assert_eq!(
 ///     peg_color(Labelling::OneTwoThree, 0),
 ///     peg_color(Labelling::TwoOneThree, 1),
@@ -135,7 +135,7 @@ pub fn peg_color(labelling: Labelling, tower_index: usize) -> i32 {
     PEG_COLOR_BY_LABEL[change_labels_on_pegs(labelling, tower_index)]
 }
 
-// --- Layout maths -----------------------------------------------------------
+// --- Layout math -----------------------------------------------------------
 
 /// The fixed gap, in characters, between adjacent pegs.
 pub const PEG_GAP: usize = 5;
@@ -187,7 +187,7 @@ pub fn disk_char_width(size: usize) -> usize {
     size * 2 - 1
 }
 
-/// The left padding that centres a disc of `size` within a peg column.
+/// The left padding that centers a disc of `size` within a peg column.
 ///
 /// # Examples
 /// ```
@@ -198,7 +198,7 @@ pub fn padding_left(num_disks: usize, size: usize) -> usize {
     (peg_visual_width(num_disks) - disk_char_width(size)) / 2
 }
 
-/// The 0-indexed column of the centre of `tower_index`.
+/// The 0-indexed column of the center of `tower_index`.
 ///
 /// # Examples
 /// ```
@@ -227,16 +227,16 @@ fn digit_char(d: usize) -> char {
     char::from_digit(d as u32, 10).expect("label digit is 1..=9")
 }
 
-/// One piece of a coloured line: its text and the colour label (1, 2 or 3) it is
-/// drawn in, or 0 for the default colour. The labels' palette is green, orange,
+/// One piece of a colored line: its text and the color label (1, 2 or 3) it is
+/// drawn in, or 0 for the default color. The labels' palette is green, orange,
 /// purple (feature-spec §3).
 pub type Segment = (String, u32);
 
-/// Split a line into segments, each digit 1-3 coloured as its label.
+/// Split a line into segments, each digit 1-3 colored as its label.
 ///
-/// Colour follows the label, and a peg-label row prints the labels themselves,
-/// so each digit is drawn in its own label's colour; runs of other characters
-/// are one plain segment (colour 0).
+/// Color follows the label, and a peg-label row prints the labels themselves,
+/// so each digit is drawn in its own label's color; runs of other characters
+/// are one plain segment (color 0).
 ///
 /// # Examples
 /// ```
@@ -269,13 +269,13 @@ pub fn colour_label_digits(line: &str) -> Vec<Segment> {
     segments
 }
 
-/// [`render`], with each peg label coloured by its label: the peg-label rows
-/// (the active labelling and, when relabelled, the default reference row) are
+/// [`render`], with each peg label colored by its label: the peg-label rows
+/// (the active labeling and, when relabeled, the default reference row) are
 /// split by [`colour_label_digits`], every other line is one plain segment.
 ///
 /// # Examples
 /// ```
-/// use hanoigame::{HanoiGame, Labelling};
+/// use hanoigame::{HanoiGame, Labeling};
 /// use hanoigame::presenter::{render_segments, Segment};
 /// let lines: Vec<Vec<Segment>> = render_segments(&HanoiGame::new(1), Labelling::OneTwoThree);
 /// assert_eq!(
@@ -307,13 +307,13 @@ pub fn render_segments(game: &HanoiGame, labelling: Labelling) -> Vec<Vec<Segmen
 /// Render the board top-to-bottom as plain ASCII lines.
 ///
 /// Rows 0..=num_disks are the peg verticals with discs overlaid, then the base
-/// line, then the active-labelling peg-label row, then — only when `labelling`
+/// line, then the active-labeling peg-label row, then — only when `labelling`
 /// is not the default — a default "1 2 3" reference row. Each line is
 /// [`total_width`] characters wide; a 0-disc game renders to no lines.
 ///
 /// # Examples
 /// ```
-/// use hanoigame::{HanoiGame, Labelling};
+/// use hanoigame::{HanoiGame, Labeling};
 /// use hanoigame::presenter::render;
 /// let game: HanoiGame = HanoiGame::new(3);
 /// let lines: Vec<String> = render(&game, Labelling::OneTwoThree);
@@ -332,8 +332,8 @@ pub fn render_segments(game: &HanoiGame, labelling: Labelling) -> Vec<Vec<Segmen
 /// assert!(render(&HanoiGame::new(0), Labelling::OneTwoThree).is_empty());
 /// ```
 pub fn render(game: &HanoiGame, labelling: Labelling) -> Vec<String> {
-    /// A line showing the default "1 2 3" labelling at the peg-centre columns, used
-    /// as a reference row under a non-default labelling.
+    /// A line showing the default "1 2 3" labeling at the peg-center columns, used
+    /// as a reference row under a non-default labeling.
     fn default_label_row(num_disks: usize) -> String {
         let mut row: Vec<char> = vec![' '; total_width(num_disks)];
         for peg in 0..3 {
@@ -373,7 +373,7 @@ pub fn render(game: &HanoiGame, labelling: Labelling) -> Vec<String> {
     // Base line.
     grid[n + 1] = vec!['='; width];
 
-    // Peg labels under the active labelling.
+    // Peg labels under the active labeling.
     for peg in 0..3 {
         let cx: usize = peg_center_x(n, peg);
         grid[n + 2][cx] = digit_char(change_labels_on_pegs(labelling, peg) + 1);
@@ -383,7 +383,7 @@ pub fn render(game: &HanoiGame, labelling: Labelling) -> Vec<String> {
         .into_iter()
         .map(|row| row.into_iter().collect())
         .collect();
-    // Append the default reference row when the user has relabelled.
+    // Append the default reference row when the user has relabeled.
     if labelling != Labelling::OneTwoThree {
         lines.push(default_label_row(n));
     }
@@ -401,7 +401,7 @@ pub fn render_with_legend(game: &HanoiGame, labelling: Labelling) -> Vec<String>
 /// `"<n>. <from> -> <to>"` line per move in order, empty when there are none.
 /// The moves are `(from, to)` pairs of 1-indexed *physical* pegs (default-label
 /// space, as `Recorder` records them), so the list is independent of whatever
-/// labelling was active for each move. Mirrors Python `presenter.format_move_tally`;
+/// labeling was active for each move. Mirrors Python `presenter.format_move_tally`;
 /// shared by the text UIs' `history` and the GUIs' move-history panels.
 ///
 /// # Examples
@@ -584,7 +584,7 @@ pub fn parse_new_game(text: &str, max_disks: u32) -> Result<(u32, usize, usize),
     ))
 }
 
-// --- Move translation through the current labelling -------------------------
+// --- Move translation through the current labeling -------------------------
 
 /// Translate a typed `(from_label, to_label)` pair (1-indexed under
 /// `labelling`) into physical `(from_peg, to_peg)` indices, or `None` if either
@@ -615,7 +615,7 @@ mod tests {
     use crate::model::{HanoiGame, Move};
 
     // Ported from python/tests/test_presenter.py. The single-case layout,
-    // labelling, colour and fresh-board checks are doctests on their functions
+    // labeling, color and fresh-board checks are doctests on their functions
     // now; what stays here is the exhaustive/loop/multi-step coverage a doctest
     // would make unreadable.
 

@@ -40,18 +40,18 @@ data class Move(val from: Int, val to: Int)
  * One physical peg of a board.
  *
  * @property number the peg's physical number, 1 to 3.
- * @property label the label the peg wears under the board's labelling. A user interface that
- *   colours pegs chooses the colour by this label, not by [number].
+ * @property label the label the peg wears under the board's labeling. A user interface that
+ *   colors pegs chooses the color by this label, not by [number].
  * @property discs the sizes of the discs on the peg, bottom first; a larger number is a larger
  *   disc.
  */
 data class PegState(val number: Int, val label: Int, val discs: List<Int>)
 
 /**
- * A board: where every disc is, and how the pegs are labelled.
+ * A board: where every disc is, and how the pegs are labeled.
  *
  * @property discCount the number of discs in the game.
- * @property labelling the labelling the pegs wear.
+ * @property labeling the labeling the pegs wear.
  * @property pegs the three pegs in physical order.
  * @property moveCount how many moves led to this board.
  * @property textLines the board drawn as equal-width text lines, top first: the pegs with

@@ -2,10 +2,10 @@
 //
 // Recipes -- saved sequences of moves, the C++ port of the canonical Python
 // `recipe.py`. Recipes are stored in DEFAULT-label space (1-indexed physical
-// peg numbers), so a recipe is independent of the labelling active when it was
+// peg numbers), so a recipe is independent of the labeling active when it was
 // captured. At replay time the stored values are reinterpreted as labels under
-// the CURRENT labelling -- the relabel-and-replay teaching moment. Kept in sync
-// with the Python (the behaviour oracle); do not diverge.
+// the CURRENT labeling -- the relabel-and-replay teaching moment. Kept in sync
+// with the Python (the behavior oracle); do not diverge.
 #pragma once
 
 #include "model.hpp"
@@ -354,7 +354,7 @@ inline std::vector<std::array<int, 2>> rebound_moves(
     // The physical peg each label sits on, 1-based: {from, to}. Labels are
     // 1..3, so they always resolve.
     out.push_back({*label_to_tower(labelling, mv[0]) + 1,
-                   *label_to_tower(labelling, mv[1]) + 1});
+                   *label_to_tower(labeling, mv[1]) + 1});
   }
   return out;
 }
@@ -371,7 +371,7 @@ TEST_CASE(
 // Render the three aligned text columns -- the C++ port of the Python
 // `format_rebinding_table`, the text form of the GUI's three-panel rebinding
 // view: `<left_header> | Rebinding (label -> peg) | Rebound (physical pegs)`.
-// Empty under the default labelling. The GUIs build their own widget columns
+// Empty under the default labeling. The GUIs build their own widget columns
 // from rebinding()/rebound_moves(); this text form matches the oracle and is
 // available to any text/CLI front-end.
 inline std::vector<std::string> format_rebinding_table(
@@ -459,7 +459,7 @@ struct ComparisonRow {
   bool matches;
 };
 
-// The roles of the three pegs in a recipe, in colour order: I (initial, the
+// The roles of the three pegs in a recipe, in color order: I (initial, the
 // start peg), T (temporary, the third peg), G (goal).
 inline const std::array<const char*, 3> ROLES{"I", "T", "G"};
 
@@ -492,12 +492,12 @@ struct Comparison {
   std::array<int, 3> renaming;
   std::vector<ComparisonRow> rows;
 
-  // The colour label (1, 2 or 3) of `peg`: its role's colour. A peg's role in
+  // The color label (1, 2 or 3) of `peg`: its role's color. A peg's role in
   // its recipe is I (initial, the start peg), T (temporary, the third peg) or G
-  // (goal), coloured 1, 2 and 3 in every comparison; `renamed` says the peg is
+  // (goal), colored 1, 2 and 3 in every comparison; `renamed` says the peg is
   // named in the second recipe. The renaming maps each role of the first
   // recipe to the same role of the second, so a peg and its image share a
-  // colour.
+  // color.
   int colour_of(int peg, bool renamed) const {
     const std::array<int, 3> roles = role_pegs(renamed ? second : first);
     const auto found = std::find(roles.begin(), roles.end(), peg);
@@ -570,8 +570,8 @@ inline std::optional<Comparison> compare(const Recipe& first,
   return Comparison{first, second, renaming, rows};
 }
 
-// One piece of a comparison line: its text and the colour label (1, 2 or 3)
-// it is drawn in, or 0 for the default colour.
+// One piece of a comparison line: its text and the color label (1, 2 or 3)
+// it is drawn in, or 0 for the default color.
 struct Segment {
   std::string text;
   int colour_label;
@@ -590,7 +590,7 @@ inline std::string comparison_heading(const Comparison& comparison) {
 }
 
 // The renaming as a table: one row per peg `p` of the first recipe, `peg p`
-// beside the peg it becomes in the second, both in the colour of `p`'s role.
+// beside the peg it becomes in the second, both in the color of `p`'s role.
 inline std::vector<std::array<Segment, 2>> renaming_rows(
     const Comparison& comparison) {
   std::vector<std::array<Segment, 2>> rows;
@@ -604,8 +604,8 @@ inline std::vector<std::array<Segment, 2>> renaming_rows(
 }
 
 // The roles as variables: one row per role, `I = <peg>` for the first recipe
-// beside the same for the second, both in the role's colour, so a reader sees
-// the colours as the variables I, T and G, bound to different pegs by each
+// beside the same for the second, both in the role's color, so a reader sees
+// the colors as the variables I, T and G, bound to different pegs by each
 // recipe.
 inline std::vector<std::array<Segment, 2>> binding_rows(
     const Comparison& comparison) {
@@ -638,7 +638,7 @@ TEST_CASE("binding_rows gives each recipe's peg for I, T and G") {
 // role (I, T or G) of one of the first recipe's pegs, and the role in the first
 // recipe of the peg it becomes. `I -> I, T -> G, G -> T` says the second recipe
 // is the first with its T and G pegs swapped. Each letter is drawn in its own
-// role's colour.
+// role's color.
 inline std::vector<std::array<Segment, 2>> rebinding_rows(
     const Comparison& comparison) {
   const std::array<int, 3> firsts = role_pegs(comparison.first);
@@ -667,9 +667,9 @@ TEST_CASE("rebinding_rows reads the renaming in the first recipe's letters") {
   CHECK(rows[2][1].text == "T");
 }
 
-// One recipe's moves as coloured list rows, one per step of the comparison:
-// `<step>: <from> -> <to>` with each peg number its own segment, coloured by
-// Comparison::colour_of (the second recipe's pegs in the colour of the
+// One recipe's moves as colored list rows, one per step of the comparison:
+// `<step>: <from> -> <to>` with each peg number its own segment, colored by
+// Comparison::colour_of (the second recipe's pegs in the color of the
 // first-recipe peg that renames to them), ending in a plain `  *` when the
 // step's moves differ under the renaming, and empty past the end of a shorter
 // recipe, so the two lists line up step for step. `second` picks the second
@@ -726,7 +726,7 @@ inline std::vector<Segment> without_mark(const std::vector<Segment>& row) {
 
 // One step (1-indexed) of the first recipe renamed, beside the second's move:
 // the line a GUI shows under the two lists for the selected step, each peg
-// number its own segment coloured by Comparison::colour_of.
+// number its own segment colored by Comparison::colour_of.
 inline std::vector<Segment> renamed_step_segments(const Comparison& comparison,
                                                   std::size_t step) {
   const ComparisonRow& row = comparison.rows[step - 1];

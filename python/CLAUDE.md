@@ -57,7 +57,7 @@ offline-rebuildable). Mounts at `/hanoi-python`.
   panels, drag-drop, win-unlock, rebinding view, history review) run under Xvfb; **not a
   gate** (needs a display). Run recipe in its header. `tools/gl_smoke.py` — the same for
   `hanoi-gl` (imgui frames, picking, a legal and an illegal drag, history review, a
-  recipe save + relabelled apply) under Xvfb + Mesa; with a file argument it writes the
+  recipe save + relabeled apply) under Xvfb + Mesa; with a file argument it writes the
   last frame as a PPM.
 - `make image-export` / `make image-import FILE=…` — OCI tar save/load.
 - `make update-emacs-packages` — refresh the vendored
@@ -81,8 +81,8 @@ per-language root-pin convention in the repo-root `CLAUDE.md`.
 
 Python, ruff (line-length 80, from `[tool.ruff] line-length` in `pyproject.toml` — the
 single source of truth, so `format.sh` passes no flag). Fully typed + Google docstrings;
-`make type-check` runs `ty` and must stay green. This package is the behaviour oracle
-for the Rust/C++ ports — never remove it to satisfy a port. **Tests are doctests by
+`make type-check` runs `ty` and must stay green. This package is the behavior oracle for
+the Rust/C++ ports — never remove it to satisfy a port. **Tests are doctests by
 default** — a test documenting an API lives in that item's docstring (collected by
 `--doctest-modules`), typed bindings in the example; parametrized / stateful /
 integration tests stay pytest. Keep modules import-safe (`if __name__ == "__main__":`

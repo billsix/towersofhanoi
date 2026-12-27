@@ -5,7 +5,7 @@
 //!
 //! This is the Rust port of the Python `hanoigame` package
 //! (`python/src/hanoigame/`), kept **in sync** with it feature for feature —
-//! the Python version is the behaviour oracle and is never replaced.
+//! the Python version is the behavior oracle and is never replaced.
 //!
 //! The crate holds the representation-independent logic every front-end builds
 //! on, so the `hanoi` / `hanoi-cli` / `hanoi-gui` binaries stay thin:

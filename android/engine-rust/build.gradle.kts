@@ -8,7 +8,7 @@
 //                           library the JVM tests load, and the uniffi-bindgen program
 //   generateUniffiBindings  the Kotlin bindings, read out of that library
 //   cargoNdkBuild           the wrapper for Android (release profile), one .so per ABI,
-//                           laid out as a jniLibs directory for :app's rustEngine flavour
+//                           laid out as a jniLibs directory for :app's rustEngine flavor
 //
 // They need cargo, cargo-ndk and the NDK, which the image has when it was built with
 // USE_RUST_ENGINE=1. Nothing else in the build depends on this module.

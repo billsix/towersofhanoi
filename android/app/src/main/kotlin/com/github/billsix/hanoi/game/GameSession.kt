@@ -22,7 +22,7 @@ import com.github.billsix.hanoi.engine.WinState
  * It holds no Android type. Every method that changes what the screen shows calls
  * [onChange]; [state] is the whole screen as data. Call it from one thread.
  *
- * @param engine the engine to play on. Relabelling and recipes are offered from the moment
+ * @param engine the engine to play on. Relabeling and recipes are offered from the moment
  *   [HanoiEngine.hasWonThisSession] is true.
  */
 class GameSession(private val engine: HanoiEngine) {
@@ -111,8 +111,8 @@ class GameSession(private val engine: HanoiEngine) {
     }
 
     /**
-     * Sets the peg labelling. Before the first win of the session it does nothing but say
-     * so. The rebinding pane is cleared when it showed a table of the previous labelling.
+     * Sets the peg labeling. Before the first win of the session it does nothing but say
+     * so. The rebinding pane is cleared when it showed a table of the previous labeling.
      */
     fun relabel(labelling: Labelling) {
         if (dialog != null) {
@@ -310,7 +310,7 @@ class GameSession(private val engine: HanoiEngine) {
 
     /**
      * Shows the saved recipe [name] in the rebinding pane without applying it: its steps
-     * under the default labelling, the three-panel rebinding view under any other.
+     * under the default labeling, the three-panel rebinding view under any other.
      */
     fun viewRecipe(name: String) {
         if (dialog != null || !engine.hasWonThisSession) {
@@ -337,7 +337,7 @@ class GameSession(private val engine: HanoiEngine) {
     }
 
     /**
-     * Replays the saved recipe [name] under the current labelling and shows the result in
+     * Replays the saved recipe [name] under the current labeling and shows the result in
      * the rebinding pane. While a past move is reviewed, it first asks to drop the later
      * moves.
      */
@@ -515,7 +515,7 @@ class GameSession(private val engine: HanoiEngine) {
     /**
      * On a game that has just become won: the result goes to the status line, and every
      * win opens the win dialog (the recipe teaching in it on the first win of the
-     * session only). The rebinding pane of a relabelled winning move stays on screen
+     * session only). The rebinding pane of a relabeled winning move stays on screen
      * behind it.
      */
     private fun celebrate(winState: WinState, wasWon: Boolean) {

@@ -3,8 +3,8 @@
 The **Rust** implementation of hanoi (github.com/billsix/towersofhanoi): a Cargo
 workspace that reimplements the Python canonical source (`../python`)
 **feature-for-feature**, kept in sync, never a replacement (the Python stays the
-behaviour oracle). Self-contained: own `Dockerfile`, `Makefile`, `entrypoint/`, and
-emacs set.
+behavior oracle). Self-contained: own `Dockerfile`, `Makefile`, `entrypoint/`, and emacs
+set.
 
 ## Status
 

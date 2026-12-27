@@ -6,16 +6,16 @@ import java.math.BigInteger
 /** One parsed line of input. [parse] produces these; `GameSession.dispatch` runs them. */
 internal sealed interface Command
 
-/** Move the top disc from the peg labelled [fromLabel] to the peg labelled [toLabel]. */
+/** Move the top disc from the peg labeled [fromLabel] to the peg labeled [toLabel]. */
 internal data class MoveCmd(val fromLabel: Int, val toLabel: Int) : Command
 
-/** Set the labelling so that physical pegs 1, 2, 3 wear [labels]. */
+/** Set the labeling so that physical pegs 1, 2, 3 wear [labels]. */
 internal data class RelabelCmd(val labels: List<Int>) : Command
 
 /** Save the just-won game's moves as the recipe [name]. */
 internal data class SaveCmd(val name: String) : Command
 
-/** Replay the recipe [name] through the current labelling. */
+/** Replay the recipe [name] through the current labeling. */
 internal data class ApplyCmd(val name: String) : Command
 
 /** Print the moves of the recipe [name]. */

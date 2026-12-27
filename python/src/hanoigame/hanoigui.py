@@ -914,7 +914,7 @@ class HanoiFrame(wx.Frame):
         )
         if result.lines:
             # Illegal-move message — its first line on the feedback line in
-            # the error colour, the full text in a popup so the explanation
+            # the error color, the full text in a popup so the explanation
             # isn't lost.
             self._set_status(result.lines[0], refused=True)
             if len(result.lines) > 1:
@@ -925,7 +925,7 @@ class HanoiFrame(wx.Frame):
                 )
         else:
             self._set_status(f"Moved {from_label} → {to_label}.")
-            # Teaching step: under a relabelling, show the same three-panel
+            # Teaching step: under a relabeling, show the same three-panel
             # rebinding for the single move the user just made, so they are
             # forced to see typed-label -> physical-peg. See
             # tasks/record-recipe-bindings-and-show-rebinding.md.
@@ -942,14 +942,14 @@ class HanoiFrame(wx.Frame):
                 )
         self._refresh()
         if self.session.is_won():
-            # A winning move is legal, so under a relabelling it opened the
+            # A winning move is legal, so under a relabeling it opened the
             # rebinding dialog.
             self._on_win(opened_view=relabelled)
 
     def _on_relabel_menu(self, labels: tuple[int, int, int]) -> None:
         """Apply a relabel chosen from the menu and refresh the board."""
         # Surface the confirmation in the status bar (was silent) — so a menu
-        # click gives visible feedback that the relabelling took, and so it's
+        # click gives visible feedback that the relabeling took, and so it's
         # obvious if the handler ever fails to fire.
         result: DispatchResult = self.session.dispatch(RelabelCmd(labels))
         if result.lines:
@@ -964,17 +964,17 @@ class HanoiFrame(wx.Frame):
         relabelled: bool = self.session.labelling != Labelling.ONE_TWO_THREE
         recipe: Recipe | None = self.session.registry.get(name)
         result: DispatchResult = self.session.dispatch(ApplyCmd(name))
-        # The board (and, under a relabelling, the rebinding dialog below)
-        # already show what happened, so the status bar just summarises to a
+        # The board (and, under a relabeling, the rebinding dialog below)
+        # already show what happened, so the status bar just summarizes to a
         # move count -- taken from the recipe, not by parsing the apply log
-        # (which omits the per-step log under relabelling, feature-spec §4.8).
+        # (which omits the per-step log under relabeling, feature-spec §4.8).
         if recipe is not None:
             self._set_status(
                 f"Applied '{name}' — {len(recipe.default_moves)} moves."
             )
         elif result.lines:
             self._set_status(result.lines[-1])
-        # Teaching step: when the recipe was replayed under a relabelling, pop
+        # Teaching step: when the recipe was replayed under a relabeling, pop
         # up the three-panel local->global rebinding so the student sees why the
         # recorded solution's labels change. See
         # tasks/record-recipe-bindings-and-show-rebinding.md.
@@ -1012,7 +1012,7 @@ class HanoiFrame(wx.Frame):
         windows. Used for both `apply` (a whole recipe) and a single move."""
         # One reusable rebinding window: a fresh apply/move closes the previous
         # one instead of stacking dialogs (a plain move fires this on every
-        # relabelled move, so stacking would bury the board in popups). The
+        # relabeled move, so stacking would bury the board in popups). The
         # handle is tracked lazily via getattr — no __init__ change needed — and
         # is None whenever none is open. Destroy() raises if the user already
         # closed it, hence the guard.
@@ -1360,7 +1360,7 @@ class HanoiFrame(wx.Frame):
         list_headers: list[wx.StaticText] = [
             wx.StaticText(dlg, label="") for _ in range(2)
         ]
-        # HTML list boxes, so each peg number in a row can have its colour.
+        # HTML list boxes, so each peg number in a row can have its color.
         lists: list[wx.html.SimpleHtmlListBox] = [
             ColouredHtmlListBox(dlg) for _ in range(2)
         ]
@@ -1391,7 +1391,7 @@ class HanoiFrame(wx.Frame):
             colour_label: int
             for piece, colour_label in renamed_step_segments(comparison, i + 1):
                 # SetDefaultStyle merges, so a plain piece names the plain
-                # colour, or it would keep the last peg's colour.
+                # color, or it would keep the last peg's color.
                 step_line.SetDefaultStyle(
                     wx.TextAttr(plain_colour, font=mono)
                     if colour_label == 0

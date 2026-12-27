@@ -197,7 +197,7 @@ class KotlinHanoiEngine(discCount: Int) : HanoiEngine {
         }
     }
 
-    /** [game] as a [BoardState] under the current labelling. */
+    /** [game] as a [BoardState] under the current labeling. */
     private fun boardOf(game: HanoiGame): BoardState =
         BoardState(
             discCount = game.discCount,

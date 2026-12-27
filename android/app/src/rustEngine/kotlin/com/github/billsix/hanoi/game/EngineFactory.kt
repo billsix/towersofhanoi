@@ -8,6 +8,6 @@ import com.github.billsix.hanoi.engine.rust.RustHanoiEngine
  *
  * This is the only place in the app that names an engine implementation; everything else
  * sees the [HanoiEngine] interface. This file is the `rustEngine` flavour's: the engine is the
- * Rust crate, reached through UniFFI. The `kotlinEngine` flavour has a file of the same name.
+ * Rust crate, reached through UniFFI. The `kotlinEngine` flavor has a file of the same name.
  */
 fun createEngine(discCount: Int): HanoiEngine = RustHanoiEngine(discCount = discCount)

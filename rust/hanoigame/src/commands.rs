@@ -15,12 +15,12 @@ pub enum Command {
     /// Move the top disc from `from_label` to `to_label` (1-indexed labels
     /// under the current `Labelling`).
     Move { from_label: u32, to_label: u32 },
-    /// Set the labelling so physical pegs 0, 1, 2 carry these 1-indexed labels
+    /// Set the labeling so physical pegs 0, 1, 2 carry these 1-indexed labels
     /// (a permutation of 1, 2, 3).
     Relabel([u32; 3]),
     /// Save the most recently won game's moves as a named recipe.
     Save(String),
-    /// Replay a named recipe, translated through the current labelling.
+    /// Replay a named recipe, translated through the current labeling.
     Apply(String),
     /// Print the contents of a named recipe.
     Show(String),
@@ -42,7 +42,7 @@ pub enum Command {
     Error(String),
 }
 
-/// The keyword commands [`parse`] recognises at the start of a line, in the
+/// The keyword commands [`parse`] recognizes at the start of a line, in the
 /// order they appear in [`HELP_TEXT`] — the single source of truth for
 /// tab-completion. Moves use the `<from> -> <to>` syntax, not a keyword, so
 /// there is no "move" verb here.

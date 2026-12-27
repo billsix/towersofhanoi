@@ -4,7 +4,7 @@ The **C++** implementation of hanoi (github.com/billsix/towersofhanoi): a **Dear
 GUI over the hanoi engine, building **both** a native desktop binary (`make gui`) and
 **WebAssembly** for a browser (`make webassembly`). Self-contained: own `Dockerfile`,
 `Makefile`, `entrypoint/`, and emacs set. Kept in sync with the Python canonical source
-(`../python`) — **never a replacement** (the Python package is the behaviour oracle; if
+(`../python`) — **never a replacement** (the Python package is the behavior oracle; if
 it changes, this port must be updated to match, not left to drift).
 
 ## Status
@@ -16,8 +16,8 @@ it changes, this port must be updated to match, not left to drift).
   CLI/TUI (not built — the GUI is at parity without them).
 - **GUI:** `main.cpp` — one Dear ImGui app (native SDL2+OpenGL3; wasm OpenGL3→WebGL) at
   **feature parity with the wx GUI**: a menubar (Game → New Game 1–10 / New Game (Same
-  Size); Relabel → the 6 labellings; Recipe → save/reset/replay), the board coloured by
-  label, moves in current labels, and the label→peg rebinding shown when relabelled.
+  Size); Relabel → the 6 labelings; Recipe → save/reset/replay), the board colored by
+  label, moves in current labels, and the label→peg rebinding shown when relabeled.
   Target-specific code is only the main loop (`emscripten_set_main_loop_arg` vs native
   `while`), the no-ini/filesystem on web, and matching the SDL window to the browser
   canvas size.
@@ -89,7 +89,7 @@ mirroring the Python layering. Never edit the vendored `imgui/` or `doctest/` tr
 (re-vendor from a pinned tag instead). **Tests are doctests by default** — a test
 documenting an engine function/class is a `TEST_CASE` placed **right after** that
 function (or after the class, for `Game`), inside `namespace hanoi`; the GUI targets set
-`DOCTEST_CONFIG_DISABLE` so the cases vanish from the binaries. This is the C++ analogue
+`DOCTEST_CONFIG_DISABLE` so the cases vanish from the binaries. This is the C++ analog
 of the Python/Rust doctests-by-default rule
 (`~/.claude/reference/doctests-by-default.md`). Reference:
 `../tasks/reference/imgui-cpp-native-and-wasm.md` (the dual native/wasm build) and

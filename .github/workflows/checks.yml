@@ -32,7 +32,7 @@ jobs:
       - name: make check-format-markdown
         run: make check-format-markdown MINIMAL_IMAGE=1
 
-  # --- Python (python/): the canonical implementation + behaviour oracle. ------
+  # --- Python (python/): the canonical implementation + behavior oracle. ------
   python-check-format:
     runs-on: ubuntu-latest
     steps:

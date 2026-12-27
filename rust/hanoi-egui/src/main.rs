@@ -5,10 +5,10 @@
 //! from one codebase, over the same [`GameSession`] dispatcher as the CLI/TUI/wx ports.
 //!
 //! The board is painted with egui's `Painter` (solid fills, matching the wx DC board);
-//! moves, relabelling, and recipes are plain egui widgets. Native runs via
+//! moves, relabeling, and recipes are plain egui widgets. Native runs via
 //! `eframe::run_native` (glow/OpenGL); web runs the SAME `HanoiApp` on a `<canvas>` via
 //! `eframe::WebRunner` (WebGL), gated on `target_arch = "wasm32"`. The Python package stays
-//! the behaviour oracle; this must not drift from it. See
+//! the behavior oracle; this must not drift from it. See
 //! `tasks/rust-egui-native-and-web.md`.
 
 use eframe::egui;
@@ -40,7 +40,7 @@ const RELABEL_PERMS: [[u32; 3]; 6] = [
     [3, 2, 1],
 ];
 
-/// Disc colour by size (1-indexed); cycles past 10 discs.
+/// Disc color by size (1-indexed); cycles past 10 discs.
 fn disc_rgb(size: u32) -> (u8, u8, u8) {
     const DISCS: [(u8, u8, u8); 10] = [
         (232, 80, 80),
@@ -57,7 +57,7 @@ fn disc_rgb(size: u32) -> (u8, u8, u8) {
     DISCS[((size as usize).saturating_sub(1)) % DISCS.len()]
 }
 
-/// Label-badge colour by 0-indexed label: green / orange / purple (feature-spec §3).
+/// Label-badge color by 0-indexed label: green / orange / purple (feature-spec §3).
 fn label_rgb(label: usize) -> (u8, u8, u8) {
     const LABELS: [(u8, u8, u8); 3] = [(0, 134, 98), (173, 119, 0), (163, 97, 134)];
     LABELS[label % 3]
@@ -76,8 +76,8 @@ fn darken((r, g, b): (u8, u8, u8), amount: f32) -> egui::Color32 {
     )
 }
 
-/// Draw coloured segments on one line, each peg number in the colour of its
-/// colour label (feature-spec §4.12).
+/// Draw colored segments on one line, each peg number in the color of its
+/// color label (feature-spec §4.12).
 fn coloured_line(ui: &mut egui::Ui, segments: &[Segment]) {
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 0.0;
@@ -91,8 +91,8 @@ fn coloured_line(ui: &mut egui::Ui, segments: &[Segment]) {
     });
 }
 
-/// Coloured segments as one monospace text layout, each peg number bold-ish
-/// (strong colour) in the colour of its colour label: the text of a selectable
+/// Colored segments as one monospace text layout, each peg number bold-ish
+/// (strong color) in the color of its color label: the text of a selectable
 /// list cell.
 fn segments_job(ui: &egui::Ui, segments: &[Segment]) -> egui::text::LayoutJob {
     let font: egui::FontId = egui::TextStyle::Monospace.resolve(ui.style());
@@ -281,7 +281,7 @@ struct HanoiApp {
     labelling: Labelling,
     recorder: Recorder,
     status: String,
-    /// The last refusal's text: the feedback line is drawn in the error colour
+    /// The last refusal's text: the feedback line is drawn in the error color
     /// while it still shows it (ui-design-principles ruling 8).
     refused_status: String,
     /// Tier-2 latch: relabel + recipes stay dimmed until the first win, then unlock.
@@ -339,7 +339,7 @@ struct HanoiApp {
 }
 
 /// Board layout derived from the paint rect, shared by `paint_board` (drawing)
-/// and the drag hit-test (so both agree on peg centres and disc sizes).
+/// and the drag hit-test (so both agree on peg centers and disc sizes).
 struct BoardGeom {
     relabelled: bool,
     margin: f32,
@@ -548,7 +548,7 @@ impl HanoiApp {
     }
 
     /// Apply a recipe by name (a Tier-3 Recipe-menu action). When the pegs are
-    /// relabelled, the per-step log is suppressed by the core, so the move count
+    /// relabeled, the per-step log is suppressed by the core, so the move count
     /// comes from the recipe itself and a rebinding table is shown.
     fn apply_recipe_named(&mut self, name: &str) {
         if self.review.is_some() {
@@ -626,7 +626,7 @@ impl HanoiApp {
         }
     }
 
-    /// Board layout from the paint rect (peg centres, disc sizes), shared by the
+    /// Board layout from the paint rect (peg centers, disc sizes), shared by the
     /// drawing and the drag hit-test so they can't disagree.
     fn board_geometry(&self, rect: egui::Rect) -> BoardGeom {
         let n: u32 = self.game.num_disks.max(1);
@@ -706,7 +706,7 @@ impl HanoiApp {
             );
         }
 
-        // Discs (bottom-up), coloured by size; omit the one being dragged.
+        // Discs (bottom-up), colored by size; omit the one being dragged.
         for (p, stack) in self.board().towers.iter().enumerate() {
             let cx: f32 = peg_centres[p];
             for (idx, &size) in stack.iter().enumerate() {
@@ -743,7 +743,7 @@ impl HanoiApp {
             );
         }
 
-        // Default 1-2-3 reference row when relabelled.
+        // Default 1-2-3 reference row when relabeled.
         if relabelled {
             let ref_y: f32 = active_label_y + 26.0;
             for (p, &cx) in peg_centres.iter().enumerate() {
@@ -1000,8 +1000,8 @@ impl eframe::App for HanoiApp {
                             }
                         }
                     });
-                    // Tier-2: relabelling is a menu too (one item per permutation,
-                    // the active labelling marked), dimmed until the first win and
+                    // Tier-2: relabeling is a menu too (one item per permutation,
+                    // the active labeling marked), dimmed until the first win and
                     // while the current game is already solved.
                     ui.menu_button("Relabel", |ui| {
                         ui.add_enabled_ui(!won, |ui| {
@@ -1107,7 +1107,7 @@ impl eframe::App for HanoiApp {
             self.paint_board(&painter, response.rect, &geom);
 
             // The feedback line: the last action's result, larger and bold, right
-            // under the board, a refusal in the error colour; a space keeps its
+            // under the board, a refusal in the error color; a space keeps its
             // height while empty (ui-design-principles ruling 8).
             let refused: bool = !self.status.is_empty() && self.status == self.refused_status;
             let feedback: egui::RichText = egui::RichText::new(if self.status.is_empty() {

@@ -63,7 +63,7 @@ methodology reference doc is written + mirrored into both sandboxes.
 - **Candidate shared cores already exist in-repo:** the **Rust `hanoigame` crate**
   (`rust/hanoigame/`) and the **header-only C++ engine**
   (`cpp/src/{model,presenter,recipe}.hpp`). Either can be the cross-platform core; the
-  Python package stays the behaviour oracle. hanoi already proves the **shared-core →
+  Python package stays the behavior oracle. hanoi already proves the **shared-core →
   thin-front-end** split *within* a language — this initiative extends it *across the
   FFI boundary* to mobile/web.
 - **This is a big, maintainer-driven initiative** (new SDKs, app-store toolchains,

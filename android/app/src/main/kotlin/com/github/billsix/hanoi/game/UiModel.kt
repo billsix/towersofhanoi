@@ -25,10 +25,10 @@ sealed interface Status {
     /** Nothing happened yet; the how-to-move hint is shown. */
     data object Idle : Status
 
-    /** The peg labelled [label] is picked as the source; the next tap is the destination. */
+    /** The peg labeled [label] is picked as the source; the next tap is the destination. */
     data class FromSelected(val label: Int) : Status
 
-    /** A disc went from the peg labelled [fromLabel] to the peg labelled [toLabel]. */
+    /** A disc went from the peg labeled [fromLabel] to the peg labeled [toLabel]. */
     data class Moved(val fromLabel: Int, val toLabel: Int) : Status
 
     /**
@@ -43,7 +43,7 @@ sealed interface Status {
     /** The board shows the game after [count] of its [total] moves. */
     data class Reviewing(val count: Int, val total: Int) : Status
 
-    /** While reviewing, an empty peg labelled [label] was tapped as the source. */
+    /** While reviewing, an empty peg labeled [label] was tapped as the source. */
     data class EmptyPegInReview(val label: Int) : Status
 
     /** The recipe [name], of [moveCount] moves, was replayed in full. */
@@ -58,13 +58,13 @@ sealed interface Status {
 
 /** What a [Detail] in the rebinding pane is about; the activity picks the title by it. */
 enum class DetailKind {
-    /** The single move just made under a relabelling. */
+    /** The single move just made under a relabeling. */
     MOVE_REBINDING,
 
-    /** A recipe just applied under a relabelling. */
+    /** A recipe just applied under a relabeling. */
     APPLY_REBINDING,
 
-    /** A recipe looked at, not applied, under a relabelling. */
+    /** A recipe looked at, not applied, under a relabeling. */
     VIEW_REBINDING,
 
     /** A recipe looked at under the default labelling: its steps. */
@@ -229,8 +229,8 @@ sealed interface DialogState {
  * @property validMovesText the engine line of legal moves, or `null` while reviewing.
  * @property history every move of the current game.
  * @property reviewCount how many moves [board] shows, or `null` for the live game.
- * @property labelling the current labelling.
- * @property tierTwoUnlocked whether relabelling and recipes are offered (a game was won).
+ * @property labeling the current labeling.
+ * @property tierTwoUnlocked whether relabeling and recipes are offered (a game was won).
  * @property canSave whether the current game can be saved as a recipe now.
  * @property canCompare whether two recipes can be compared now (two are saved, after a win).
  * @property recipes the saved recipes.

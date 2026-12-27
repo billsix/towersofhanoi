@@ -71,7 +71,7 @@ def test_render_label_digits_change_with_labelling() -> None:
     """A non-default labelling shows active labels above the default row."""
     game: HanoiGame = HanoiGame(num_disks=3)
     lines: list[str] = render(game, Labelling.THREE_TWO_ONE)
-    # When relabelled, the active labelling row sits second-from-last and
+    # When relabeled, the active labeling row sits second-from-last and
     # the default '1 2 3' reference row sits last.
     assert lines[-2] == "  3         2         1  "
     assert lines[-1] == "  1         2         3  "
@@ -82,7 +82,7 @@ def test_render_omits_default_reference_row_under_default_labelling() -> None:
     game: HanoiGame = HanoiGame(num_disks=3)
     lines: list[str] = render(game, Labelling.ONE_TWO_THREE)
     # n + 3 lines: board (n+1) + base + label row. No reference row needed
-    # because the active labelling is already the default.
+    # because the active labeling is already the default.
     assert len(lines) == 3 + 3
     assert lines[-1] == "  1         2         3  "
 

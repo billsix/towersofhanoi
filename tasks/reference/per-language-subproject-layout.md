@@ -12,7 +12,7 @@ template precisely enough to copy.
 Each language is a **self-contained subproject** — its own image, driver, and dev
 tooling — and the repo root is the book + umbrella:
 
-- **`python/`** — the **canonical** implementation (the behaviour oracle). Mounts at
+- **`python/`** — the **canonical** implementation (the behavior oracle). Mounts at
   `/hanoi-python`.
 - **`rust/`** — a Cargo workspace mirroring Python feature-for-feature, **including
   `rust/tauri/`** (the Tauri desktop app — just another UI, not a workspace member) and
