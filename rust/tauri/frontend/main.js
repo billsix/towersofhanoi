@@ -33,7 +33,7 @@
  * `relabelled` gates the panel.
  * @typedef {object} ApplyView
  * @property {string} name
- * @property {boolean} relabeled
+ * @property {boolean} relabelled
  * @property {[number, number][]} recipe_moves
  * @property {[number, number][]} rebinding
  * @property {[number, number][]} rebound_moves

@@ -520,8 +520,8 @@ class LegalMoveDiagram : public wxPanel {
     draw_example(*gc, half, half, false);
   }
 
-  // One two-disc stack centered in [x0, x0+width]: wide-under-narrow when legal,
-  // else narrow-under-wide struck through, with a caption.
+  // One two-disc stack centered in [x0, x0+width]: wide-under-narrow when
+  // legal, else narrow-under-wide struck through, with a caption.
   void draw_example(wxGraphicsContext& gc,
                     double x0,
                     double width,

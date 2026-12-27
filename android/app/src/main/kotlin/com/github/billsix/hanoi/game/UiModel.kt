@@ -229,7 +229,7 @@ sealed interface DialogState {
  * @property validMovesText the engine line of legal moves, or `null` while reviewing.
  * @property history every move of the current game.
  * @property reviewCount how many moves [board] shows, or `null` for the live game.
- * @property labeling the current labeling.
+ * @property labelling the current labeling.
  * @property tierTwoUnlocked whether relabeling and recipes are offered (a game was won).
  * @property canSave whether the current game can be saved as a recipe now.
  * @property canCompare whether two recipes can be compared now (two are saved, after a win).

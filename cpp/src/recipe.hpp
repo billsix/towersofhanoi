@@ -354,7 +354,7 @@ inline std::vector<std::array<int, 2>> rebound_moves(
     // The physical peg each label sits on, 1-based: {from, to}. Labels are
     // 1..3, so they always resolve.
     out.push_back({*label_to_tower(labelling, mv[0]) + 1,
-                   *label_to_tower(labeling, mv[1]) + 1});
+                   *label_to_tower(labelling, mv[1]) + 1});
   }
   return out;
 }

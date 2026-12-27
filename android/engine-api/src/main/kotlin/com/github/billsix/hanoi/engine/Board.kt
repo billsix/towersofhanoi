@@ -51,7 +51,7 @@ data class PegState(val number: Int, val label: Int, val discs: List<Int>)
  * A board: where every disc is, and how the pegs are labeled.
  *
  * @property discCount the number of discs in the game.
- * @property labeling the labeling the pegs wear.
+ * @property labelling the labeling the pegs wear.
  * @property pegs the three pegs in physical order.
  * @property moveCount how many moves led to this board.
  * @property textLines the board drawn as equal-width text lines, top first: the pegs with

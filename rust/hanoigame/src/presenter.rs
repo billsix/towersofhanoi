@@ -275,7 +275,7 @@ pub fn colour_label_digits(line: &str) -> Vec<Segment> {
 ///
 /// # Examples
 /// ```
-/// use hanoigame::{HanoiGame, Labeling};
+/// use hanoigame::{HanoiGame, Labelling};
 /// use hanoigame::presenter::{render_segments, Segment};
 /// let lines: Vec<Vec<Segment>> = render_segments(&HanoiGame::new(1), Labelling::OneTwoThree);
 /// assert_eq!(
@@ -313,7 +313,7 @@ pub fn render_segments(game: &HanoiGame, labelling: Labelling) -> Vec<Vec<Segmen
 ///
 /// # Examples
 /// ```
-/// use hanoigame::{HanoiGame, Labeling};
+/// use hanoigame::{HanoiGame, Labelling};
 /// use hanoigame::presenter::render;
 /// let game: HanoiGame = HanoiGame::new(3);
 /// let lines: Vec<String> = render(&game, Labelling::OneTwoThree);
