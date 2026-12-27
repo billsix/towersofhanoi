@@ -13,7 +13,7 @@ import com.github.billsix.hanoi.engine.Recipe
  * @property discCount the disc count of the current game.
  * @property startPeg the peg number the current game's discs started on.
  * @property goalPeg the peg number the current game is won on.
- * @property labeling the current labeling.
+ * @property labelling the current labeling.
  * @property moves the moves of the current game in physical peg numbers.
  * @property recipes the saved recipes.
  * @property hasWon whether a game was won in the session, which unlocks relabel and recipes.

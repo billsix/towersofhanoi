@@ -527,7 +527,7 @@ impl Comparison {
     /// let colours: Vec<u32> = (1..=3)
     ///     .map(|peg| compare(&a, &a).unwrap().colour_of(peg, false))
     ///     .collect();
-    /// assert_eq!(colors, [3, 1, 2]);
+    /// assert_eq!(colours, [3, 1, 2]);
     /// ```
     pub fn colour_of(&self, peg: u32, renamed: bool) -> u32 {
         let roles: [u32; 3] = role_pegs(if renamed { &self.second } else { &self.first });
@@ -949,7 +949,7 @@ pub fn format_comparison(comparison: &Comparison) -> Vec<String> {
 /// let a: Recipe = Recipe::new("a", 2, vec![(1, 2), (1, 3), (2, 3)]);
 /// let b: Recipe = Recipe::new("b", 2, vec![(2, 3), (2, 1), (3, 2)]).with_pegs(2, 1);
 /// let lines: Vec<Vec<Segment>> = format_comparison_segments(&compare(&a, &b).unwrap());
-/// let s = |text: &str, colour: u32| -> Segment { (text.to_string(), color) };
+/// let s = |text: &str, colour: u32| -> Segment { (text.to_string(), colour) };
 /// assert_eq!(lines[5], vec![s("    ", 0), s("peg 2", 2), s("   ", 0), s("peg 3", 2)]);
 /// ```
 pub fn format_comparison_segments(comparison: &Comparison) -> Vec<Vec<Segment>> {
