@@ -56,6 +56,9 @@ ignore = []
 # terminal line IS the harness's result (same reason as the demos above).
 "tools/gui_smoke.py" = ["T201"]
 "tools/gl_smoke.py" = ["T201"]
+# The widget-ID check prints the pairs it finds and its pass line: that
+# terminal output is the check's result.
+"tools/check_widget_ids.py" = ["T201"]
 
 [project.scripts]
 hanoi = "hanoigame.hanoigame:main"

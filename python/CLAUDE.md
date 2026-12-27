@@ -59,6 +59,10 @@ offline-rebuildable). Mounts at `/hanoi-python`.
   `hanoi-gl` (imgui frames, picking, a legal and an illegal drag, history review, a
   recipe save + relabeled apply) under Xvfb + Mesa; with a file argument it writes the
   last frame as a PPM.
+- `tools/check_widget_ids.py` — a manual check that no two Dear ImGui widgets of
+  `hanoi-gl` share an ID (of two with one ID, only the first takes clicks). It runs
+  `tools/gl_smoke.py` with every menu, combo box and dialog drawn; run recipe in its
+  header. Run it after adding a widget to `src/hanoigame/hanoigl.py`.
 - `make image-export` / `make image-import FILE=…` — OCI tar save/load.
 - `make update-emacs-packages` — refresh the vendored
   `entrypoint/dotfiles/.emacs.d/elpa` (needs network).
