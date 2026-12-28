@@ -37,6 +37,26 @@ both, and keeps the browser's flags under `if(EMSCRIPTEN)`:
 - **`make serve` publishes port 8000 on every network interface** (`-p 8000:8000` in
   `cpp/Makefile`); `-p 127.0.0.1:8000:8000` would keep it on this machine.
 
+## The widget-ID check is a second program
+
+`hanoi-widget-ids` is `cpp/main.cpp` compiled a second time with
+`IMGUI_ENABLE_TEST_ENGINE` and `HANOI_WIDGET_ID_CHECK`. The first makes Dear ImGui call
+four functions (declared in `cpp/imgui/imgui_internal.h`) for every widget it draws,
+with no change where the widgets are called; the second includes
+`cpp/tools/widget_id_check.hpp`, which supplies those functions and a script that opens
+every menu and dialog. `hanoi-cpp` and the WebAssembly build are compiled with neither.
+What the hooks report, and what they do not:
+
+- A widget reports its ID and box before it is clipped, and its label only when it is
+  drawn. So a widget below the window's edge, and every widget in a window's first
+  frame, has an ID and no label.
+- A combo box never reports a label. The script finds one by the ID it computes:
+  `ImHashStr(label, 0, ImHashStr(window name))`.
+- A window reports itself with no item data, and its title bar with the window's move
+  ID; the check leaves both out.
+- The SDL backend adds the real pointer's position to the event queue every frame, so a
+  script that moves the pointer has to add its own position after it, every frame.
+
 ## The window follows the desktop's scale
 
 - **Wayland:** `main` sets `SDL_VIDEO_WAYLAND_SCALE_TO_DISPLAY` to `0` before

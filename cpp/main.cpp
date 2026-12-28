@@ -1297,6 +1297,11 @@ struct Frame {
   bool done = false;
 };
 
+#ifdef HANOI_WIDGET_ID_CHECK
+// Only in the hanoi-widget-ids program: tools/widget_id_check.hpp.
+void widget_id_check_step(App& app);
+#endif
+
 void main_loop(void* arg) {
   Frame& f = *static_cast<Frame*>(arg);
 #ifdef __EMSCRIPTEN__
@@ -1322,6 +1327,9 @@ void main_loop(void* arg) {
   match_font_to_display(f.window);
   ImGui_ImplOpenGL3_NewFrame();
   ImGui_ImplSDL2_NewFrame();
+#ifdef HANOI_WIDGET_ID_CHECK
+  widget_id_check_step(f.app);
+#endif
   ImGui::NewFrame();
   draw_frame(f.app);
   if (f.app.want_quit) {
@@ -1340,6 +1348,10 @@ void main_loop(void* arg) {
 }
 
 }  // namespace
+
+#ifdef HANOI_WIDGET_ID_CHECK
+#include "tools/widget_id_check.hpp"
+#endif
 
 int main(int, char**) {
 #ifndef __EMSCRIPTEN__

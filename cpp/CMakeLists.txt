@@ -61,6 +61,27 @@ else()
   target_link_libraries(hanoi-cpp PRIVATE ${SDL2_LIBRARIES} GL dl)
   target_compile_options(hanoi-cpp PRIVATE ${SDL2_CFLAGS_OTHER})
 
+  # The widget-ID check (tools/check_widget_ids.sh): the same main.cpp, built with
+  # Dear ImGui's test-engine hooks on and with tools/widget_id_check.hpp, which
+  # opens each menu and dialog and reports two widgets drawn with one ID. A
+  # second program, so hanoi-cpp itself is compiled without either.
+  add_executable(hanoi-widget-ids
+    main.cpp
+    ${IMGUI_DIR}/imgui.cpp
+    ${IMGUI_DIR}/imgui_draw.cpp
+    ${IMGUI_DIR}/imgui_tables.cpp
+    ${IMGUI_DIR}/imgui_widgets.cpp
+    ${IMGUI_DIR}/backends/imgui_impl_sdl2.cpp
+    ${IMGUI_DIR}/backends/imgui_impl_opengl3.cpp
+  )
+  target_include_directories(hanoi-widget-ids PRIVATE
+    ${IMGUI_DIR} ${IMGUI_DIR}/backends ${CMAKE_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src
+    ${SDL2_INCLUDE_DIRS})
+  target_compile_definitions(hanoi-widget-ids PRIVATE
+    DOCTEST_CONFIG_DISABLE IMGUI_ENABLE_TEST_ENGINE HANOI_WIDGET_ID_CHECK)
+  target_link_libraries(hanoi-widget-ids PRIVATE ${SDL2_LIBRARIES} GL dl)
+  target_compile_options(hanoi-widget-ids PRIVATE ${SDL2_CFLAGS_OTHER})
+
   # The wxWidgets front-end (make wx), built from the shared XRC. Only when
   # wxGTK-devel is present (the USE_WX image) -- QUIET + the FOUND guard so a lean
   # image without wx still configures + builds the ImGui target. wxWidgets is not

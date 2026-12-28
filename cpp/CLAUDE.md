@@ -55,6 +55,12 @@ targets (gated on the `EMSCRIPTEN` variable).
   test; the GUI/wasm binaries compile them out with `-DDOCTEST_CONFIG_DISABLE` (set
   per-target in `CMakeLists.txt`), and a separate native-only `hanoi-tests` executable
   (runner at `tests/run_tests.cpp`) builds them in.
+- `tools/check_widget_ids.sh` — a manual check that no two Dear ImGui widgets of
+  `main.cpp` share an ID (of two with one ID, only the first takes clicks). It builds
+  and runs `hanoi-widget-ids`: `main.cpp` compiled with Dear ImGui's test-engine hooks
+  and `tools/widget_id_check.hpp`, whose script opens every menu and dialog. It needs an
+  Xvfb display (`Xvfb :99 -screen 0 1280x800x24`). Run it after adding a widget to
+  `main.cpp`, and add a step to the script for a new menu or dialog.
 - `make format` (clang-format in the fleet style, `.clang-format`: Google, one argument
   per line when a call does not fit; never the vendored `imgui/` or `doctest/`, whose
   `.clang-format` files hold `DisableFormat: true`), `make shell`/`shell-exec`,
