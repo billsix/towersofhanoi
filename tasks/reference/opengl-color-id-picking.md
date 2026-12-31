@@ -80,6 +80,8 @@ discs.
   base: drawn after the scene and under the imgui windows.
 - ImGui's built-in font is ASCII-only, so shared text goes through `ascii_text` (an
   arrow or a dash would show as "?") and the rebinding key marks with `>`.
+- **Each shader program is one frozen object,** `LitPipeline` and `PickPipeline`: the
+  program and its uniforms' locations, looked up once when it is built.
 - **OpenGL state is set for a block** with the context managers of `gacalc.gl.gl_state`
   (`use_program`, `bound_vertex_array`, `bound_framebuffer`, `enabled`, `disabled`),
   which put it back. A pick that fails partway leaves the window's drawing going to the

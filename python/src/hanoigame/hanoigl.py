@@ -584,6 +584,102 @@ void main() {
 }
 """
 
+
+@dataclasses.dataclass(frozen=True)
+class LitPipeline:
+    """The program that draws the board lit, and its uniforms' locations.
+
+    Attributes:
+        program: The linked shader program.
+        mvp: The model-view-projection matrix.
+        modelview: The model-view matrix.
+        normal_matrix: The inverse transpose of the model-view's 3x3 part.
+        color: The object's color.
+    """
+
+    program: int
+    mvp: int
+    modelview: int
+    normal_matrix: int
+    color: int
+
+    def set_matrices(self) -> None:
+        """Send the matrix stack's current matrices (the program is in use)."""
+        modelview: NDArray[np.float32] = ms.get_current_matrix(
+            ms.MatrixStack.modelview
+        )
+        GL.glUniformMatrix4fv(
+            self.mvp,
+            1,
+            GL.GL_TRUE,
+            ms.get_current_matrix(ms.MatrixStack.modelviewprojection),
+        )
+        GL.glUniformMatrix4fv(self.modelview, 1, GL.GL_TRUE, modelview)
+        GL.glUniformMatrix3fv(
+            self.normal_matrix,
+            1,
+            GL.GL_TRUE,
+            np.linalg.inv(modelview[:3, :3]).T.astype(np.float32),
+        )
+
+
+def build_lit_pipeline() -> LitPipeline:
+    """Compile and link the lit program, and look its uniforms up once."""
+    program: int = shaders.compileProgram(
+        shaders.compileShader(LIT_VERTEX_SHADER, GL.GL_VERTEX_SHADER),
+        shaders.compileShader(LIT_FRAGMENT_SHADER, GL.GL_FRAGMENT_SHADER),
+        validate=False,
+    )
+    return LitPipeline(
+        program=program,
+        mvp=GL.glGetUniformLocation(program, "mvp"),
+        modelview=GL.glGetUniformLocation(program, "modelview"),
+        normal_matrix=GL.glGetUniformLocation(program, "normal_matrix"),
+        color=GL.glGetUniformLocation(program, "color"),
+    )
+
+
+@dataclasses.dataclass(frozen=True)
+class PickPipeline:
+    """The program that draws object IDs, and its uniforms' locations.
+
+    Attributes:
+        program: The linked shader program.
+        mvp: The model-view-projection matrix.
+        id_color: The object's ID as a color (`id_to_rgb`).
+        brightness: Multiplies the ID colors; 1 for picking.
+    """
+
+    program: int
+    mvp: int
+    id_color: int
+    brightness: int
+
+    def set_matrices(self) -> None:
+        """Send the matrix stack's current matrix (the program is in use)."""
+        GL.glUniformMatrix4fv(
+            self.mvp,
+            1,
+            GL.GL_TRUE,
+            ms.get_current_matrix(ms.MatrixStack.modelviewprojection),
+        )
+
+
+def build_pick_pipeline() -> PickPipeline:
+    """Compile and link the pick program, and look its uniforms up once."""
+    program: int = shaders.compileProgram(
+        shaders.compileShader(PICK_VERTEX_SHADER, GL.GL_VERTEX_SHADER),
+        shaders.compileShader(PICK_FRAGMENT_SHADER, GL.GL_FRAGMENT_SHADER),
+        validate=False,
+    )
+    return PickPipeline(
+        program=program,
+        mvp=GL.glGetUniformLocation(program, "mvp"),
+        id_color=GL.glGetUniformLocation(program, "id_color"),
+        brightness=GL.glGetUniformLocation(program, "brightness"),
+    )
+
+
 # Disc colors by size (smallest first), as the wx board's palette.
 DISC_COLOURS: list[tuple[float, float, float]] = [
     (0.91, 0.30, 0.24),
@@ -924,8 +1020,8 @@ class HanoiGL:
             the to-peg.
         popups_to_open: Popups to open on the next frame (imgui opens them
             by name).
-        lit: The lit shader program.
-        pick: The flat pick shader program.
+        lit: The lit shader program and its uniforms.
+        pick: The flat pick shader program and its uniforms.
         pick_buffer: The offscreen framebuffer for picking.
         disc_meshes: Each disc size's washer mesh.
         peg_mesh: The peg cylinder mesh.
@@ -966,8 +1062,8 @@ class HanoiGL:
     popups_to_open: list[str] = dataclasses.field(
         default_factory=lambda: ["How to Play"]
     )
-    lit: int = dataclasses.field(init=False)
-    pick: int = dataclasses.field(init=False)
+    lit: LitPipeline = dataclasses.field(init=False)
+    pick: PickPipeline = dataclasses.field(init=False)
     pick_buffer: PickBuffer = dataclasses.field(init=False)
     disc_meshes: dict[int, Mesh] = dataclasses.field(init=False)
     peg_mesh: Mesh = dataclasses.field(init=False)
@@ -976,16 +1072,8 @@ class HanoiGL:
     def __post_init__(self, num_disks: int) -> None:
         """Start the first game and build the GL resources for `window`."""
         self.session = GameSession(num_disks, self.registry)
-        self.lit = shaders.compileProgram(
-            shaders.compileShader(LIT_VERTEX_SHADER, GL.GL_VERTEX_SHADER),
-            shaders.compileShader(LIT_FRAGMENT_SHADER, GL.GL_FRAGMENT_SHADER),
-            validate=False,
-        )
-        self.pick = shaders.compileProgram(
-            shaders.compileShader(PICK_VERTEX_SHADER, GL.GL_VERTEX_SHADER),
-            shaders.compileShader(PICK_FRAGMENT_SHADER, GL.GL_FRAGMENT_SHADER),
-            validate=False,
-        )
+        self.lit = build_lit_pipeline()
+        self.pick = build_pick_pipeline()
         self.pick_buffer = PickBuffer(1, 1)
         self._build_meshes()
 
@@ -1328,7 +1416,7 @@ class HanoiGL:
         with (
             gl_state.enabled(GL.GL_DEPTH_TEST),
             gl_state.disabled(GL.GL_BLEND, GL.GL_SCISSOR_TEST),
-            gl_state.use_program(self.lit),
+            gl_state.use_program(self.lit.program),
         ):
             GL.glClearColor(0.12, 0.14, 0.20, 1.0)
             GL.glClear(GL.GL_COLOR_BUFFER_BIT | GL.GL_DEPTH_BUFFER_BIT)
@@ -1339,11 +1427,8 @@ class HanoiGL:
             for mesh, position, colour, _object_id in self._scene():
                 with ms.push_matrix(ms.MatrixStack.model):
                     ms.translate(ms.MatrixStack.model, *position)
-                    self._load_matrices(self.lit)
-                    GL.glUniform3f(
-                        GL.glGetUniformLocation(self.lit, "color"),
-                        *colour,
-                    )
+                    self.lit.set_matrices()
+                    GL.glUniform3f(self.lit.color, *colour)
                     mesh.draw()
 
     def _draw_pick_pass(self, brightness: float = 1.0) -> None:
@@ -1356,14 +1441,11 @@ class HanoiGL:
         with (
             gl_state.enabled(GL.GL_DEPTH_TEST),
             gl_state.disabled(GL.GL_BLEND, GL.GL_SCISSOR_TEST),
-            gl_state.use_program(self.pick),
+            gl_state.use_program(self.pick.program),
         ):
             GL.glClearColor(0.0, 0.0, 0.0, 1.0)
             GL.glClear(GL.GL_COLOR_BUFFER_BIT | GL.GL_DEPTH_BUFFER_BIT)
-            GL.glUniform1f(
-                GL.glGetUniformLocation(self.pick, "brightness"),
-                brightness,
-            )
+            GL.glUniform1f(self.pick.brightness, brightness)
             self._set_view_projection()
             mesh: Mesh
             position: tuple[float, float, float]
@@ -1371,45 +1453,9 @@ class HanoiGL:
             for mesh, position, _colour, object_id in self._scene():
                 with ms.push_matrix(ms.MatrixStack.model):
                     ms.translate(ms.MatrixStack.model, *position)
-                    self._load_matrices(self.pick)
-                    GL.glUniform3f(
-                        GL.glGetUniformLocation(self.pick, "id_color"),
-                        *id_to_rgb(object_id),
-                    )
+                    self.pick.set_matrices()
+                    GL.glUniform3f(self.pick.id_color, *id_to_rgb(object_id))
                     mesh.draw()
-
-    def _load_matrices(self, program: int) -> None:
-        """Send the current model-view-projection (and, for the lit program,
-        the model-view and normal matrices) to `program`'s uniforms."""
-        mvp: NDArray[np.float32] = ms.get_current_matrix(
-            ms.MatrixStack.modelviewprojection
-        )
-        GL.glUniformMatrix4fv(
-            GL.glGetUniformLocation(program, "mvp"),
-            1,
-            GL.GL_TRUE,
-            mvp,
-        )
-        if program != self.lit:
-            return
-        modelview: NDArray[np.float32] = ms.get_current_matrix(
-            ms.MatrixStack.modelview
-        )
-        GL.glUniformMatrix4fv(
-            GL.glGetUniformLocation(program, "modelview"),
-            1,
-            GL.GL_TRUE,
-            modelview,
-        )
-        normal_matrix: NDArray[np.float32] = np.linalg.inv(
-            modelview[:3, :3]
-        ).T.astype(np.float32)
-        GL.glUniformMatrix3fv(
-            GL.glGetUniformLocation(program, "normal_matrix"),
-            1,
-            GL.GL_TRUE,
-            normal_matrix,
-        )
 
     def _draw_peg_labels(self) -> None:
         """Each peg's label under it (and, when relabelled, the physical
