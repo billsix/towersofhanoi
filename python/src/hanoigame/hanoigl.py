@@ -1320,9 +1320,7 @@ class HanoiGL:
         GL.glViewport(0, 0, board_width, board_height)
         GL.glDisable(GL.GL_SCISSOR_TEST)  # imgui leaves it on
         GL.glClearColor(0.12, 0.14, 0.20, 1.0)
-        # PyOpenGL's constants define no `|` for a type checker; at run time
-        # they are ints.
-        GL.glClear(GL.GL_COLOR_BUFFER_BIT | GL.GL_DEPTH_BUFFER_BIT)  # ty: ignore[unsupported-operator]
+        GL.glClear(GL.GL_COLOR_BUFFER_BIT | GL.GL_DEPTH_BUFFER_BIT)
         if self.show_pick_buffer:
             # IDs 1, 2, 3 are nearly black (1/255, 2/255, ...), so brighten
             # them for the eye; the real pick pass always uses brightness 1.
@@ -1355,7 +1353,7 @@ class HanoiGL:
         GL.glDisable(GL.GL_BLEND)
         GL.glDisable(GL.GL_SCISSOR_TEST)
         GL.glClearColor(0.0, 0.0, 0.0, 1.0)
-        GL.glClear(GL.GL_COLOR_BUFFER_BIT | GL.GL_DEPTH_BUFFER_BIT)  # ty: ignore[unsupported-operator]
+        GL.glClear(GL.GL_COLOR_BUFFER_BIT | GL.GL_DEPTH_BUFFER_BIT)
         GL.glEnable(GL.GL_DEPTH_TEST)
         GL.glUseProgram(self.pick)
         GL.glUniform1f(

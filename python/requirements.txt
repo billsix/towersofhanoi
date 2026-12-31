@@ -1,4 +1,4 @@
-gacalc==0.2.0
+gacalc==0.4.0
 glfw==2.11.0
 imgui-bundle==1.93.0
 iniconfig==2.3.0
@@ -7,7 +7,7 @@ numpy==2.5.4
 packaging==26.2
 pluggy==1.6.0
 Pygments==2.20.0
-PyOpenGL==3.1.10
+PyOpenGL==4.0.0
 pytest==9.0.2
 ruff==0.17.7
 setuptools==82.0.1

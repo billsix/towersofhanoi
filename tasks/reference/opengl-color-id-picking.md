@@ -94,9 +94,8 @@ discs.
 - **Gotchas found while building it:**
   - `shaders.compileProgram(..., validate=False)`: validation needs a bound VAO in a
     core profile and fails on some drivers (macOS) before any VAO exists.
-  - `ty` cannot see an `|` on PyOpenGL constants (`glClear` masks need a narrow
-    `ty: ignore`), and glfw's window type is the private `_GLFWwindowPointerT`, aliased
-    under `TYPE_CHECKING`.
+  - glfw's window type is the private `_GLFWwindowPointerT`, aliased under
+    `TYPE_CHECKING`.
   - In the container, set `PYGLFW_LIBRARY=/usr/lib64/libglfw.so.3` (the `make gl` target
     does), as geometricalgebra's `tasks/reference/gl-toolkit.md` explains for Wayland.
 - **Headless check:** `python/tools/gl_smoke.py` under Xvfb + Mesa llvmpipe (reports GL
