@@ -103,5 +103,5 @@ Tauri's heavy webview deps), with a path-dep on `../rust/hanoigame`:
 - `tasks/reference/architecture-overview.md` — the dispatch flow and the
   recipe/labelling invariants.
 - Shared Rust coding standard: runClaudeInContainer
-  `tasks/reference/rust-coding-standard.md`; practical ecosystem notes:
+  `tasks/reference/coding-standards/rust-coding-standard.md`; practical ecosystem notes:
   `tasks/reference/rust-gui-tui-and-ecosystem.md`.

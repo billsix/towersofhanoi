@@ -116,6 +116,6 @@ see the whole dependency set in one pass. Captured durably in the shared referen
 - `tasks/reference/architecture-overview.md` — the dispatch data-flow + the label-space
   recipe invariant the port preserves.
 - Shared Rust coding standard: runClaudeInContainer
-  `tasks/reference/rust-coding-standard.md`.
+  `tasks/reference/coding-standards/rust-coding-standard.md`.
 - `tasks/port-to-tauri.md` — the filed follow-up; its prerequisite (the `hanoigame` Rust
   lib) is now met.

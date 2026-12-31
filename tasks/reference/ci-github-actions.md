@@ -105,5 +105,5 @@ the subprojects:
   CI wraps.
 - `tasks/archive/2026/10/27/github-actions-format-test-typecheck-ci.md` — the task that
   built it.
-- `~/.claude/reference/javascript-coding-standard.md` — the Deno gate behind the JS
-  checks.
+- `~/.claude/reference/coding-standards/javascript-coding-standard.md` — the Deno gate
+  behind the JS checks.
