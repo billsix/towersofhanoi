@@ -10,9 +10,10 @@ frontend JS.
 
 ## BLUF
 
-Applied the JavaScript standard (`~/.claude/reference/javascript-coding-standard.md`) to
-hanoi's only JavaScript — the **Tauri frontend** (`rust/tauri/frontend/main.js`, the
-static no-bundler webview UI). Every binding is JSDoc-typed (params, returns, locals via
+Applied the JavaScript standard
+(`~/.claude/reference/coding-standards/javascript-coding-standard.md`) to hanoi's only
+JavaScript — the **Tauri frontend** (`rust/tauri/frontend/main.js`, the static
+no-bundler webview UI). Every binding is JSDoc-typed (params, returns, locals via
 `/** @type {} */`, and `@typedef`s for the IPC view-models); a `deno.json` (`checkJs`,
 `strict`, DOM libs) + `// @ts-check` turn on checking; and a `tauri`-scoped
 `make type-check` runs **`deno check --check-js` + `deno lint`**. The gate is **one
@@ -23,7 +24,8 @@ unchanged (no transpile; the webview loads it directly).
 
 ## Context
 
-- **The standard** (`~/.claude/reference/javascript-coding-standard.md`) is Deno-first:
+- **The standard**
+  (`~/.claude/reference/coding-standards/javascript-coding-standard.md`) is Deno-first:
   JSDoc on every binding, the `checkJs`/strict type-gate, `deno check` +
   `deno lint`/`deno fmt` from one binary, with npm + `tsc` + `eslint-plugin-jsdoc`
   (`npm ci --ignore-scripts`) kept only as the fallback for an already-npm repo. The
@@ -75,8 +77,9 @@ unchanged (no transpile; the webview loads it directly).
 
 ## Related
 
-- The standard (now Deno-first): `~/.claude/reference/javascript-coding-standard.md`;
-  the overlay Makefile `type-check` contract. Tauri setup:
+- The standard (now Deno-first):
+  `~/.claude/reference/coding-standards/javascript-coding-standard.md`; the overlay
+  Makefile `type-check` contract. Tauri setup:
   `~/.claude/reference/tauri-desktop-apps.md`. Target: `rust/tauri/frontend/main.js`.
   When a future JS widget (e.g. a menubar) would otherwise pull a runtime dependency,
   write it vanilla instead per

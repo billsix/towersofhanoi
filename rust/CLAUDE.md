@@ -66,14 +66,14 @@ toolchain
   `deno check --check-js` (JSDoc + `checkJs`/strict from `tauri/frontend/deno.json`) +
   `deno lint` (JS only) + `deno fmt --check` (all three files). Deno is a pinned binary
   baked by `entrypoint/02-install-deno.sh` — no `node_modules`, no npm. The JS house
-  style + the Deno-first rationale: `~/.claude/reference/javascript-coding-standard.md`.
-  It **also** runs the static *no-network* gate (`tools/check-no-network.sh`) over
-  **both** Rust web targets — the Tauri frontend and the egui-web source
-  (`hanoi-egui/index.html`, `Trunk.toml`) — failing if any references a remote resource
-  (http(s)/ws(s) URL or protocol-relative `//host`); these UIs must run entirely from
-  local/embedded assets. *Runtime proof (offline):* build (`make tauri` /
-  `make egui-web`) and run with the network cut — the UI renders fully from
-  embedded/local assets, no fetch.
+  style + the Deno-first rationale:
+  `~/.claude/reference/coding-standards/javascript-coding-standard.md`. It **also** runs
+  the static *no-network* gate (`tools/check-no-network.sh`) over **both** Rust web
+  targets — the Tauri frontend and the egui-web source (`hanoi-egui/index.html`,
+  `Trunk.toml`) — failing if any references a remote resource (http(s)/ws(s) URL or
+  protocol-relative `//host`); these UIs must run entirely from local/embedded assets.
+  *Runtime proof (offline):* build (`make tauri` / `make egui-web`) and run with the
+  network cut — the UI renders fully from embedded/local assets, no fetch.
 * `make image-export` / `make image-import FILE=…`, `make update-emacs-packages`.
 
 ## Emacs
@@ -97,8 +97,8 @@ inference): every `let` carries an explicit `let x: T =`, preferring the annotat
 turbofish; pattern bindings stay inferred. This is a deliberate deviation from idiomatic
 Rust, mirroring the Python annotate-every-binding rule; there is no checker, it is
 review discipline. The full rule and its rationale:
-`runClaudeInContainer tasks/reference/rust-coding-standard.md` ("Type annotations").
-**Tests are doctests by default** — a test documenting an item's API is a
+`runClaudeInContainer tasks/reference/coding-standards/rust-coding-standard.md` ("Type
+annotations"). **Tests are doctests by default** — a test documenting an item's API is a
 ```` ```rust ```` example in its doc comment (run by `make test`), with typed bindings
 like the code; loop / property / multi-step tests stay `#[test]`. See
 `~/.claude/reference/doctests-by-default.md`. The wxDragon GUI build gotchas

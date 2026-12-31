@@ -63,7 +63,7 @@ In-container (`localhost/hanoi-rust`), from `tauri/frontend`:
 - `tasks/archive/2026/10/23/port-to-tauri.md` — the completed port; this was its
   deferred-optional item.
 - The JS house style + Deno-first rationale:
-  `~/.claude/reference/javascript-coding-standard.md` (shared, from
+  `~/.claude/reference/coding-standards/javascript-coding-standard.md` (shared, from
   runClaudeInContainer). The rust gate wiring is summarized in `rust/CLAUDE.md`.
 - The multi-step-check-script shape (`status=0; cmd || status=1; … exit $status`):
   `~/.claude/reference/shell-and-gate-scripts.md`.

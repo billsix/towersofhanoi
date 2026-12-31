@@ -86,7 +86,7 @@ no-network gate).
    framework/widget's source online, lift **only** the part this ~130-line UI needs, and
    ship it as **one tailored, trimmed, framework-free file** in the house vanilla-JSDoc
    style
-   (<https://github.com/billsix/runClaudeInContainer/blob/master/tasks/reference/javascript-coding-standard.md>
+   (<https://github.com/billsix/runClaudeInContainer/blob/master/tasks/reference/coding-standards/javascript-coding-standard.md>
    — Deno `check --check-js` strict, no `node_modules`). **Licence is an obligation, not
    a flourish:** if any upstream source is copied in, the file is a **derivative work**
    and MUST carry the upstream licence (real SPDX id, a vendored `LICENSE`, upstream
@@ -258,6 +258,6 @@ sidesteps this entirely.)
 - <https://github.com/billsix/runClaudeInContainer/blob/master/tasks/reference/reimplementing-third-party-libraries.md>
   — option 6's method (clean-room-vs-derivative licence distinction, the `pgzero_gl`
   header/licence mechanics, fetch-to-learn is transient); its JS sibling
-  <https://github.com/billsix/runClaudeInContainer/blob/master/tasks/reference/javascript-coding-standard.md>
+  <https://github.com/billsix/runClaudeInContainer/blob/master/tasks/reference/coding-standards/javascript-coding-standard.md>
   — the vanilla-JSDoc style (and the "write a vanilla JS widget instead of a dependency"
   cross-link that seeds this option).

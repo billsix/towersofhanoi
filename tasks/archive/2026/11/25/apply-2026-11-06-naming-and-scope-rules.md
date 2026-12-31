@@ -9,14 +9,15 @@ mathnotebooks, multivariate-math and epix-mirror).
 ## What this did
 
 Five rules entered the shared Python standard on 2026-11-06
-(github.com/billsix/runClaudeInContainer, `tasks/reference/python-coding-standard.md`:
-"Inline a value used once, and name it in a comment instead of a binding" and "What
-earns an extraction"): inline a binding used once; a binding used twice does not
-automatically earn a name; declare a name at the point of use; nest a helper with one
-caller inside that caller; shadow deliberately when nesting. The task surveyed
-`python/src/hanoigame/`, `python/tests/`, `python/tools/` and the repository-root
-`tools/`, and refactored the package without changing behaviour. The Rust and C++ ports
-and the vendored Emacs trees are out of scope.
+(github.com/billsix/runClaudeInContainer,
+`tasks/reference/coding-standards/python-coding-standard.md`: "Inline a value used once,
+and name it in a comment instead of a binding" and "What earns an extraction"): inline a
+binding used once; a binding used twice does not automatically earn a name; declare a
+name at the point of use; nest a helper with one caller inside that caller; shadow
+deliberately when nesting. The task surveyed `python/src/hanoigame/`, `python/tests/`,
+`python/tools/` and the repository-root `tools/`, and refactored the package without
+changing behaviour. The Rust and C++ ports and the vendored Emacs trees are out of
+scope.
 
 ## Decisions
 

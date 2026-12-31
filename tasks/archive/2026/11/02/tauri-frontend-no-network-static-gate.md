@@ -75,6 +75,6 @@ verified by inspection (running it would build the subproject images).
 - Parent investigation: `tasks/archive/2026/11/01/tauri-frontend-js-options.md`.
 - `tasks/reference/ci-github-actions.md` — the CI jobs the steps ride in.
 - The JS static gate it rides alongside (Deno `check`/`lint`/`fmt`, no `node_modules`):
-  <https://github.com/billsix/runClaudeInContainer/blob/master/tasks/reference/javascript-coding-standard.md>.
+  <https://github.com/billsix/runClaudeInContainer/blob/master/tasks/reference/coding-standards/javascript-coding-standard.md>.
 - Personal overlay "Self-contained images + live source" — the offline guarantee this
   statically enforces for the web assets.
