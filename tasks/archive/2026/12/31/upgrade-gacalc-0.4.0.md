@@ -14,8 +14,8 @@ object with its own uniform locations. How the board works now:
   Emerison Six <billsix@gmail.com>, 2026-12-31; the agent's recommendation).
 - **PyOpenGL moved too.** `gl_state`'s parameters are `int`, and PyOpenGL 4 ships the
   type stubs that make its constants `int`. gacalc is tested with 4.0.0.
-- **The pin stays plain `gacalc`,** without the `gl` extra: `gl_state` and `matrix_stack`
-  need only PyOpenGL and numpy, which the board already has.
+- **The pin stays plain `gacalc`,** without the `gl` extra: `gl_state` and
+  `matrix_stack` need only PyOpenGL and numpy, which the board already has.
 - **The index buffer is bound without a block** in `Mesh`, because a vertex array
   remembers its index buffer.
 - **Showing the pick buffer no longer clears the board twice:** `draw_board` hands over
@@ -27,9 +27,9 @@ object with its own uniform locations. How the board works now:
 
 `make test` (184 pass) and `make type-check`. `tools/gl_smoke.py` under Xvfb. A capture
 script (`tasks/adhoc/upgrade-gacalc-0.4.0/capture_board.py`, in git history) saved six
-pictures of the board, the ID view among them, and the ID picked at 256 points in each of
-three states: identical to the code before the upgrade at every milestone. The board was
-not looked at on a real display or on macOS.
+pictures of the board, the ID view among them, and the ID picked at 256 points in each
+of three states: identical to the code before the upgrade at every milestone. The board
+was not looked at on a real display or on macOS.
 
 ## Milestones
 
