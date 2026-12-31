@@ -80,8 +80,13 @@ discs.
   base: drawn after the scene and under the imgui windows.
 - ImGui's built-in font is ASCII-only, so shared text goes through `ascii_text` (an
   arrow or a dash would show as "?") and the rebinding key marks with `>`.
-- imgui leaves scissoring on and blending set, so `draw_board` resets the state it needs
-  each frame.
+- **OpenGL state is set for a block** with the context managers of `gacalc.gl.gl_state`
+  (`use_program`, `bound_vertex_array`, `bound_framebuffer`, `enabled`, `disabled`),
+  which put it back. A pick that fails partway leaves the window's drawing going to the
+  window. The one bare `glBindBuffer` is the index buffer's in `Mesh`: the vertex array
+  remembers it, and unbinding it there would take it out of the mesh.
+- imgui leaves scissoring on and blending set, so each pass turns both off, and its
+  `glClear` is inside that block: a clear obeys the scissor test.
 
 ## Porting to modelviewprojection
 

@@ -51,6 +51,7 @@ import glfw
 import numpy as np
 import OpenGL.GL as GL
 import OpenGL.GL.shaders as shaders
+from gacalc.gl import gl_state
 from imgui_bundle import imgui
 from imgui_bundle.python_backends.glfw_backend import GlfwRenderer
 from numpy.typing import NDArray
@@ -625,52 +626,54 @@ class Mesh:
         """Upload the vertices and indices into a new VAO."""
         self.count = int(indices.size)
         self.vao = GL.glGenVertexArrays(1)
-        GL.glBindVertexArray(self.vao)
         self.vbo = GL.glGenBuffers(1)
-        GL.glBindBuffer(GL.GL_ARRAY_BUFFER, self.vbo)
-        GL.glBufferData(
-            GL.GL_ARRAY_BUFFER,
-            vertices.nbytes,
-            vertices,
-            GL.GL_STATIC_DRAW,
-        )
         self.ebo = GL.glGenBuffers(1)
-        GL.glBindBuffer(GL.GL_ELEMENT_ARRAY_BUFFER, self.ebo)
-        GL.glBufferData(
-            GL.GL_ELEMENT_ARRAY_BUFFER,
-            indices.nbytes,
-            indices,
-            GL.GL_STATIC_DRAW,
-        )
-        stride: int = 6 * 4
-        GL.glEnableVertexAttribArray(0)
-        GL.glVertexAttribPointer(
-            0,
-            3,
-            GL.GL_FLOAT,
-            GL.GL_FALSE,
-            stride,
-            ctypes.c_void_p(0),
-        )
-        GL.glEnableVertexAttribArray(1)
-        GL.glVertexAttribPointer(
-            1,
-            3,
-            GL.GL_FLOAT,
-            GL.GL_FALSE,
-            stride,
-            ctypes.c_void_p(12),
-        )
+        with gl_state.bound_vertex_array(self.vao):
+            # The vertex array remembers its index buffer, so this binding is
+            # part of the mesh and is not undone here.
+            GL.glBindBuffer(GL.GL_ELEMENT_ARRAY_BUFFER, self.ebo)
+            GL.glBufferData(
+                GL.GL_ELEMENT_ARRAY_BUFFER,
+                indices.nbytes,
+                indices,
+                GL.GL_STATIC_DRAW,
+            )
+            with gl_state.bound_buffer(GL.GL_ARRAY_BUFFER, self.vbo):
+                GL.glBufferData(
+                    GL.GL_ARRAY_BUFFER,
+                    vertices.nbytes,
+                    vertices,
+                    GL.GL_STATIC_DRAW,
+                )
+                stride: int = 6 * 4
+                GL.glEnableVertexAttribArray(0)
+                GL.glVertexAttribPointer(
+                    0,
+                    3,
+                    GL.GL_FLOAT,
+                    GL.GL_FALSE,
+                    stride,
+                    ctypes.c_void_p(0),
+                )
+                GL.glEnableVertexAttribArray(1)
+                GL.glVertexAttribPointer(
+                    1,
+                    3,
+                    GL.GL_FLOAT,
+                    GL.GL_FALSE,
+                    stride,
+                    ctypes.c_void_p(12),
+                )
 
     def draw(self) -> None:
         """Draw the triangles (a program must be in use)."""
-        GL.glBindVertexArray(self.vao)
-        GL.glDrawElements(
-            GL.GL_TRIANGLES,
-            self.count,
-            GL.GL_UNSIGNED_INT,
-            ctypes.c_void_p(0),
-        )
+        with gl_state.bound_vertex_array(self.vao):
+            GL.glDrawElements(
+                GL.GL_TRIANGLES,
+                self.count,
+                GL.GL_UNSIGNED_INT,
+                ctypes.c_void_p(0),
+            )
 
 
 @dataclasses.dataclass(eq=False)
@@ -715,21 +718,20 @@ class PickBuffer:
             self.width,
             self.height,
         )
-        GL.glBindFramebuffer(GL.GL_FRAMEBUFFER, self.fbo)
-        GL.glFramebufferRenderbuffer(
-            GL.GL_FRAMEBUFFER,
-            GL.GL_COLOR_ATTACHMENT0,
-            GL.GL_RENDERBUFFER,
-            self.color,
-        )
-        GL.glFramebufferRenderbuffer(
-            GL.GL_FRAMEBUFFER,
-            GL.GL_DEPTH_ATTACHMENT,
-            GL.GL_RENDERBUFFER,
-            self.depth,
-        )
-        status: int = GL.glCheckFramebufferStatus(GL.GL_FRAMEBUFFER)
-        GL.glBindFramebuffer(GL.GL_FRAMEBUFFER, 0)
+        with gl_state.bound_framebuffer(GL.GL_FRAMEBUFFER, self.fbo):
+            GL.glFramebufferRenderbuffer(
+                GL.GL_FRAMEBUFFER,
+                GL.GL_COLOR_ATTACHMENT0,
+                GL.GL_RENDERBUFFER,
+                self.color,
+            )
+            GL.glFramebufferRenderbuffer(
+                GL.GL_FRAMEBUFFER,
+                GL.GL_DEPTH_ATTACHMENT,
+                GL.GL_RENDERBUFFER,
+                self.depth,
+            )
+            status: int = GL.glCheckFramebufferStatus(GL.GL_FRAMEBUFFER)
         if status != GL.GL_FRAMEBUFFER_COMPLETE:
             raise RuntimeError(f"pick framebuffer incomplete: {status:#x}")
 
@@ -1318,30 +1320,31 @@ class HanoiGL:
         board_height: int
         board_width, board_height, _scale, _top = self._board_rect()
         GL.glViewport(0, 0, board_width, board_height)
-        GL.glDisable(GL.GL_SCISSOR_TEST)  # imgui leaves it on
-        GL.glClearColor(0.12, 0.14, 0.20, 1.0)
-        GL.glClear(GL.GL_COLOR_BUFFER_BIT | GL.GL_DEPTH_BUFFER_BIT)
         if self.show_pick_buffer:
             # IDs 1, 2, 3 are nearly black (1/255, 2/255, ...), so brighten
             # them for the eye; the real pick pass always uses brightness 1.
             self._draw_pick_pass(brightness=40.0)
             return
-        GL.glDisable(GL.GL_BLEND)
-        GL.glEnable(GL.GL_DEPTH_TEST)
-        GL.glUseProgram(self.lit)
-        self._set_view_projection()
-        mesh: Mesh
-        position: tuple[float, float, float]
-        colour: tuple[float, float, float]
-        for mesh, position, colour, _object_id in self._scene():
-            with ms.push_matrix(ms.MatrixStack.model):
-                ms.translate(ms.MatrixStack.model, *position)
-                self._load_matrices(self.lit)
-                GL.glUniform3f(
-                    GL.glGetUniformLocation(self.lit, "color"),
-                    *colour,
-                )
-                mesh.draw()
+        with (
+            gl_state.enabled(GL.GL_DEPTH_TEST),
+            gl_state.disabled(GL.GL_BLEND, GL.GL_SCISSOR_TEST),
+            gl_state.use_program(self.lit),
+        ):
+            GL.glClearColor(0.12, 0.14, 0.20, 1.0)
+            GL.glClear(GL.GL_COLOR_BUFFER_BIT | GL.GL_DEPTH_BUFFER_BIT)
+            self._set_view_projection()
+            mesh: Mesh
+            position: tuple[float, float, float]
+            colour: tuple[float, float, float]
+            for mesh, position, colour, _object_id in self._scene():
+                with ms.push_matrix(ms.MatrixStack.model):
+                    ms.translate(ms.MatrixStack.model, *position)
+                    self._load_matrices(self.lit)
+                    GL.glUniform3f(
+                        GL.glGetUniformLocation(self.lit, "color"),
+                        *colour,
+                    )
+                    mesh.draw()
 
     def _draw_pick_pass(self, brightness: float = 1.0) -> None:
         """Draw every object in its ID colour into the bound framebuffer.
@@ -1350,29 +1353,30 @@ class HanoiGL:
             brightness: Multiplies the ID colours; 1 (exact IDs) for picking,
                 larger only to make the IDs visible on screen.
         """
-        GL.glDisable(GL.GL_BLEND)
-        GL.glDisable(GL.GL_SCISSOR_TEST)
-        GL.glClearColor(0.0, 0.0, 0.0, 1.0)
-        GL.glClear(GL.GL_COLOR_BUFFER_BIT | GL.GL_DEPTH_BUFFER_BIT)
-        GL.glEnable(GL.GL_DEPTH_TEST)
-        GL.glUseProgram(self.pick)
-        GL.glUniform1f(
-            GL.glGetUniformLocation(self.pick, "brightness"),
-            brightness,
-        )
-        self._set_view_projection()
-        mesh: Mesh
-        position: tuple[float, float, float]
-        object_id: int
-        for mesh, position, _colour, object_id in self._scene():
-            with ms.push_matrix(ms.MatrixStack.model):
-                ms.translate(ms.MatrixStack.model, *position)
-                self._load_matrices(self.pick)
-                GL.glUniform3f(
-                    GL.glGetUniformLocation(self.pick, "id_color"),
-                    *id_to_rgb(object_id),
-                )
-                mesh.draw()
+        with (
+            gl_state.enabled(GL.GL_DEPTH_TEST),
+            gl_state.disabled(GL.GL_BLEND, GL.GL_SCISSOR_TEST),
+            gl_state.use_program(self.pick),
+        ):
+            GL.glClearColor(0.0, 0.0, 0.0, 1.0)
+            GL.glClear(GL.GL_COLOR_BUFFER_BIT | GL.GL_DEPTH_BUFFER_BIT)
+            GL.glUniform1f(
+                GL.glGetUniformLocation(self.pick, "brightness"),
+                brightness,
+            )
+            self._set_view_projection()
+            mesh: Mesh
+            position: tuple[float, float, float]
+            object_id: int
+            for mesh, position, _colour, object_id in self._scene():
+                with ms.push_matrix(ms.MatrixStack.model):
+                    ms.translate(ms.MatrixStack.model, *position)
+                    self._load_matrices(self.pick)
+                    GL.glUniform3f(
+                        GL.glGetUniformLocation(self.pick, "id_color"),
+                        *id_to_rgb(object_id),
+                    )
+                    mesh.draw()
 
     def _load_matrices(self, program: int) -> None:
         """Send the current model-view-projection (and, for the lit program,
@@ -1459,22 +1463,24 @@ class HanoiGL:
         pixel_x, pixel_y = self._board_pixel(x, y)
         if not (0 <= pixel_x < board_width and 0 <= pixel_y < board_height):
             return 0
-        GL.glBindFramebuffer(GL.GL_FRAMEBUFFER, self.pick_buffer.fbo)
-        GL.glViewport(0, 0, board_width, board_height)
-        self._draw_pick_pass()
-        GL.glPixelStorei(GL.GL_PACK_ALIGNMENT, 1)
-        # GL's pixel rows count up from the bottom, so flip y.
-        pixel: bytes = bytes(
-            GL.glReadPixels(
-                int(pixel_x),
-                board_height - 1 - int(pixel_y),
-                1,
-                1,
-                GL.GL_RGBA,
-                GL.GL_UNSIGNED_BYTE,
+        with gl_state.bound_framebuffer(
+            GL.GL_FRAMEBUFFER,
+            self.pick_buffer.fbo,
+        ):
+            GL.glViewport(0, 0, board_width, board_height)
+            self._draw_pick_pass()
+            GL.glPixelStorei(GL.GL_PACK_ALIGNMENT, 1)
+            # GL's pixel rows count up from the bottom, so flip y.
+            pixel: bytes = bytes(
+                GL.glReadPixels(
+                    int(pixel_x),
+                    board_height - 1 - int(pixel_y),
+                    1,
+                    1,
+                    GL.GL_RGBA,
+                    GL.GL_UNSIGNED_BYTE,
+                )
             )
-        )
-        GL.glBindFramebuffer(GL.GL_FRAMEBUFFER, 0)
         return rgb_bytes_to_id(pixel[0], pixel[1], pixel[2])
 
     def board_x(self, x: float, y: float) -> float:
@@ -2296,7 +2302,7 @@ def main(argv: Sequence[str] = ()) -> None:
     glfw.make_context_current(window)
     glfw.swap_interval(1)
     # macOS core profiles reject drawing with VAO 0 bound; keep a default one.
-    GL.glBindVertexArray(GL.glGenVertexArrays(1))
+    gl_state.make_default_vertex_array()
     imgui.create_context()
     renderer: GlfwRenderer = GlfwRenderer(window)
     app: HanoiGL = HanoiGL(window)
