@@ -80,8 +80,15 @@ discs.
   base: drawn after the scene and under the imgui windows.
 - ImGui's built-in font is ASCII-only, so shared text goes through `ascii_text` (an
   arrow or a dash would show as "?") and the rebinding key marks with `>`.
-- imgui leaves scissoring on and blending set, so `draw_board` resets the state it needs
-  each frame.
+- **Each shader program is one frozen object,** `LitPipeline` and `PickPipeline`: the
+  program and its uniforms' locations, looked up once when it is built.
+- **OpenGL state is set for a block** with the context managers of `gacalc.gl.gl_state`
+  (`use_program`, `bound_vertex_array`, `bound_framebuffer`, `enabled`, `disabled`),
+  which put it back. A pick that fails partway leaves the window's drawing going to the
+  window. The one bare `glBindBuffer` is the index buffer's in `Mesh`: the vertex array
+  remembers it, and unbinding it there would take it out of the mesh.
+- imgui leaves scissoring on and blending set, so each pass turns both off, and its
+  `glClear` is inside that block: a clear obeys the scissor test.
 
 ## Porting to modelviewprojection
 
@@ -94,9 +101,8 @@ discs.
 - **Gotchas found while building it:**
   - `shaders.compileProgram(..., validate=False)`: validation needs a bound VAO in a
     core profile and fails on some drivers (macOS) before any VAO exists.
-  - `ty` cannot see an `|` on PyOpenGL constants (`glClear` masks need a narrow
-    `ty: ignore`), and glfw's window type is the private `_GLFWwindowPointerT`, aliased
-    under `TYPE_CHECKING`.
+  - glfw's window type is the private `_GLFWwindowPointerT`, aliased under
+    `TYPE_CHECKING`.
   - In the container, set `PYGLFW_LIBRARY=/usr/lib64/libglfw.so.3` (the `make gl` target
     does), as geometricalgebra's `tasks/reference/gl-toolkit.md` explains for Wayland.
 - **Headless check:** `python/tools/gl_smoke.py` under Xvfb + Mesa llvmpipe (reports GL
